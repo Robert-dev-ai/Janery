@@ -21,6 +21,8 @@ export interface Yo {
 interface TokenResponse {
   accessToken: string;
   expiraEn: string;
+  /** Ahorra pedir /auth/me al entrar o recargar. */
+  yo?: Yo;
 }
 
 /** Otra pestaña pudo usar el mismo token de refresco al mismo tiempo: pasado este tiempo, la cookie ya trae el nuevo. */
@@ -41,6 +43,8 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly api = `${environment.apiBaseUrl}/auth`;
   private renovando: Observable<string | null> | null = null;
+  /** Los datos que llegaron con la última renovación. */
+  private yoRenovado: Yo | null = null;
 
   readonly token = signal<string | null>(null);
   readonly yo = signal<Yo | null>(null);
@@ -80,8 +84,13 @@ export class AuthService {
   iniciarSesion(correo: string, contrasena: string): Observable<Yo> {
     return this.http.post<TokenResponse>(`${this.api}/login`, { correo, contrasena }, { withCredentials: true }).pipe(
       tap((r) => this.token.set(r.accessToken)),
-      switchMap(() => this.cargarYo()),
+      switchMap((r) => this.usarYo(r.yo)),
     );
+  }
+
+  /** Usa los datos que ya llegaron con el token; si no vinieron, los pide. */
+  private usarYo(yo: Yo | null | undefined): Observable<Yo> {
+    return yo ? of(yo).pipe(tap((y) => this.yo.set(y))) : this.cargarYo();
   }
 
   cargarYo(): Observable<Yo> {
@@ -97,6 +106,7 @@ export class AuthService {
       catchError((e: unknown) => (sesionYaUsada(e)
         ? timer(ESPERA_OTRA_PESTANA_MS).pipe(switchMap(() => this.pedirRenovacion()))
         : throwError(() => e))),
+      tap((r) => (this.yoRenovado = r.yo ?? null)),
       map((r) => r.accessToken),
       tap((token) => {
         this.token.set(token);
@@ -129,7 +139,7 @@ export class AuthService {
   restaurarSesion(): Promise<void> {
     return firstValueFrom(
       this.renovar().pipe(
-        switchMap((token) => (token ? this.cargarYo().pipe(map(() => undefined)) : of(undefined))),
+        switchMap((token) => (token ? this.usarYo(this.yoRenovado).pipe(map(() => undefined)) : of(undefined))),
         catchError(() => of(undefined)),
       ),
     );
@@ -189,6 +199,7 @@ export class AuthService {
 
   private limpiar(): void {
     this.token.set(null);
+    this.yoRenovado = null;
     this.yo.set(null);
   }
 }

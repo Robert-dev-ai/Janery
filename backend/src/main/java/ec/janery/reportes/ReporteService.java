@@ -54,7 +54,7 @@ public class ReporteService {
     private static String caja(String codigo) {
         return """
                 SELECT to_char(m.creado_en AT TIME ZONE 'America/Guayaquil', 'YYYY-MM-DD HH24:MI') AS "Fecha",
-                       COALESCE((SELECT %2$s FROM personas p WHERE p.id = persona_de_operacion(m.operacion_id)),
+                       COALESCE((SELECT %2$s FROM personas p WHERE p.id = (SELECT persona_de_operacion(m.operacion_id))),
                                 CASE WHEN m.concepto LIKE '%%RESERVA%%' OR m.concepto LIKE 'APORTE%%' THEN 'Socios' ELSE 'Janery' END) AS "De quién",
                        m.concepto AS "Concepto", m.detalle AS "Detalle", m.sentido AS "Sentido", m.importe AS "Importe",
                        SUM(CASE WHEN m.sentido = 'ENTRADA' THEN m.importe ELSE -m.importe END) OVER (ORDER BY m.id) AS "Saldo"

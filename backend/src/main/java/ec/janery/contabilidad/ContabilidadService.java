@@ -72,9 +72,12 @@ public class ContabilidadService {
     private static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
     private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2);
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
-    /** Nombre corto de la persona de la operación de cada fila: «Ana Paz». Null si no es de una persona. */
+    /**
+     * Nombre corto de la persona de la operación de cada fila: «Ana Paz». Null si no es de una persona.
+     * La función va en su propio SELECT: así se llama una vez por fila, y no una por cada persona registrada.
+     */
     private static final String QUIEN = "(SELECT " + ec.janery.auditoria.HistorialSql.nombreCorto("qp")
-            + " FROM personas qp WHERE qp.id = persona_de_operacion(operacion_id))";
+            + " FROM personas qp WHERE qp.id = (SELECT persona_de_operacion(operacion_id)))";
     private static final String SALDO_LINEAS = "SELECT linea, SUM(importe) AS total FROM libro_contable WHERE fecha >= :desde AND fecha < :hasta GROUP BY linea";
 
     private static final Map<String, String> GANANCIAS = lineas("4.1", "Intereses ganados en créditos", "4.2", "Interés de mora cobradas",

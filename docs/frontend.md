@@ -78,7 +78,7 @@ src/app/
 └── features/    admin, ahorros, areas, auth, configuracion, creditos, cuenta, public, socios
 ```
 
-Cada pantalla se carga bajo demanda. Tras la primera, las demás se descargan en segundo plano (`PrecargaConSesion`): a un visitante, solo las públicas (`data.publica`); con sesión, todas. Adaptar al crecimiento real; no crear capas vacías sin necesidad. El sistema visual y la cobertura del menú están en `diseno.md`.
+Cada pantalla se carga bajo demanda. Tras la primera, las demás se descargan en segundo plano, de una en una y después de 2 segundos (`PrecargaConSesion`): a un visitante, solo las públicas (`data.publica`); con sesión, todas. Adaptar al crecimiento real; no crear capas vacías sin necesidad. El sistema visual y la cobertura del menú están en `diseno.md`.
 
 ## 4. Reglas de presentación
 
@@ -100,6 +100,8 @@ Toda pantalla nueva o modificada sigue estas reglas.
 - Navegar, enviar un formulario o ejecutar una acción no recarga la página.
 - Tiempo real (decisión del propietario): lo que hace una persona aparece solo en las pantallas de las demás, sin recargar. Toda pantalla que muestra datos llama a `alCambiar` con su función de carga. El aviso dice qué módulo cambió (`CUENTA`, `CREDITO`, `ANUNCIO`...): `alCambiar(cargar, ['CUENTA'])` solo recarga con esos módulos; sin lista, con cualquiera. La cabecera ya filtra, y `/auth/me` solo se vuelve a pedir con los módulos que cambian los datos de la persona. Cada persona puede tener hasta 5 conexiones (pestañas); la sexta cierra la más antigua.
 - Tras una operación, la pantalla pide de nuevo los datos al backend y muestra saldos y estados actualizados.
+- Las consultas de solo lectura de la lista `CONSULTAS` (`cache-lecturas.ts`) muestran al instante lo último visto y siempre se vuelven a pedir: **la pantalla puede recibir dos respuestas**. Se guardan solo en memoria, por persona y con la conexión en vivo abierta; se borran con cualquier cambio u operación propia, si se corta la conexión y al cerrar sesión. No agregar a la lista ventanilla, pagos, aprobaciones, formularios ni búsquedas.
+- Si se publica otra versión con la aplicación abierta, la pantalla que ya no se puede descargar se abre con la versión nueva (`version-nueva.ts`).
 - El aviso en tiempo real (`GET /api/v1/eventos`) solo indica el módulo que cambió, nunca datos: cada pantalla los pide a la API, que valida permisos. Toda acción que cambie datos debe pasar por `AuditoriaService.registrar`, que es quien avisa.
 - El estado de cada pantalla se guarda en signals de Angular.
 - Cada acción muestra su resultado en la misma pantalla: cargando, éxito o error. Las confirmaciones usan `DialogoService`, no `confirm()` ni `prompt()`.

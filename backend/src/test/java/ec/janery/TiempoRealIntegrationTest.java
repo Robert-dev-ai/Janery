@@ -52,6 +52,27 @@ class TiempoRealIntegrationTest {
     }
 
     @Test
+    void laVersionCambiaSoloCuandoHayUnCambio() throws Exception {
+        String token = login(registrar());
+        String antes = version(conectar(token));
+        assertThat(antes).isNotBlank();
+        assertThat(version(conectar(token))).isEqualTo(antes);
+
+        MvcResult conexion = conectar(token);
+        perfil(token, "{\"nombres\":\"Ana\",\"apellidos\":\"Paz\",\"identificacion\":\"" + identificacion()
+                + "\",\"telefono\":\"0990000000\",\"direccion\":\"Quito\"}").andExpectCreated();
+
+        String despues = version(conectar(token));
+        assertThat(despues).isNotEqualTo(antes);
+        // El aviso trae la versión: quien lo recibió no se considera atrasado al reconectarse.
+        assertThat(conexion.getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("id:" + despues);
+    }
+
+    private static String version(MvcResult conexion) {
+        return conexion.getResponse().getHeader("X-Eventos-Version");
+    }
+
+    @Test
     void unaOperacionRechazadaOUnInicioDeSesionNoAvisan() throws Exception {
         String correo = registrar();
         String token = login(correo);
@@ -90,6 +111,18 @@ class TiempoRealIntegrationTest {
                         .content("{\"correo\":\"" + correo + "\",\"contrasena\":\"Clave-Segura-1\"}"))
                 .andExpect(status().isCreated());
         return correo;
+    }
+
+    @Test
+    void elInicioDeSesionTraeLosMismosDatosQueMe() throws Exception {
+        String correo = registrar();
+        var sesion = json.readTree(mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"correo\":\"" + correo + "\",\"contrasena\":\"Clave-Segura-1\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        String me = mvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + sesion.get("accessToken").asText()))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(sesion.get("yo")).isEqualTo(json.readTree(me));
+        assertThat(sesion.get("yo").get("correo").asText()).isEqualTo(correo);
     }
 
     private String login(String correo) throws Exception {

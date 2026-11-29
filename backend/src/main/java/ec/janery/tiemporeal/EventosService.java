@@ -5,8 +5,10 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,10 @@ public class EventosService {
     /** Una por pestaña abierta. Pasado el límite se cierra la más antigua de esa persona: nadie acumula conexiones sin fin. */
     static final int MAXIMO_POR_USUARIO = 5;
 
+    /** Distingue este arranque del servidor: al reiniciar, la cuenta de cambios vuelve a empezar. */
+    private final String arranque = UUID.randomUUID().toString();
+    private final AtomicLong cambios = new AtomicLong();
+
     private final List<SseEmitter> conexiones = new CopyOnWriteArrayList<>();
     private final Map<Long, Deque<SseEmitter>> porUsuario = new ConcurrentHashMap<>();
 
@@ -50,6 +56,18 @@ public class EventosService {
         }
         enviar(conexion, SseEmitter.event().comment("conectado"));
         return conexion;
+    }
+
+    /**
+     * Cambia con cada aviso. Quien se reconecta y recibe la misma versión no se perdió nada y no vuelve a pedir sus datos.
+     * Leerla después de {@link #conectar}: un cambio simultáneo queda en la versión o llega como aviso, nunca se pierde.
+     */
+    public String version() {
+        return version(cambios.get());
+    }
+
+    private String version(long numero) {
+        return arranque + "." + numero;
     }
 
     private void quitar(Long usuarioId, SseEmitter conexion) {
@@ -97,7 +115,9 @@ public class EventosService {
     }
 
     private void difundir(String modulo) {
-        conexiones.forEach(c -> enviar(c, SseEmitter.event().name("cambio").data(modulo)));
+        // La versión sube antes de avisar: ver version().
+        String version = version(cambios.incrementAndGet());
+        conexiones.forEach(c -> enviar(c, SseEmitter.event().id(version).name("cambio").data(modulo)));
     }
 
     /**

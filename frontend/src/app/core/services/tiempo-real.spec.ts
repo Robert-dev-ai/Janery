@@ -105,4 +105,38 @@ describe('TiempoRealService', () => {
     auth.yo.set(null);
     TestBed.tick();
   });
+
+  /** Recibe un cambio (versión x.2), se corta la conexión y vuelve con la versión indicada. Devuelve los avisos del regreso. */
+  async function reconectar(versionNueva: string | null): Promise<string[][]> {
+    const controles: ReadableStreamDefaultController<Uint8Array>[] = [];
+    (window.fetch as jasmine.Spy).and.callFake(async () => {
+      const version = controles.length ? versionNueva : 'x.1';
+      const flujo = new ReadableStream<Uint8Array>({ start: (control) => void controles.push(control) });
+      return new Response(flujo, { status: 200, headers: version ? { 'X-Eventos-Version': version } : {} });
+    });
+    await conectar();
+    controles[0].enqueue(new TextEncoder().encode('id:x.2\nevent:cambio\ndata:CREDITO\n\n'));
+    await esperar(350);
+    const recibidos: string[][] = [];
+    servicio.cambios.subscribe((m) => recibidos.push([...m]));
+    controles[0].close();
+    await esperar(3500);
+    expect(controles.length).toBe(2);
+    expect(servicio.conectado()).toBeTrue();
+    auth.yo.set(null);
+    TestBed.tick();
+    return recibidos;
+  }
+
+  it('al reconectar con la misma versión no vuelve a pedir nada', async () => {
+    expect(await reconectar('x.2')).toEqual([]);
+  });
+
+  it('al reconectar con otra versión, todo se da por cambiado', async () => {
+    expect(await reconectar('x.3')).toEqual([['*']]);
+  });
+
+  it('al reconectar sin versión, todo se da por cambiado', async () => {
+    expect(await reconectar(null)).toEqual([['*']]);
+  });
 });

@@ -75,10 +75,11 @@ Mientras el `.env` apunte a la base con datos reales, prefiera la CI de GitHub (
 
 ## 7. Actualizar a una versión nueva
 
-1. Haga un respaldo.
-2. Ejecute las pruebas.
-3. Detenga el backend, despliegue la versión nueva y arranque. Flyway aplicará las migraciones.
-4. Compruebe el health check y el informe de conciliación.
+1. Suba el número de versión ([despliegue.md](despliegue.md), sección 9).
+2. Haga un respaldo.
+3. Ejecute las pruebas.
+4. Detenga el backend, despliegue la versión nueva y arranque. Flyway aplicará las migraciones.
+5. Compruebe el health check, el informe de conciliación y que el pie muestre la versión nueva.
 
 ## 8. Ante un fallo
 

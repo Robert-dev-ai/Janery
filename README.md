@@ -58,6 +58,7 @@ Leer todos los documentos de `docs/` antes de programar:
 - Los cálculos oficiales se ejecutan en backend, no en Angular.
 - Toda operación financiera y cambio administrativo relevante debe tener historial.
 - La autorización se aplica en backend, no solo ocultando botones.
+- Subir la versión de la aplicación en cada push a `main` o publicación en producción: [docs/despliegue.md](docs/despliegue.md), sección 9.
 - Trabajar por fases, presentar avances y probar antes de declarar terminada una función.
 
 ## Tecnologías acordadas

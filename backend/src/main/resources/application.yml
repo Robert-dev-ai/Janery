@@ -15,9 +15,14 @@ spring:
     password: ${JANERY_DB_PASSWORD:}
     hikari:
       connection-timeout: 5000
-      # Sin conexiones abiertas en reposo: así Neon puede suspenderse y no gasta horas de cómputo.
+      # Abrir una conexión a Neon es lento. Las usadas se conservan 4 minutos para la pantalla siguiente y se cierran antes
+      # de que Neon se suspenda (5 minutos sin consultas). Sin mínimo ni pings (keepalive), que lo mantendrían despierto y
+      # gastarían horas de cómputo.
       minimum-idle: ${JANERY_DB_MIN_IDLE:0}
-      idle-timeout: 60000
+      idle-timeout: 240000
+      keepalive-time: 0
+      # Una pantalla pide varios datos a la vez: con pocas conexiones se reutilizan en lugar de abrir una por pedido.
+      maximum-pool-size: ${JANERY_DB_MAX_CONEXIONES:5}
       # El proxy de Neon ignora currentSchema: las consultas nativas dependen de esto.
       connection-init-sql: SET search_path TO ${JANERY_DB_SCHEMA:janery}
   jpa:

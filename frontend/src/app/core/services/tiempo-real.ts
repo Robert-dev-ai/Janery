@@ -4,12 +4,16 @@ import { filter, firstValueFrom, Subject } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth';
+import { CacheLecturas } from './cache-lecturas';
 
 const ESPERA_REINTENTO_MS = 3000;
 const AGRUPAR_AVISOS_MS = 250;
 
-/** Lo ocurrido sin conexión no se avisó: tras reconectar, todo se da por cambiado. */
+/** Lo ocurrido sin conexión no se avisó: tras reconectar, si la versión no es la misma, todo se da por cambiado. */
 export const TODO = '*';
+
+/** Cambia con cada aviso del servidor: la misma versión al reconectar significa que no pasó nada. */
+const CABECERA_VERSION = 'X-Eventos-Version';
 
 /**
  * Módulos cuyos cambios pueden alterar los datos de la persona conectada (cargos y permisos, cuenta, socio, nombre). Solo
@@ -24,10 +28,12 @@ const MODULOS_DEL_USUARIO = ['USUARIO', 'PERSONA', 'CUENTA', 'SOCIO', 'SIMULACIO
 @Injectable({ providedIn: 'root' })
 export class TiempoRealService {
   private readonly auth = inject(AuthService);
+  private readonly cache = inject(CacheLecturas);
   private readonly avisos = new Subject<ReadonlySet<string>>();
   private conexion: AbortController | null = null;
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private pendientes = new Set<string>();
+  private version: string | null = null;
 
   /** Los módulos que cambiaron en cada tanda de avisos; TODO si no se sabe. */
   readonly cambios = this.avisos.asObservable();
@@ -38,6 +44,8 @@ export class TiempoRealService {
       const autenticado = this.auth.autenticado();
       untracked(() => (autenticado ? this.abrir() : this.cerrar()));
     });
+    // Sin esto, la conexión seguiría reintentando después de cerrarse la aplicación (en las pruebas, dentro de las siguientes).
+    inject(DestroyRef).onDestroy(() => this.cerrar());
   }
 
   private abrir(): void {
@@ -50,6 +58,8 @@ export class TiempoRealService {
   private cerrar(): void {
     this.conexion?.abort();
     this.conexion = null;
+    this.version = null;
+    this.cache.desactivar();
     this.conectado.set(false);
   }
 
@@ -68,19 +78,27 @@ export class TiempoRealService {
           continue;
         }
         if (respuesta.ok && respuesta.body) {
+          if (cancelada.aborted) {
+            return;
+          }
           this.conectado.set(true);
-          // Lo ocurrido mientras no hubo conexión no se avisó.
-          if (!primera) {
+          this.cache.activar();
+          // La conexión se renueva cada 16 minutos: si la versión es la misma, no hubo cambios y no se vuelve a pedir todo.
+          const version = respuesta.headers.get(CABECERA_VERSION);
+          if (!primera && (!version || version !== this.version)) {
             this.avisar(TODO);
           }
+          this.version = version;
           primera = false;
           await this.leer(respuesta.body);
         }
       } catch {
         // Servidor caído o conexión cortada: se reintenta abajo.
       }
-      this.conectado.set(false);
+      // Si se canceló, otra sesión puede tener ya su propia conexión: no se toca.
       if (!cancelada.aborted) {
+        this.conectado.set(false);
+        this.cache.desactivar();
         await new Promise((listo) => setTimeout(listo, ESPERA_REINTENTO_MS));
       }
     }
@@ -102,9 +120,10 @@ export class TiempoRealService {
       resto += texto.decode(value, { stream: true }).replace(/\r\n?/g, '\n');
       let fin: number;
       while ((fin = resto.indexOf('\n\n')) >= 0) {
-        const modulo = moduloDe(resto.slice(0, fin));
+        const { modulo, version } = leerEvento(resto.slice(0, fin));
         resto = resto.slice(fin + 2);
         if (modulo !== null) {
+          this.version = version ?? this.version;
           this.avisar(modulo);
         }
       }
@@ -113,6 +132,8 @@ export class TiempoRealService {
 
   /** Una operación genera varios avisos seguidos: se agrupan para no repetir las consultas. */
   private avisar(modulo: string): void {
+    // Sin esperar la agrupación: desde ya, ninguna pantalla debe abrirse con los datos anteriores.
+    this.cache.vaciar();
     this.pendientes.add(modulo);
     if (this.temporizador) {
       clearTimeout(this.temporizador);
@@ -129,18 +150,21 @@ export class TiempoRealService {
   }
 }
 
-/** Módulo de un evento «cambio»; null si es otro (comentarios de latido, conexión). Sin módulo, TODO. */
-function moduloDe(evento: string): string | null {
+/** Módulo y versión de un evento «cambio»; módulo null si es otro (comentarios de latido, conexión). Sin módulo, TODO. */
+function leerEvento(evento: string): { modulo: string | null; version: string | null } {
   let nombre = 'message';
   let datos = '';
+  let version: string | null = null;
   for (const linea of evento.split('\n')) {
     if (linea.startsWith('event:')) {
       nombre = linea.slice(6).trim();
     } else if (linea.startsWith('data:')) {
       datos += linea.slice(5).trim();
+    } else if (linea.startsWith('id:')) {
+      version = linea.slice(3).trim();
     }
   }
-  return nombre === 'cambio' ? datos || TODO : null;
+  return { modulo: nombre === 'cambio' ? datos || TODO : null, version };
 }
 
 function afecta(cambiados: ReadonlySet<string>, modulos: readonly string[]): boolean {

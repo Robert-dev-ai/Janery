@@ -3,6 +3,7 @@ package ec.janery;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -39,6 +40,25 @@ class FrontendIntegrationTest {
         mvc.perform(get("/api/v1/cuentas")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/no-existe")).andExpect(status().isUnauthorized());
         mvc.perform(get("/main-NOEXISTE.js")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void losArchivosConHuellaSeGuardanUnAnioYSeSirvenYaComprimidos() throws Exception {
+        mvc.perform(get("/chunk-PRUEBA01.js")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"))
+                .andExpect(header().doesNotExist("Content-Encoding"))
+                .andExpect(content().string(containsString("archivo-de-prueba")));
+        mvc.perform(get("/chunk-PRUEBA01.js").header("Accept-Encoding", "gzip")).andExpect(status().isOk())
+                .andExpect(header().string("Content-Encoding", "gzip"))
+                .andExpect(header().string("Content-Type", containsString("javascript")))
+                .andExpect(content().string("copia-comprimida-de-prueba"));
+    }
+
+    @Test
+    void laPaginaSeRevalidaSiempreYUnArchivoQueFaltaNoSeGuarda() throws Exception {
+        mvc.perform(get("/creditos")).andExpect(header().string("Cache-Control", "no-cache"));
+        mvc.perform(get("/chunk-NOEXISTE.js")).andExpect(status().isNotFound())
+                .andExpect(header().string("Cache-Control", containsString("no-store")));
     }
 
     @Test

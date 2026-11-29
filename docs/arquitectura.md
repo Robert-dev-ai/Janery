@@ -151,6 +151,17 @@ La base está en Neon (`us-east-2`): cada consulta es un viaje de unos 90 ms. Lo
 - Una pantalla que solo necesita totales los pide a un endpoint de conteos (`/admin/panel/conteos`, `/pendientes/gestion`, `/pendientes/me`), no descarga páginas de listados.
 - Una lectura de una sola sentencia va sin `@Transactional`: la transacción añade el viaje del `COMMIT`.
 - Al arrancar, `JaneryApplication` amplía a 30 s la ventana en que Hikari no revalida una conexión recién usada.
+- Abrir una conexión es lento: Hikari abre como máximo 5 y las conserva 4 minutos sin uso.
+- En una subconsulta, una función SQL que depende de la fila exterior va en su propio `SELECT`: `p.id = (SELECT persona_de_operacion(x))`. Sin él se llama una vez por cada persona, no una por fila.
+
+### Rendimiento en Render
+
+El plan gratuito tiene muy poco procesador:
+
+- Los JS y CSS llevan la huella en el nombre: el navegador los guarda un año (`FrontendConfig`). `index.html` se revalida siempre. `frontend/comprimir.mjs` deja sus copias `.br` y `.gz`, para no comprimir en cada petición.
+- Java usa solo el compilador rápido (`-XX:TieredStopAtLevel=1` en el `Dockerfile`).
+- `/auth/login` y `/auth/refresh` devuelven también los datos de `/auth/me`.
+- `GET /eventos` envía la versión de los cambios (`X-Eventos-Version`): si es la misma al reconectarse, las pantallas no vuelven a pedir sus datos.
 
 ## 6. Construcción del proyecto
 

@@ -66,7 +66,7 @@ Decisión del propietario (12/11/2026), para unas 20 personas y sin costo: Rende
 - **Un solo servicio** sirve el frontend y la API en el mismo dominio (`https://<servicio>.onrender.com`). El `Dockerfile` compila Angular, lo copia en `static/` del backend y empaqueta el `.jar`. `FrontendConfig` devuelve `index.html` en las rutas de Angular; la API sigue protegida igual (`SecurityConfig.esFrontend`).
 - **`render.yaml`** describe el servicio: Docker, plan gratuito, región Ohio (junto a Neon, `us-east-2`), publica cada push a `main` y comprueba la salud en `/api/v1/public/estado`, que no toca la base.
 - **El actuator** queda en el puerto interno 9090 (`MANAGEMENT_SERVER_PORT`), que Render no publica.
-- **Neon puede suspenderse**: Hikari no mantiene conexiones abiertas en reposo (`minimum-idle: 0`, `idle-timeout` de 60 s), así la base no gasta horas de cómputo cuando nadie la usa.
+- **Neon puede suspenderse**: Hikari no mantiene conexiones abiertas en reposo (`minimum-idle: 0`, `idle-timeout` de 4 minutos, menos que los 5 que espera Neon para suspenderse, y sin `keepalive`), así la base no gasta horas de cómputo cuando nadie la usa.
 - **La CI construye la imagen** (`imagen` en `ci.yml`) y comprueba que lleva el frontend.
 
 ### Que no se duerma
@@ -82,3 +82,34 @@ El plan gratuito de Render apaga el servicio tras 15 minutos sin visitas, y la s
 5. Crear la tarea en cron-job.org (cada 10 minutos) con la dirección de estado.
 
 Los planes gratuitos cambian: confirmar las condiciones vigentes de Render, Neon y cron-job.org antes de publicar.
+
+## 9. Versión de la aplicación
+
+Decisión del propietario (29/11/2026): **cada push a `main` o publicación en producción sube la versión**, la que se ve al final de la página. Render publica cada push a `main`, así que la versión se cambia antes, en la misma rama. Si un push lleva varios commits, sube una sola vez. Los push a otras ramas no la cambian.
+
+### Qué número subir
+
+El formato es `MAYOR.MENOR.PARCHE`. Si un push trae cambios de varios tipos, manda el más importante:
+
+| Cambio | Qué sube | Ejemplo |
+|---|---|---|
+| Algo nuevo para las personas: pantalla, función o regla de negocio | MENOR, y PARCHE vuelve a 0 | 0.15.1 → 0.16.0 |
+| Corrección, rendimiento, pruebas, configuración o documentación | PARCHE | 0.15.1 → 0.15.2 |
+| Cambio de etapa, como la 1.0.0: solo lo decide el propietario | MAYOR, y los demás vuelven a 0 | 0.15.1 → 1.0.0 |
+
+Cada número se compara entero: después de 0.9.0 sigue 0.10.0. Nunca se repite ni se baja una versión; si se revierte un cambio, el push que lo revierte también la sube.
+
+### Cómo subirla
+
+1. Traer lo último de `main` a la rama y partir de la versión que tenga `main`, por si otra rama ya la subió.
+2. En `backend/pom.xml`, cambiar la `<version>` de `janery-backend`, no la de Spring Boot (`<parent>`). Es la que muestra el pie.
+3. Poner la misma en el frontend; este comando cambia `package.json` y `package-lock.json`, sin crear commit ni etiqueta:
+
+   ```powershell
+   cd frontend; npm version 0.16.0 --no-git-tag-version   # con el número que corresponda
+   ```
+
+4. Incluir los tres archivos en el push.
+5. Cuando Render termine de publicar, comprobar que el pie muestra la versión nueva.
+
+El 29/11/2026 se pasó de 0.2.0 a 0.15.1: se aplicó esta regla a cada cambio integrado en `main` desde la 0.2.0 y a las mejoras de rendimiento por publicar. Las versiones intermedias no se publicaron con su número.

@@ -1,12 +1,14 @@
 package ec.janery.config;
 
 import java.io.IOException;
+import java.time.Duration;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.servlet.resource.EncodedResourceResolver;
 import org.springframework.web.servlet.resource.PathResourceResolver;
 
 /**
@@ -23,9 +25,17 @@ public class FrontendConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // El nombre lleva la huella del contenido: si el archivo cambia, cambia el nombre. El navegador los guarda sin volver
+        // a preguntar. Se sirve la copia .br o .gz que deja frontend/comprimir.mjs, sin comprimir en cada petición.
+        registry.addResourceHandler("/chunk-*.js", "/main-*.js", "/polyfills-*.js", "/styles-*.css")
+                .addResourceLocations(UBICACION)
+                .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
+                .resourceChain(true)
+                .addResolver(new EncodedResourceResolver())
+                .addResolver(new PathResourceResolver());
         registry.addResourceHandler("/**")
                 .addResourceLocations(UBICACION)
-                // El navegador revalida cada archivo: tras publicar una versión nueva nadie se queda con la vieja.
+                // El navegador revalida index.html, que nombra a los demás: tras publicar una versión nueva nadie se queda con la vieja.
                 .setCacheControl(CacheControl.noCache())
                 .resourceChain(true)
                 .addResolver(new PathResourceResolver() {

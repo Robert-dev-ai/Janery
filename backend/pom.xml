@@ -11,7 +11,7 @@
 
     <groupId>ec.janery</groupId>
     <artifactId>janery-backend</artifactId>
-    <version>0.2.0</version>
+    <version>0.15.1</version>
     <name>janery</name>
     <description>Backend de Janery: caja de ahorro y credito</description>
 

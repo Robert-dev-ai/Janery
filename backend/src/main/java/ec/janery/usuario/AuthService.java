@@ -32,7 +32,7 @@ import ec.janery.persona.PersonaService;
 @Service
 public class AuthService {
 
-    public record Sesion(String accessToken, Instant expiraEn, String refreshToken, Duration duracionRefresh) {
+    public record Sesion(Long usuarioId, String accessToken, Instant expiraEn, String refreshToken, Duration duracionRefresh) {
     }
 
     private static final String MODULO = "USUARIO";
@@ -322,7 +322,7 @@ public class AuthService {
         aleatorio.nextBytes(bytes);
         String refresh = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         tokens.save(new TokenRefresco(usuario.getId(), hash(refresh), ahora.plus(duracionRefresh), ahora));
-        return new Sesion(access, expira, refresh, duracionRefresh);
+        return new Sesion(usuario.getId(), access, expira, refresh, duracionRefresh);
     }
 
     private static String hash(String valor) {

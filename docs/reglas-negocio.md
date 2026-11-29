@@ -371,7 +371,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Uso:** se anota solo la ruta de cada pantalla abierta (sin datos de la pantalla) y quién la abrió, para contar personas distintas. Se agrupa en clientes, socios y personal con cargo. Lo ven quienes tengan `VER_USO_APP` (presidencia y administración).
 - **Simulador:** decisión del propietario (02/11/2026): «Iniciar simulación» copia toda la base real de ese momento, también clientes y sus datos; «Finalizar simulación» la descarta. La base del simulador está en el mismo servidor y con las mismas protecciones que la real. Copiar tarda unos segundos en un servidor junto a la base (un minuto desde una computadora remota): el proxy no debe cortar esa petición antes de 5 minutos.
 - **Trámite en ventanilla:** tesorería busca a la persona, confirma con ella sus datos para crédito, registra la solicitud (letras o emergente; a un socio, retiro de su cupo) y sube la solicitud firmada. Sigue necesitando los tres votos. El encaje en ventanilla puede ser en efectivo, de la cuenta o descontado del crédito.
-- **Versión:** sale del `pom.xml` (0.2.0) y se muestra en el pie.
+- **Versión:** sale del `pom.xml` y se muestra en el pie. Sube en cada push a `main` o publicación en producción (`despliegue.md`, sección 9).
 
 ## 18. Créditos anteriores a Janery
 

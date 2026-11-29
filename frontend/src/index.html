@@ -6,8 +6,25 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/png" href="logo-icono.png">
+  <style>
+    /* Se ve mientras se recupera la sesión; Angular lo reemplaza al arrancar. */
+    .arranque { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1rem; background: #eef2f0; color: #5a6a64; font-family: "Segoe UI", system-ui, sans-serif; }
+    .oscuro .arranque { background: #18211d; color: #e2ebe6; }
+    .arranque img { width: 64px; height: 64px; }
+    .arranque i { width: 28px; height: 28px; border: 3px solid #c9d5cf; border-top-color: #15803d; border-radius: 50%; animation: arranque 1s linear infinite; }
+    @keyframes arranque { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .arranque i { animation: none; } }
+  </style>
+  <script>
+    // El mismo tema que TemaService, desde el primer momento: sin destello blanco en el modo oscuro.
+    try {
+      if (localStorage.getItem('janery-tema') === 'oscuro') { document.documentElement.classList.add('oscuro'); }
+    } catch (e) { /* Sin almacenamiento: modo claro. */ }
+  </script>
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <div class="arranque" role="status"><img src="logo-icono.png" alt=""><i aria-hidden="true"></i>Cargando Janery…</div>
+  </app-root>
 </body>
 </html>

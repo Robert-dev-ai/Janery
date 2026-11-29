@@ -61,7 +61,8 @@ public class AuthController {
             @NotBlank @Size(max = 72) String contrasena) {
     }
 
-    public record TokenResponse(String accessToken, Instant expiraEn) {
+    /** Con los datos de la persona: al entrar o recargar la página ahorra pedir después /auth/me. */
+    public record TokenResponse(String accessToken, Instant expiraEn, YoResponse yo) {
     }
 
     public record YoResponse(Long id, String correo, List<String> cargos, List<String> permisos,
@@ -148,7 +149,10 @@ public class AuthController {
 
     @GetMapping("/me")
     public YoResponse yo(@AuthenticationPrincipal Jwt jwt) {
-        Long id = Long.valueOf(jwt.getSubject());
+        return yo(Long.valueOf(jwt.getSubject()));
+    }
+
+    private YoResponse yo(Long id) {
         // Una sola consulta: se pide al entrar y con cada aviso en vivo, y cada viaje a la base cuesta.
         return jdbc.sql("""
                 SELECT u.correo, u.debe_cambiar_contrasena, u.foto IS NOT NULL AS tiene_foto, p.id AS persona_id, p.nombres,
@@ -201,7 +205,7 @@ public class AuthController {
     private ResponseEntity<TokenResponse> respuesta(AuthService.Sesion sesion) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie(sesion.refreshToken(), sesion.duracionRefresh()).toString())
-                .body(new TokenResponse(sesion.accessToken(), sesion.expiraEn()));
+                .body(new TokenResponse(sesion.accessToken(), sesion.expiraEn(), yo(sesion.usuarioId())));
     }
 
     private ResponseCookie cookie(String valor, Duration duracion) {
