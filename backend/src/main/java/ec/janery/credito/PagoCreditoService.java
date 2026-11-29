@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,7 @@ import ec.janery.auditoria.AuditoriaService;
 import ec.janery.common.NegocioException;
 import ec.janery.common.ResultadoGenerado;
 import ec.janery.credito.Entidades.AhorroLetrasCredito;
+import ec.janery.credito.Entidades.Aplicacion;
 import ec.janery.credito.Entidades.Credito;
 import ec.janery.credito.Entidades.CuotaCredito;
 import ec.janery.credito.Entidades.DetallePago;
@@ -50,6 +52,11 @@ public class PagoCreditoService {
     }
 
     interface MovimientoAhorroLetrasRepository extends org.springframework.data.jpa.repository.JpaRepository<MovimientoAhorroLetras, Long> {
+    }
+
+    /** Una parte de un pago. letra: su número en un crédito a letras; null en emergentes y cupos. */
+    public record Parte(Long creditoId, Integer letra, BigDecimal capital, BigDecimal interes, BigDecimal desgravamen,
+            BigDecimal ahorroLetras, BigDecimal mora) {
     }
 
     private static final String LETRAS = "LETRAS";
@@ -99,7 +106,8 @@ public class PagoCreditoService {
     }
 
     /**
-     * Sin importe, o usando encaje o ahorro letras, cubre lo que falta de la cuota con su mora. Un pago parcial cobra primero capital.
+     * Sin importe, o usando encaje o ahorro letras, cubre lo que falta de la cuota con su mora. Un pago parcial se
+     * reparte según {@link CuotaCredito#repartir}.
      * Lo que exceda de la letra pasa a las siguientes: la persona puede adelantarse hasta cubrir todo el crédito.
      */
     private Long pagarCuota(CuentaPrincipal cuenta, Credito c, BigDecimal importe, boolean usarAhorro, boolean usarEncaje,
@@ -146,16 +154,64 @@ public class PagoCreditoService {
         return operacion;
     }
 
-    /** Definido por el propietario: capital, desgravamen, interés y ahorro letras. La mora se cobra al final. */
+    /** En qué se iría un pago hecho hoy, sin cobrar nada. Usa los mismos cálculos que el cobro. */
+    @Transactional(readOnly = true)
+    public List<Parte> desglosar(Long usuarioId, Long creditoId, BigDecimal importe) {
+        Long personaId = personaDe(usuarioId);
+        Credito c = creditos.findById(creditoId).filter(x -> x.getPersonaId().equals(personaId))
+                .orElseThrow(() -> NegocioException.noEncontrado("Crédito no encontrado"));
+        if (!ACTIVO.equals(c.getEstado())) {
+            throw NegocioException.conflicto("ESTADO_INVALIDO", "Este crédito no admite pagos");
+        }
+        LocalDate hoy = hoy();
+        if (c.esLinea()) {
+            Aplicacion a = repartirLinea(importe, c.interesHasta(hoy), c.desgravamenHasta(hoy));
+            if (a.capital().compareTo(c.getCapitalPendiente()) > 0) {
+                throw NegocioException.conflicto("PAGO_EXCEDIDO", "El importe supera lo adeudado");
+            }
+            return List.of(parte(c, null, a));
+        }
+        List<Parte> partes = new ArrayList<>();
+        BigDecimal resto = importe;
+        for (CuotaCredito q : cuotas.findByCreditoIdOrderByNumero(c.getId())) {
+            if (q.getPagadaEn() != null || resto.signum() <= 0) {
+                continue;
+            }
+            BigDecimal aEstaLetra = resto.min(q.deuda(hoy, c.getTasaMora()));
+            partes.add(parte(c, q.getNumero(), q.repartir(aEstaLetra, cargosPrimero(c))));
+            resto = resto.subtract(aEstaLetra);
+        }
+        if (resto.signum() > 0) {
+            throw NegocioException.conflicto("PAGO_EXCEDIDO", "El importe supera lo que falta del crédito");
+        }
+        return partes;
+    }
+
+    private static Parte parte(Credito c, Integer numero, Aplicacion a) {
+        return new Parte(c.getId(), LETRAS.equals(c.getFamilia()) ? numero : null, a.capital(), a.interes(), a.desgravamen(),
+                a.ahorroLetras(), a.mora());
+    }
+
+    /** Solo el emergente de cliente: las letras cobran primero el capital. */
+    private static boolean cargosPrimero(Credito c) {
+        return "EMERGENTE_CLIENTE".equals(c.getFamilia());
+    }
+
+    /** Cupo: primero cargos, luego capital. */
+    private static Aplicacion repartirLinea(BigDecimal importe, BigDecimal interes, BigDecimal desgravamen) {
+        BigDecimal aInteres = importe.min(interes.setScale(2, RoundingMode.HALF_UP));
+        BigDecimal aDesgravamen = importe.subtract(aInteres).min(desgravamen.setScale(2, RoundingMode.HALF_UP));
+        return new Aplicacion(importe.subtract(aInteres).subtract(aDesgravamen), aInteres, aDesgravamen, BigDecimal.ZERO,
+                BigDecimal.ZERO);
+    }
+
     private void aplicarALetra(Credito c, CuotaCredito cuota, Long operacion, BigDecimal monto, Instant ahora, LocalDate hoy, Long actorId) {
-        BigDecimal aCapital = monto.min(cuota.getCapital().subtract(cuota.getCapitalPagado()));
-        BigDecimal resto = monto.subtract(aCapital);
-        BigDecimal aDesgravamen = resto.min(cuota.getFondoDesgravamen().subtract(cuota.getDesgravamenPagado()));
-        resto = resto.subtract(aDesgravamen);
-        BigDecimal aInteres = resto.min(cuota.getInteres().subtract(cuota.getInteresPagado()));
-        resto = resto.subtract(aInteres);
-        BigDecimal aAhorro = resto.min(cuota.getAhorroLetras().subtract(cuota.getAhorroPagado()));
-        BigDecimal aMora = resto.subtract(aAhorro);
+        Aplicacion a = cuota.repartir(monto, cargosPrimero(c));
+        BigDecimal aCapital = a.capital();
+        BigDecimal aInteres = a.interes();
+        BigDecimal aDesgravamen = a.desgravamen();
+        BigDecimal aAhorro = a.ahorroLetras();
+        BigDecimal aMora = a.mora();
 
         PagoCredito pago = pagos.save(new PagoCredito(null, c.getId(), cuota.getId(), operacion, monto, ahora));
         detalle(pago, "CAPITAL", aCapital);
@@ -284,10 +340,10 @@ public class PagoCreditoService {
         if (importe.compareTo(adeudado) > 0) {
             throw NegocioException.conflicto("PAGO_EXCEDIDO", "El importe supera lo adeudado");
         }
-        // Primero cargos, luego capital.
-        BigDecimal aInteres = importe.min(interes);
-        BigDecimal aDesgravamen = importe.subtract(aInteres).min(desgravamen);
-        BigDecimal aCapital = importe.subtract(aInteres).subtract(aDesgravamen);
+        Aplicacion a = repartirLinea(importe, interes, desgravamen);
+        BigDecimal aInteres = a.interes();
+        BigDecimal aDesgravamen = a.desgravamen();
+        BigDecimal aCapital = a.capital();
 
         Instant ahora = Instant.now(reloj);
         Long operacion = cuentas.crearOperacionInterna(PAGO_CREDITO, importe, clave, actorId);

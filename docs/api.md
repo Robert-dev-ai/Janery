@@ -60,7 +60,8 @@
 - Ventanilla de tesorería (permiso `GESTIONAR_CUENTAS`; todo se aplica al momento):
   - `GET /ventanilla/personas?buscar=` (mínimo 3 caracteres: nombre, cédula o número de cuenta): `usuarioId`, `nombre`, `identificacion`, `numeroCuenta`, `socio`.
   - `GET /ventanilla/personas/{usuarioId}`: `persona`, `saldoCuenta`, `ahorros` normales con su saldo y `opciones` (como `/pagos/opciones`).
-  - `POST /ventanilla/cobros` (multiparte, requiere `Idempotency-Key`): parte `datos` `{pagadorId, destinos, origen, ahorroId?}` y parte `archivos` opcional, con un solo archivo. `origen`: `EFECTIVO`, `TRANSFERENCIA`, `CUENTA` o `AHORRO` (con `ahorroId`; solo lo del mismo `pagadorId`, si no `SOLO_PROPIO`). Responde `{id, codigo, importe, detalle}`; `id` y `codigo` (DP) son nulos si se pagó con saldo.
+  - `GET /ventanilla/personas/{usuarioId}/creditos/{creditoId}/desglose?importe=`: en qué se iría el pago, sin cobrar nada. Lista de `{creditoId, letra, capital, interes, desgravamen, ahorroLetras, mora}`; `letra` es nula en emergentes y cupos. Si supera la deuda, 409 `PAGO_EXCEDIDO`.
+  - `POST /ventanilla/cobros` (multiparte, requiere `Idempotency-Key`): parte `datos` `{pagadorId, destinos, origen, ahorroId?}` y parte `archivos` opcional, con un solo archivo. `origen`: `EFECTIVO`, `TRANSFERENCIA`, `CUENTA` o `AHORRO` (con `ahorroId`; solo lo del mismo `pagadorId`, si no `SOLO_PROPIO`). Responde `{id, codigo, importe, detalle, repartos}`; cada reparto es `{descripcion, importe, partes}`, con lo que se aplicó a ese crédito (`partes` como en el desglose; vacía si no es un crédito); `id` y `codigo` (DP) son nulos si se pagó con saldo.
   - `POST /ventanilla/retiros` (requiere `Idempotency-Key`): `{usuarioId, origen: CUENTA|AHORRO, ahorroId?, importe, medio: EFECTIVO|TRANSFERENCIA, banco?, tipoCuenta?, numeroCuenta?, titularCuenta?}`. Responde el retiro ya `ENTREGADA`.
 
 

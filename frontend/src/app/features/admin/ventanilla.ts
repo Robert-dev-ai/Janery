@@ -1,10 +1,10 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, timer } from 'rxjs';
 
-import { ApiService, CobroVentanilla, DestinoPago, FichaVentanilla, MesAporte, OrigenCobro, PersonaVentanilla, SolicitudRetiro } from '../../core/services/api';
+import { ApiService, CobroVentanilla, DestinoPago, FichaVentanilla, MesAporte, OrigenCobro, PartePago, PersonaVentanilla, SolicitudRetiro } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { DialogoService } from '../../shared/components/dialogo';
 import { nombreFamilia } from '../../shared/utils/etiquetas';
@@ -12,11 +12,15 @@ import { mensajeDeError } from '../../shared/utils/errores';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
+const redondear = (importe: number) => Math.round(importe * 100) / 100;
+
 interface Linea {
   destino: DestinoPago;
   para: string;
   concepto: string;
   importe: number;
+  /** En qué se irá el pago a un crédito, según el servidor. */
+  partes?: PartePago[];
 }
 
 /**
@@ -26,8 +30,12 @@ interface Linea {
  */
 @Component({
   selector: 'app-ventanilla',
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, NgTemplateOutlet],
   template: `
+    <ng-template #desglose let-partes>
+      @for (p of partes; track $index) { <small class="suave block">{{ textoParte(p) }}</small> }
+    </ng-template>
+
     <h1>Ventanilla</h1>
     <p class="suave">Cobre o entregue dinero a cualquier persona con cuenta activa. Todo se aplica en el momento: hágalo cuando ya recibió o entregó el dinero.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -72,7 +80,12 @@ interface Linea {
         <section class="tarjeta">
           <h2>Cobro registrado</h2>
           <p class="exito" role="status">{{ r.codigo ? 'Pago ' + r.codigo + ' aplicado.' : 'Pagado con el saldo de ' + r.origen + '.' }}</p>
-          @for (d of r.detalle; track $index) { <div class="fila-dato"><span>{{ d }}</span></div> }
+          @for (d of r.repartos; track $index) {
+            <div class="fila-dato">
+              <span>{{ d.descripcion }}<ng-container [ngTemplateOutlet]="desglose" [ngTemplateOutletContext]="{ $implicit: d.partes }" /></span>
+              <span class="num">{{ d.importe | currency: 'USD' }}</span>
+            </div>
+          }
           <div class="fila-dato"><strong>Total</strong><strong class="num">{{ r.importe | currency: 'USD' }}</strong></div>
           <button type="button" (click)="recibo.set(null)">Nuevo cobro</button>
         </section>
@@ -124,8 +137,15 @@ interface Linea {
                 </div>
                 <p class="suave">{{ meses().size }} {{ meses().size === 1 ? 'mes' : 'meses' }}: {{ importeMeses() | currency: 'USD' }}</p>
               } @else if (concepto()) {
-                <label>Importe (USD) <input type="number" min="0" step="any" name="importe" placeholder="0" [(ngModel)]="importe" /></label>
+                <label>Importe (USD) <input type="number" min="0" step="any" name="importe" placeholder="0" [(ngModel)]="importe" (ngModelChange)="consultarDesglose()" /></label>
                 @if (creditoElegido(); as c) {
+                  @if (vistaPrevia(); as partes) {
+                    <div role="status">
+                      <strong>{{ yaAgregado() ? 'Junto con lo ya agregado a este crédito, se reparte así:' : 'Este pago se reparte así:' }}</strong>
+                      <ng-container [ngTemplateOutlet]="desglose" [ngTemplateOutletContext]="{ $implicit: partes }" />
+                    </div>
+                  }
+                  @if (errorDesglose(); as e) { <p class="error" role="alert">{{ e }}</p> }
                   <p class="suave">Falta en total {{ c.totalPendiente | currency: 'USD' }}. Si paga más que la letra, lo que sobra adelanta las siguientes.</p>
                 }
               }
@@ -147,7 +167,7 @@ interface Linea {
                   @for (l of lineas(); track $index) {
                     <tr>
                       <td>{{ l.para }}</td>
-                      <td>{{ l.concepto }}</td>
+                      <td>{{ l.concepto }}<ng-container [ngTemplateOutlet]="desglose" [ngTemplateOutletContext]="{ $implicit: l.partes ?? [] }" /></td>
                       <td class="num">{{ l.importe | currency: 'USD' }}</td>
                       <td><button type="button" class="enlace-boton" (click)="quitar($index)">Quitar</button></td>
                     </tr>
@@ -241,6 +261,7 @@ export class Ventanilla {
   private readonly dialogo = inject(DialogoService);
   private readonly archivo = viewChild<ElementRef<HTMLInputElement>>('archivo');
   private readonly busquedas = new Subject<string>();
+  private readonly consultas = new Subject<{ usuarioId: number; creditoId: number; importe: number } | null>();
   /** Fichas de las personas de este cobro: de ahí salen el nombre y los saldos de quien paga. */
   private readonly fichas = signal(new Map<number, FichaVentanilla>());
 
@@ -259,6 +280,14 @@ export class Ventanilla {
   protected readonly entregado = signal<SolicitudRetiro | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly enviando = signal(false);
+
+  protected readonly vistaPrevia = signal<PartePago[] | null>(null);
+  protected readonly errorDesglose = signal<string | null>(null);
+  /** Lo que ya está en la lista para el crédito elegido: se cobra junto, así que se reparte junto. */
+  protected readonly yaAgregado = computed(() => {
+    const id = this.creditoElegido()?.id;
+    return this.lineas().find((l) => l.destino.tipo === 'CUOTA_CREDITO' && l.destino.referenciaId === id)?.importe ?? 0;
+  });
 
   protected readonly total = computed(() => this.lineas().reduce((s, l) => s + l.importe, 0));
   protected readonly porMeses = computed(() => this.concepto() === 'APORTE_OBLIGATORIO' || this.concepto() === 'CAJA_CHICA');
@@ -303,7 +332,21 @@ export class Ventanilla {
 
   constructor() {
     // Otro cambio (por ejemplo, un pago confirmado en otra pantalla) deja viejos los saldos: se vuelven a leer.
-    alCambiar(() => this.refrescarFichas());
+    alCambiar(() => {
+      this.refrescarFichas();
+      this.lineas().filter((l) => l.destino.tipo === 'CUOTA_CREDITO').forEach((l) => this.desglosarLinea(l));
+      this.consultarDesglose();
+    });
+    // La espera va dentro: al cambiar el importe se descarta enseguida la respuesta del anterior.
+    this.consultas.pipe(
+      switchMap((c) => (c === null ? of(null) : timer(300).pipe(
+        switchMap(() => this.api.desglosarPago(c.usuarioId, c.creditoId, c.importe)),
+        catchError((e) => {
+          this.errorDesglose.set(mensajeDeError(e));
+          return of(null);
+        })))),
+      takeUntilDestroyed(),
+    ).subscribe((partes) => this.vistaPrevia.set(partes));
     this.busquedas.pipe(
       debounceTime(300),
       distinctUntilChanged(),
@@ -384,12 +427,38 @@ export class Ventanilla {
     this.concepto.set(valor);
     this.meses.set(new Set());
     this.importe = this.creditoElegido()?.proximaLetra ?? null;
+    this.consultarDesglose();
+  }
+
+  /** Pregunta al servidor en qué se irá el pago: es el mismo cálculo con el que se cobra. */
+  protected consultarDesglose(): void {
+    this.vistaPrevia.set(null);
+    this.errorDesglose.set(null);
+    const c = this.creditoElegido();
+    const f = this.ficha();
+    this.consultas.next(c && f && this.importe && this.importe > 0
+      ? { usuarioId: f.persona.usuarioId, creditoId: c.id, importe: redondear(this.importe + this.yaAgregado()) } : null);
+  }
+
+  protected textoParte(p: PartePago): string {
+    const montos: [string, number][] = [['capital', p.capital], ['interés', p.interes], ['desgravamen', p.desgravamen],
+      ['ahorro letras', p.ahorroLetras], ['mora', p.mora]];
+    const texto = montos.filter(([, v]) => v > 0).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(' · ');
+    return p.letra === null ? texto : `Letra ${p.letra}: ${texto}`;
+  }
+
+  private desglosarLinea(linea: Linea): void {
+    this.api.desglosarPago(linea.destino.usuarioId, linea.destino.referenciaId!, linea.importe).subscribe({
+      next: (partes) => this.lineas.update((l) => l.map((x) => (x.destino === linea.destino ? { ...x, partes } : x))),
+      error: (e) => this.error.set(mensajeDeError(e)),
+    });
   }
 
   private limpiarConcepto(): void {
     this.concepto.set('');
     this.meses.set(new Set());
     this.importe = null;
+    this.consultarDesglose();
   }
 
   protected etiquetaMes(periodo: string): string {
@@ -435,8 +504,10 @@ export class Ventanilla {
     let linea: Linea;
     if (valor.startsWith('C:')) {
       const c = this.creditoElegido()!;
-      linea = { destino: { usuarioId: o.usuarioId, tipo: 'CUOTA_CREDITO', referenciaId: c.id, importe: this.importe! }, para,
-        concepto: `Crédito ${c.codigo}`, importe: this.importe! };
+      // Una sola línea por crédito: dos se cobrarían una después de otra y su reparto no sería el mostrado.
+      const importe = redondear(this.importe! + this.yaAgregado());
+      linea = { destino: { usuarioId: o.usuarioId, tipo: 'CUOTA_CREDITO', referenciaId: c.id, importe }, para,
+        concepto: `Crédito ${c.codigo}`, importe };
     } else if (valor.startsWith('A:')) {
       const a = o.ahorros.find((x) => x.id === Number(valor.slice(2)))!;
       linea = { destino: { usuarioId: o.usuarioId, tipo: 'AHORRO', referenciaId: a.id, importe: this.importe! }, para,
@@ -452,7 +523,12 @@ export class Ventanilla {
       linea = { destino: { usuarioId: o.usuarioId, tipo, importe: this.importe! }, para,
         concepto: tipo === 'CUENTA' ? 'Depósito a la cuenta principal' : 'Aporte personal', importe: this.importe! };
     }
-    this.lineas.update((l) => [...l, linea]);
+    const mismoCredito = (l: Linea) => linea.destino.tipo === 'CUOTA_CREDITO' && l.destino.tipo === 'CUOTA_CREDITO'
+      && l.destino.referenciaId === linea.destino.referenciaId;
+    this.lineas.update((l) => (l.some(mismoCredito) ? l.map((x) => (mismoCredito(x) ? linea : x)) : [...l, linea]));
+    if (linea.destino.tipo === 'CUOTA_CREDITO') {
+      this.desglosarLinea(linea);
+    }
     // Por defecto paga la primera persona de la lista; el tesorero puede cambiarla.
     if (this.pagadorId() === null) {
       this.pagadorId.set(o.usuarioId);
@@ -462,6 +538,7 @@ export class Ventanilla {
 
   protected quitar(indice: number): void {
     this.lineas.update((l) => l.filter((_, i) => i !== indice));
+    this.consultarDesglose();
     const personas = this.personasDelCobro();
     if (!personas.some((p) => p.usuarioId === this.pagadorId())) {
       this.pagadorId.set(personas[0]?.usuarioId ?? null);

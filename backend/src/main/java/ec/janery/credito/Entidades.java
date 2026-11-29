@@ -166,10 +166,46 @@ final class Entidades {
                     .subtract(moraPagada).max(BigDecimal.ZERO);
         }
 
+        /**
+         * En qué se va un pago de esta cuota; lo usan el cobro y su vista previa. Definido por el propietario: en letras,
+         * capital, desgravamen, interés y ahorro letras; en el emergente de cliente (29/11/2026), interés, desgravamen y
+         * capital. La mora va al final.
+         */
+        Aplicacion repartir(BigDecimal monto, boolean cargosPrimero) {
+            BigDecimal faltaCapital = capital.subtract(capitalPagado);
+            BigDecimal faltaInteres = interes.subtract(interesPagado);
+            BigDecimal faltaDesgravamen = fondoDesgravamen.subtract(desgravamenPagado);
+            BigDecimal resto = monto;
+            BigDecimal aCapital = BigDecimal.ZERO;
+            BigDecimal aInteres = BigDecimal.ZERO;
+            BigDecimal aDesgravamen;
+            if (cargosPrimero) {
+                aInteres = resto.min(faltaInteres);
+                resto = resto.subtract(aInteres);
+                aDesgravamen = resto.min(faltaDesgravamen);
+                resto = resto.subtract(aDesgravamen);
+                aCapital = resto.min(faltaCapital);
+                resto = resto.subtract(aCapital);
+            } else {
+                aCapital = resto.min(faltaCapital);
+                resto = resto.subtract(aCapital);
+                aDesgravamen = resto.min(faltaDesgravamen);
+                resto = resto.subtract(aDesgravamen);
+                aInteres = resto.min(faltaInteres);
+                resto = resto.subtract(aInteres);
+            }
+            BigDecimal aAhorro = resto.min(ahorroLetras.subtract(ahorroPagado));
+            return new Aplicacion(aCapital, aInteres, aDesgravamen, aAhorro, resto.subtract(aAhorro));
+        }
+
         /** Lo que falta para saldar la letra hoy: su parte sin pagar y la mora que lleva. */
         BigDecimal deuda(LocalDate hoy, BigDecimal tasaMora) {
             return pendiente().add(moraPendiente(hoy, tasaMora));
         }
+    }
+
+    /** Cuánto de un pago va a cada concepto. */
+    record Aplicacion(BigDecimal capital, BigDecimal interes, BigDecimal desgravamen, BigDecimal ahorroLetras, BigDecimal mora) {
     }
 
     @Entity(name = "DesembolsoCredito")

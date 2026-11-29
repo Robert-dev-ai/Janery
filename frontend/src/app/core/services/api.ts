@@ -688,11 +688,24 @@ export interface FichaVentanilla {
 /** EFECTIVO y TRANSFERENCIA meten dinero a la caja; CUENTA y AHORRO pagan con el saldo de quien paga. */
 export type OrigenCobro = 'EFECTIVO' | 'TRANSFERENCIA' | 'CUENTA' | 'AHORRO';
 
+/** En qué se va un pago a un crédito. letra: null en emergentes y cupos. */
+export interface PartePago {
+  creditoId: number;
+  letra: number | null;
+  capital: number;
+  interes: number;
+  desgravamen: number;
+  ahorroLetras: number;
+  mora: number;
+}
+
 export interface CobroVentanilla {
   id: number | null;
   codigo: string | null;
   importe: number;
   detalle: string[];
+  /** Los mismos destinos, con lo que se aplicó de verdad a cada crédito. */
+  repartos: { descripcion: string; importe: number; partes: PartePago[] }[];
 }
 
 export interface RetiroVentanilla {
@@ -1449,6 +1462,12 @@ export class ApiService {
 
   fichaVentanilla(usuarioId: number): Observable<FichaVentanilla> {
     return this.http.get<FichaVentanilla>(`${this.base}/ventanilla/personas/${usuarioId}`);
+  }
+
+  /** Solo consulta: no cobra nada. */
+  desglosarPago(usuarioId: number, creditoId: number, importe: number): Observable<PartePago[]> {
+    return this.http.get<PartePago[]>(`${this.base}/ventanilla/personas/${usuarioId}/creditos/${creditoId}/desglose`,
+      { params: { importe } });
   }
 
   /** Se aplica al momento. El comprobante es opcional: el tesorero recibe el pago en persona. */

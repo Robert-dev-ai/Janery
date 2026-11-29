@@ -273,7 +273,63 @@ class VentanillaIntegrationTest {
                 """, Long.class)).isEqualTo(1L);
     }
 
+    @Test
+    void muestraEnQueSeVaElPagoAntesDeCobrarYCobraLoMismo() throws Exception {
+        Persona p = persona();
+        long credito = creditoAprobado(p);
+        long pagosAntes = jdbc.queryForObject("select count(*) from pagos_credito where credito_id = ?", Long.class, credito);
+        BigDecimal primera = ficha(p).get("opciones").get("creditos").get(0).get("proximaLetra").decimalValue();
+        BigDecimal importe = primera.add(new BigDecimal("5"));
+
+        JsonNode antes = json.readTree(desglose(p, credito, importe.toPlainString()).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertThat(antes.size()).isEqualTo(2);
+        assertThat(antes.get(0).get("letra").asInt()).isEqualTo(1);
+        assertThat(antes.get(0).get("capital").decimalValue()).isEqualByComparingTo("100");
+        assertThat(antes.get(0).get("ahorroLetras").decimalValue()).isPositive();
+        // Lo que sobra de la letra adelanta el capital de la siguiente.
+        assertThat(antes.get(1).get("letra").asInt()).isEqualTo(2);
+        assertThat(antes.get(1).get("capital").decimalValue()).isEqualByComparingTo("5");
+        // Solo se consultó: no se cobró nada.
+        assertThat(jdbc.queryForObject("select count(*) from pagos_credito where credito_id = ?", Long.class, credito)).isEqualTo(pagosAntes);
+
+        JsonNode cobro = json.readTree(cobrar(p, List.of(
+                Map.of("usuarioId", p.usuario(), "tipo", "CUENTA", "importe", 10),
+                Map.of("usuarioId", p.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", importe)),
+                "EFECTIVO", null, null, UUID.randomUUID().toString(), false)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        assertThat(cobro.get("repartos").get(0).get("partes").size()).isZero();
+        assertPartesIguales(cobro.get("repartos").get(1).get("partes"), antes);
+
+        // Con el saldo de la cuenta también se ve lo aplicado.
+        JsonNode conSaldo = json.readTree(cobrar(p, List.of(
+                Map.of("usuarioId", p.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", 10)),
+                "CUENTA", null, null, UUID.randomUUID().toString(), false)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        assertThat(conSaldo.get("repartos").get(0).get("partes").get(0).get("capital").decimalValue()).isEqualByComparingTo("10");
+
+        desglose(p, credito, "100000").andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("PAGO_EXCEDIDO"));
+        desglose(p, credito, "0").andExpect(status().isBadRequest());
+        desglose(persona(), credito, "10").andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/ventanilla/personas/" + p.usuario() + "/creditos/" + credito + "/desglose").param("importe", "10")
+                .header(HttpHeaders.AUTHORIZATION, bearer(p.token()))).andExpect(status().isForbidden());
+    }
+
     // --- Apoyo
+
+    private ResultActions desglose(Persona p, long credito, String importe) throws Exception {
+        return mvc.perform(get("/api/v1/ventanilla/personas/" + p.usuario() + "/creditos/" + credito + "/desglose")
+                .param("importe", importe).header(HttpHeaders.AUTHORIZATION, bearer(presidente())));
+    }
+
+    private static void assertPartesIguales(JsonNode aplicado, JsonNode previsto) {
+        assertThat(aplicado.size()).isEqualTo(previsto.size());
+        for (int i = 0; i < previsto.size(); i++) {
+            for (String campo : List.of("letra", "capital", "interes", "desgravamen", "ahorroLetras", "mora")) {
+                assertThat(aplicado.get(i).get(campo).decimalValue()).as(campo).isEqualByComparingTo(previsto.get(i).get(campo).decimalValue());
+            }
+        }
+    }
 
     private ResultActions cobrar(Persona pagador, List<Map<String, Object>> destinos, String origen, Long ahorroId,
             String referencia, String clave, boolean conComprobante) throws Exception {

@@ -50,7 +50,7 @@ Claude no debe inventar respuestas a estos puntos. Puede preparar estructuras ex
 
 ## 3. Emergentes
 - Clientes: 3,5 % mensual de interés y 0,25 % mensual de fondo de desgravamen; definir base exacta y momento del cálculo.
-- Socios: 0,12 % diario de interés y 0,08 % diario de fondo de desgravamen; definir convención de días, base exacta y liquidación.
+- Socios: 0,10 % diario de interés y 0,01 % diario de fondo de desgravamen; definir convención de días, base exacta y liquidación.
 - Definir vencimiento exacto del emergente de socios y forma de pago del capital.
 - Definir pagos parciales, mora y suspensión.
 - Promociones: confirmar fechas/horas exactas de apertura y cierre y tratamiento de solicitudes iniciadas al final del mes.

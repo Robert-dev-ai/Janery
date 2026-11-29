@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import ec.janery.common.NegocioException;
+import ec.janery.credito.PagoCreditoService;
 import ec.janery.cuenta.RetiroService;
 import ec.janery.pago.PagoController.DestinoRequest;
 import jakarta.validation.Valid;
@@ -63,6 +64,17 @@ public class VentanillaController {
     @GetMapping("/personas/{usuarioId}")
     public VentanillaService.Ficha ficha(@PathVariable Long usuarioId) {
         return service.ficha(usuarioId);
+    }
+
+    /** En qué se iría un pago a un crédito, para verlo antes de cobrar. No cambia nada. */
+    @GetMapping("/personas/{usuarioId}/creditos/{creditoId}/desglose")
+    public List<PagoCreditoService.Parte> desglosar(@PathVariable Long usuarioId, @PathVariable Long creditoId,
+            @RequestParam BigDecimal importe) {
+        if (importe.signum() <= 0 || importe.stripTrailingZeros().scale() > 2) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST, "IMPORTE_INVALIDO",
+                    "Indique un importe mayor que cero, con hasta dos decimales");
+        }
+        return service.desglosar(usuarioId, creditoId, importe.setScale(2));
     }
 
     /** Multiparte: «datos» con el cobro en JSON y «archivos» con el comprobante, obligatorio solo en transferencia. */

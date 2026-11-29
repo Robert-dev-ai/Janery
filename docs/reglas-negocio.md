@@ -64,8 +64,8 @@ No inventar tasas, fórmulas, plazos, periodicidad ni reglas de mora.
 5. Ejemplo: utiliza USD 100; el interés diario se calcula sobre USD 100. Luego utiliza USD 50 adicionales; el saldo utilizado pasa a USD 150 y el interés diario se calcula sobre USD 150. Cuando paga, disminuye el saldo pendiente.
 6. No puede exceder el cupo disponible.
 7. Tasas indicadas para socios:
-   - Interés: 0,12 % diario.
-   - Fondo de desgravamen: 0,08 % diario.
+   - Interés: 0,10 % diario (decisión del 29/11/2026; antes 0,12 %).
+   - Fondo de desgravamen: 0,01 % diario (decisión del 29/11/2026; antes 0,08 %).
 8. No incluye ahorro letras.
 9. Tasas y cupo configurables.
 
@@ -162,10 +162,10 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 
 - **Letras (definido por el propietario):** mensuales. El interés es fijo sobre el capital sacado, y la letra es la misma hasta el final del crédito. El ahorro letras completa hasta el dólar entero. Si el capital no se divide exacto, la última letra lleva los centavos que faltan y esos mismos centavos menos de ahorro letras. Ejemplo: USD 100 a 3 meses lleva capital de 33,33, 33,33 y 33,34.
 - **Desgravamen de letras:** fijo sobre el capital sacado, igual que el interés. Pendiente de confirmación.
-- **Pagos parciales de letras (definido por el propietario):** se admiten y se cobran en este orden: capital, fondo de desgravamen, interés y ahorro letras. La mora, a criterio del desarrollo, se cobra al final. También aplican al emergente de cliente. Encaje y ahorro letras solo se usan para cubrir lo que falta de la última letra completa.
+- **Pagos parciales de letras (definido por el propietario):** se admiten y se cobran en este orden: capital, fondo de desgravamen, interés y ahorro letras. La mora, a criterio del desarrollo, se cobra al final. Encaje y ahorro letras solo se usan para cubrir lo que falta de la última letra completa.
 - **Encaje:** porcentaje del importe, cobrado al aprobar según lo elegido al solicitar (sección 15).
 - **Tasas de un crédito a letras:** quedan fijadas al solicitarlo.
-- **Emergente de cliente:** interés y desgravamen de un mes sobre el importe, en una sola cuota que vence un mes después de aprobarse. Se aprueba antes de desembolsar (sección 15).
+- **Emergente de cliente:** interés y desgravamen de un mes sobre el importe, en una sola cuota que vence un mes después de aprobarse. Un pago parcial cubre primero el interés, luego el desgravamen y después el capital (definido por el propietario el 29/11/2026); la mora, al final. Se aprueba antes de desembolsar (sección 15).
 - **Cupo de socio:** interés y desgravamen diarios simples sobre el capital utilizado. Cada pago cubre primero cargos y luego capital. No tiene fecha de vencimiento. Cada disposición actualiza la tasa a la vigente.
 - **Promociones:** usan solo la tasa de 0,05 % diario, sin desgravamen. El máximo cuenta todo lo retirado en la promoción, aunque se haya pagado.
 - **Perfil:** quien es socio usa las condiciones de socio; el resto, las de cliente.
@@ -420,6 +420,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Cobrar:** las mismas cosas que en «Pagar» (letras, ahorros, aporte mensual, aporte personal, caja chica y depósito a la cuenta principal), de una o de varias personas en el mismo cobro. El tesorero elige quién entregó el dinero; por defecto, la primera persona de la lista.
 - **Forma de pago:** en efectivo o por transferencia, y el dinero entra a la caja principal; o con el saldo de la cuenta principal o de un ahorro normal de quien paga, y no entra dinero a la caja.
 - **Comprobante:** el campo existe siempre, pero es opcional, en efectivo y en transferencia, porque se paga en persona al tesorero. Un solo archivo. No se pide el número de la transferencia.
+- **En qué se va cada pago (pedido por el propietario el 29/11/2026):** al cobrar un crédito, la ventanilla muestra antes de cobrar, en la lista y en el recibo cuánto va a capital, interés, desgravamen, ahorro letras y mora, letra por letra. Lo calcula el servidor con la misma fórmula del cobro. Si se agrega dos veces el mismo crédito, se suma en una sola línea.
 - **Entregar dinero (retiro):** sale de la cuenta principal o directo de un ahorro normal, en efectivo o por transferencia, y sale de la caja en ese momento. El costo de la transferencia a otros bancos (sección 16) sale de la misma cuenta o ahorro.
 
 **Criterios del desarrollo, pendientes de confirmación:**

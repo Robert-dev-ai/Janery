@@ -2,6 +2,7 @@ package ec.janery.pago;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,6 +15,7 @@ import ec.janery.auditoria.AuditoriaService;
 import ec.janery.common.Codigos;
 import ec.janery.common.NegocioException;
 import ec.janery.common.OrdenPersonas;
+import ec.janery.credito.PagoCreditoService;
 import ec.janery.cuenta.DepositoService;
 import ec.janery.cuenta.RetiroService;
 import lombok.RequiredArgsConstructor;
@@ -46,13 +48,21 @@ public class VentanillaService {
     public record Ficha(Persona persona, BigDecimal saldoCuenta, List<AhorroSaldo> ahorros, PagoService.Opciones opciones) {
     }
 
-    /** codigo: el del pago (DP) cuando entró dinero a la caja; null si se pagó con saldo. */
-    public record Cobro(Long id, String codigo, BigDecimal importe, List<String> detalle) {
+    /** Un destino ya cobrado. partes: en qué se fue el pago de un crédito; vacía en los demás destinos. */
+    public record Reparto(String descripcion, BigDecimal importe, List<PagoCreditoService.Parte> partes) {
+    }
+
+    /**
+     * codigo: el del pago (DP) cuando entró dinero a la caja; null si se pagó con saldo. repartos: los mismos destinos de
+     * detalle, con lo que se aplicó de verdad a cada crédito.
+     */
+    public record Cobro(Long id, String codigo, BigDecimal importe, List<String> detalle, List<Reparto> repartos) {
     }
 
     private final JdbcClient jdbc;
     private final PagoService pagos;
     private final EjecucionPagos ejecucion;
+    private final PagoCreditoService pagosCredito;
     private final AhorroService ahorros;
     private final RetiroService retiros;
     private final AuditoriaService auditoria;
@@ -96,6 +106,12 @@ public class VentanillaService {
                 c.saldo(), normales, opciones);
     }
 
+    /** En qué se iría hoy un pago a un crédito, sin cobrar nada. */
+    @Transactional(readOnly = true)
+    public List<PagoCreditoService.Parte> desglosar(Long usuarioId, Long creditoId, BigDecimal importe) {
+        return pagosCredito.desglosar(usuarioId, creditoId, importe);
+    }
+
     /**
      * Cobra todo de una vez. Con dinero, a nombre de quien lo entregó, y puede incluir lo de otras personas. Con el saldo
      * de la cuenta o de un ahorro, solo lo de esa misma persona: no se pasa dinero de una cuenta a otra.
@@ -107,7 +123,10 @@ public class VentanillaService {
             DepositoService.Vista v = pagos.cobrarEnVentanilla(actorId, pagadorId, destinos, origen,
                     referencia == null || referencia.isBlank() ? null : referencia.trim(), clave, archivos);
             return new Cobro(v.id(), v.codigo(), v.importe(),
-                    v.destinos().stream().map(d -> d.descripcion() + ": " + d.importe().toPlainString() + " USD").toList());
+                    v.destinos().stream().map(d -> d.descripcion() + ": " + d.importe().toPlainString() + " USD").toList(),
+                    // La misma clave con la que EjecucionPagos aplica cada destino.
+                    IntStream.range(0, v.destinos().size()).mapToObj(i -> new Reparto(v.destinos().get(i).descripcion(),
+                            v.destinos().get(i).importe(), aplicado("pago-" + v.id() + "-" + (i + 1)))).toList());
         }
         return pagarConSaldo(actorId, pagadorId, destinos, origen, ahorroId, clave);
     }
@@ -150,7 +169,8 @@ public class VentanillaService {
         }
         auditoria.registrar(actorId, actorId.equals(pagadorId) ? "PAGO_CON_SALDO" : "COBRO_VENTANILLA", "CUENTA", "usuario",
                 pagadorId, null, total.toPlainString(), origen);
-        return new Cobro(null, null, total, detalle(filas));
+        return new Cobro(null, null, total, detalle(filas), IntStream.range(0, filas.size()).mapToObj(i -> new Reparto(
+                filas.get(i).descripcion(), filas.get(i).importe(), aplicado(clave + ":" + (i + 1)))).toList());
     }
 
     /**
@@ -180,6 +200,26 @@ public class VentanillaService {
             throw new NegocioException(HttpStatus.BAD_REQUEST, "ORIGEN_INVALIDO", "Origen del retiro desconocido");
         }
         return retiros.entregarEnVentanilla(actorId, usuarioId, importe, medio, banco, referencia, clave);
+    }
+
+    /** Lo que se aplicó a un crédito con esa clave; vacío si el destino no era un crédito. */
+    private List<PagoCreditoService.Parte> aplicado(String clave) {
+        return jdbc.sql("""
+                SELECT p.credito_id, CASE WHEN c.familia = 'LETRAS' THEN q.numero END,
+                       COALESCE(SUM(d.importe) FILTER (WHERE d.concepto = 'CAPITAL'), 0),
+                       COALESCE(SUM(d.importe) FILTER (WHERE d.concepto = 'INTERES'), 0),
+                       COALESCE(SUM(d.importe) FILTER (WHERE d.concepto = 'FONDO_DESGRAVAMEN'), 0),
+                       COALESCE(SUM(d.importe) FILTER (WHERE d.concepto = 'AHORRO_LETRAS'), 0),
+                       COALESCE(SUM(d.importe) FILTER (WHERE d.concepto = 'MORA'), 0)
+                FROM operaciones_financieras o JOIN pagos_credito p ON p.operacion_id = o.id
+                JOIN creditos c ON c.id = p.credito_id JOIN detalles_pago d ON d.pago_id = p.id
+                LEFT JOIN cuotas_credito q ON q.id = p.cuota_id
+                WHERE o.clave_idempotencia = :clave
+                GROUP BY p.id, p.credito_id, c.familia, q.numero ORDER BY p.id
+                """).param("clave", clave)
+                .query((rs, n) -> new PagoCreditoService.Parte(rs.getLong(1), rs.getObject(2, Integer.class),
+                        rs.getBigDecimal(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBigDecimal(7)))
+                .list();
     }
 
     /** Un plazo fijo no se toca antes de vencer y, al vencer, se liquida entero desde Ahorros. */

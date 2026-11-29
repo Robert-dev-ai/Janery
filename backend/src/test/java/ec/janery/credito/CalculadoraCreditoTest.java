@@ -116,6 +116,27 @@ class CalculadoraCreditoTest {
     }
 
     @Test
+    void elEmergenteCobraPrimeroInteresYDesgravamenYLasLetrasElCapital() {
+        // El emergente de 300 al 3,5 % y 0,25 %: pagar 11,25 cubre justo los cargos.
+        Entidades.CuotaCredito q = new Entidades.CuotaCredito(1L, 1, INICIO, new BigDecimal("300.00"), new BigDecimal("0.00"),
+                new BigDecimal("0.75"), new BigDecimal("10.50"), new BigDecimal("311.25"));
+        assertReparto(q.repartir(new BigDecimal("11.25"), true), "0", "10.50", "0.75", "0");
+        assertReparto(q.repartir(new BigDecimal("10.60"), true), "0", "10.50", "0.10", "0");
+        assertReparto(q.repartir(new BigDecimal("20.00"), true), "8.75", "10.50", "0.75", "0");
+        assertReparto(q.repartir(new BigDecimal("311.45"), true), "300", "10.50", "0.75", "0.20");
+        assertReparto(q.repartir(new BigDecimal("11.25"), false), "11.25", "0", "0", "0");
+        assertReparto(q.repartir(new BigDecimal("301.00"), false), "300", "0.25", "0.75", "0");
+    }
+
+    private static void assertReparto(Entidades.Aplicacion a, String capital, String interes, String desgravamen, String mora) {
+        assertThat(a.capital()).isEqualByComparingTo(capital);
+        assertThat(a.interes()).isEqualByComparingTo(interes);
+        assertThat(a.desgravamen()).isEqualByComparingTo(desgravamen);
+        assertThat(a.ahorroLetras()).isEqualByComparingTo("0");
+        assertThat(a.mora()).isEqualByComparingTo(mora);
+    }
+
+    @Test
     void soloLosCuposSonLineas() {
         Entidades.Credito c = new Entidades.Credito();
         for (String familia : new String[] { "EMERGENTE_SOCIO", "EMERGENTE_ESTACIONAL" }) {
