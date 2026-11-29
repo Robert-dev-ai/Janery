@@ -25,7 +25,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
         <button type="button" class="velo" aria-label="Cerrar menú" (click)="menuAbierto.set(false)"></button>
       }
       <aside class="lateral" [class.lateral-claro]="!esAdmin" [class.abierto]="menuAbierto()">
-        <a class="lateral-marca" routerLink="/">
+        <a class="lateral-marca" [routerLink]="rutaInicio()" [attr.aria-label]="'Janery, inicio del ' + titulo().toLowerCase()" (click)="menuAbierto.set(false)">
           <img src="logo-icono.png" alt="" />
           <span><strong>Janery</strong><small>{{ titulo() }}</small></span>
         </a>
@@ -91,6 +91,8 @@ export class LayoutPanel {
   protected readonly esAdmin = inject(ActivatedRoute).snapshot.data['experiencia'] === 'admin';
   private readonly tituloPortal = computed(() => (this.auth.yo()?.esSocio ? 'Panel del socio' : 'Panel del cliente'));
   protected readonly titulo = computed(() => (this.esAdmin ? 'Panel administrativo' : this.tituloPortal()));
+  /** El logo lleva al inicio del panel abierto, nunca a la página pública: ahí parece que se cerró la sesión. */
+  protected readonly rutaInicio = computed(() => (this.esAdmin && this.auth.rutaPanel()) || this.auth.rutaPortal());
   protected readonly menuAbierto = signal(false);
   private readonly urlActual = toSignal(
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), map(() => this.router.url)),

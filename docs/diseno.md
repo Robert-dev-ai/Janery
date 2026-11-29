@@ -37,6 +37,7 @@ Una pantalla no debe verse como texto corrido: cada tema va en su propia área.
 
 - **Archivo:** `public/logo-icono.png` se usa en el menú lateral, la barra pública, la pestaña del navegador y el fondo. Es cuadrado, con la moneda centrada y fondo transparente.
 - **Recorte:** el contorno exterior no debe tener píxeles claros, porque sobre fondo oscuro se ven como un halo. Sus píxeles semitransparentes llevan el color de la línea (negro) y solo cambia su opacidad.
+- **Enlace:** en el menú lateral lleva al inicio del panel abierto (administrativo o personal); en la barra pública, a la página de inicio.
 - **Sin fondo detrás:** el logo no lleva círculo ni fondo blanco en CSS.
 - **Fondo:** el logo va en `body`, centrado y sin repetir, sobre el verde `intenso`. El contenido va sobre una hoja clara al 90 % (`.contenido`, `.publico-contenido`) para que el texto conserve el contraste. Se cambia con `background-image` en `styles.css`.
 - **Tamaño:** el archivo mide unos 250 px y como fondo se amplía. Para que se vea nítido a gran tamaño hace falta el logo original en mayor resolución.
@@ -52,6 +53,8 @@ Cuando a un tipo de crédito o ahorro le sigue su explicación, el tipo va en `<
 ### Campos numéricos
 
 Todo campo de importe usa `type="number" min="0" step="1"`: las flechas suben y bajan de un dólar en un dólar, y al hacer clic se pueden escribir centavos. `min` debe ser 0, porque el navegador cuenta los pasos desde `min`: con 0.01 las flechas darían 1.01, 2.01. Los formularios de Angular llevan `novalidate`, así que 10.50 no se rechaza por no ser múltiplo del paso; el backend valida el importe.
+
+La rueda del ratón nunca cambia un número: al girarla sobre el campo que se está editando, el campo deja de estar seleccionado, conserva su valor y la página se desplaza. Está en un solo lugar (`shared/utils/rueda.ts`) y vale para todos los campos numéricos, también los nuevos.
 
 ### Gráficos
 
