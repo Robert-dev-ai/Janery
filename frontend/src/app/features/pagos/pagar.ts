@@ -31,7 +31,11 @@ interface Linea {
   selector: 'app-pagar',
   imports: [ElegirConcepto, CurrencyPipe, DatePipe, Estado, FormsModule],
   template: `
-    <h1>Pagar</h1>
+    <!-- El total de lo que se va a pagar, siempre a la vista junto al título (06/12/2026), como en la ventanilla. -->
+    <div class="encabezado-pagina">
+      <h1>Pagar</h1>
+      <p class="saldo-titulo" aria-live="polite">Por pagar<strong>{{ total() | currency: 'USD' }}</strong></p>
+    </div>
     <p class="suave">Arme la lista de lo que va a pagar: letras, ahorros y aportes{{ esSocio() ? ', suyos o de otras personas' : '' }}. Al final adjunte el comprobante de la transferencia: cuando el personal confirme que recibió el dinero, se paga cada cosa de la lista. Lo suyo también lo puede pagar al momento con el saldo de su cuenta principal o de un ahorro.</p>
     <p class="alerta-atraso">¿En efectivo? Páguelo en la ventanilla de tesorería: el tesorero lo registra al momento.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }

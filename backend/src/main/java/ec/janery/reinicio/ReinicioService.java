@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ec.janery.auditoria.AuditoriaService;
 import ec.janery.caja.CajaService;
 import ec.janery.contabilidad.ContabilidadService;
-import ec.janery.credito.AjusteAhorroLetrasController;
+import ec.janery.credito.AjusteAhorroLetras;
 import ec.janery.credito.CreditoExistenteService;
 import ec.janery.cuenta.CuentaService;
 import ec.janery.persona.PersonaService;
@@ -83,7 +83,7 @@ public class ReinicioService {
     private final ParticipacionService participacion;
     private final ReservaService reservas;
     private final CreditoExistenteService creditos;
-    private final AjusteAhorroLetrasController ahorroLetras;
+    private final AjusteAhorroLetras ahorroLetras;
     private final ContabilidadService contabilidad;
     private final AuditoriaService auditoria;
 

@@ -5,55 +5,36 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
 import ec.janery.auditoria.AuditoriaService;
 import ec.janery.common.Codigos;
 import ec.janery.common.NegocioException;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 
 /**
  * TEMPORAL (22/11/2026), a pedido del propietario: corrige el ahorro letras de los créditos anteriores a Janery. Al
- * registrarlos se sumó el ahorro de todas las letras pagadas, pero muchas se cobraron sin él. Se borra junto con
- * ajuste-ahorro-letras.ts cuando se terminen de corregir.
+ * registrarlos se sumó el ahorro de todas las letras pagadas, pero muchas se cobraron sin él. Desde el 06/12/2026 ya no
+ * tiene pantalla ni ruta web (decisión del propietario: los datos anteriores ya no se usan); queda solo porque lo usa el
+ * reinicio de datos, y se borra con él.
  *
  * Solo cambia lo que entró al registrar el crédito (el pago inicial de AHORRO_LETRAS, sin letra), como si se hubiera
  * registrado bien desde el principio; lo ahorrado después con pagos dentro de Janery no se toca.
  */
-@RestController
-@RequestMapping("/api/v1/admin/creditos/existentes")
-@PreAuthorize("hasAuthority('SCOPE_REGISTRAR_CREDITOS_EXISTENTES')")
+@Component
 @RequiredArgsConstructor
-public class AjusteAhorroLetrasController {
+public class AjusteAhorroLetras {
 
     public record AhorroCredito(Long id, String codigo, BigDecimal importe, String estado, BigDecimal ahorroActual,
             BigDecimal ahorroInicial, boolean liberado) {
     }
 
-    public record AjusteRequest(@NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 2) BigDecimal ahorro,
-            @Size(max = 300) String motivo) {
-    }
-
     private final JdbcTemplate jdbc;
     private final AuditoriaService auditoria;
 
-    @GetMapping("/personas/{usuarioId}/ahorro-letras")
     @Transactional(readOnly = true)
-    public List<AhorroCredito> listar(@PathVariable Long usuarioId) {
+    List<AhorroCredito> listar(Long usuarioId) {
         return jdbc.query("""
                 SELECT c.id, c.familia, c.importe, c.estado, a.saldo, a.liberado_en IS NOT NULL AS liberado,
                        COALESCE((SELECT d.importe FROM pagos_credito p JOIN detalles_pago d ON d.pago_id = p.id
@@ -66,12 +47,6 @@ public class AjusteAhorroLetrasController {
                         rs.getBigDecimal("importe"), rs.getString("estado"), rs.getBigDecimal("saldo"),
                         rs.getBigDecimal("inicial"), rs.getBoolean("liberado")),
                 usuarioId);
-    }
-
-    @PutMapping("/creditos/{creditoId}/ahorro-letras")
-    @Transactional
-    public AhorroCredito corregir(@AuthenticationPrincipal Jwt jwt, @PathVariable Long creditoId, @Valid @RequestBody AjusteRequest r) {
-        return ajustar(actor(jwt), creditoId, r.ahorro(), r.motivo());
     }
 
     /** También lo usa el reinicio de datos, para dejar el ahorro letras real de cada crédito. */
@@ -134,9 +109,5 @@ public class AjusteAhorroLetrasController {
         }
         Long usuarioId = ((Number) filas.get(0).get("usuario_id")).longValue();
         return listar(usuarioId).stream().filter(a -> a.id().equals(creditoId)).findFirst().orElseThrow();
-    }
-
-    private static Long actor(Jwt jwt) {
-        return Long.valueOf(jwt.getSubject());
     }
 }

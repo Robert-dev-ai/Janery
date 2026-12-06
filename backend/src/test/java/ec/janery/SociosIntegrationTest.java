@@ -44,6 +44,8 @@ class SociosIntegrationTest {
     private ObjectMapper json;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private ec.janery.credito.CreditoExistenteService anteriores;
 
     private record Persona(String token, long cuenta, String correo) {
     }
@@ -457,13 +459,11 @@ class SociosIntegrationTest {
         long socioId = resumen(a).get("socioId").asLong();
         resultado("GANANCIA", "1000.00", ANIO_ANTERIOR + "-06-30").andExpect(status().isNoContent());
         long usuarioId = jdbc.queryForObject("select id from usuarios where correo = ?", Long.class, a.correo());
-        // Debe 150 de su cupo y 2,50 + 0,50 de cargos ya corridos.
-        String r = mvc.perform(post("/api/v1/admin/anteriores/personas/" + usuarioId + "/cupo-socio")
-                        .header(HttpHeaders.AUTHORIZATION, bearer(presidente())).header("Idempotency-Key", UUID.randomUUID().toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"capitalDebe\":150.00,\"interesPendiente\":2.50,\"desgravamenPendiente\":0.50}"))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
-        long cupo = json.readTree(r).get("id").asLong();
+        // Debe 150 de su cupo y 2,50 + 0,50 de cargos ya corridos. Desde el 06/12/2026 ya no hay pantalla ni ruta de datos
+        // anteriores: el cupo se prepara con el servicio, que sigue usando el reinicio de datos.
+        Long presidenteId = jdbc.queryForObject("select id from usuarios where correo = 'presidente@janery.test'", Long.class);
+        long cupo = anteriores.registrarCupoSocio(presidenteId, new ec.janery.credito.CreditoExistenteService.CupoSocio(usuarioId,
+                new BigDecimal("150.00"), new BigDecimal("2.50"), new BigDecimal("0.50"), null), UUID.randomUUID().toString());
 
         JsonNode linea = menu(socioId).get("obligaciones").get(0);
         assertThat(linea.get("tipo").asText()).isEqualTo("INTERES_CUPO");
