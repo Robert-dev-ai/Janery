@@ -16,23 +16,18 @@ import { mensajeDeError } from '../../shared/utils/errores';
   template: `
     <h1>Depositar dinero</h1>
     @if (motivo) { <p class="alerta-atraso" role="alert">{{ motivo }}</p> }
-    <p class="suave">Avísenos cuánto va a depositar, en efectivo o por transferencia, y adjunte el comprobante. El importe se suma a su saldo cuando el personal confirme que lo recibió.</p>
+    <p class="suave">Haga la transferencia y avísenos aquí cuánto depositó, con el comprobante. El importe se suma a su saldo cuando el personal confirme que lo recibió.</p>
+    <!-- Decisión del propietario (06/12/2026): desde su cuenta, solo por transferencia; el efectivo, en la ventanilla. -->
+    <p class="alerta-atraso">¿En efectivo? Entréguelo en la ventanilla de tesorería: el tesorero lo registra al momento y no necesita avisarlo aquí.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
 
     <form class="tarjeta estrecho" (ngSubmit)="solicitar()">
-      <label>Importe (USD) <input type="number" min="0" step="any" name="importe" [(ngModel)]="importe" /></label>
-      <label>¿Cómo lo entrega?
-        <select name="medio" [(ngModel)]="medio">
-          <option value="EFECTIVO">En efectivo</option>
-          <option value="TRANSFERENCIA">Por transferencia</option>
-        </select>
-      </label>
-      <!-- Decisión del propietario: quien mete dinero a la caja por su cuenta adjunta siempre el comprobante. -->
-      <label>Comprobante de pago (obligatorio)
+      <label>Importe transferido (USD) <input type="number" min="0" step="any" name="importe" [(ngModel)]="importe" /></label>
+      <label>Comprobante de la transferencia (obligatorio)
         <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="elegir($event)" />
       </label>
-      <p class="suave">Una foto o un PDF del comprobante o recibo, hasta 10 MB. Si paga en persona al tesorero, él lo registra y no necesita enviarlo.</p>
+      <p class="suave">Una foto o un PDF del comprobante, hasta 10 MB.</p>
       <button type="submit" [disabled]="!valido() || enviando()">Avisar depósito</button>
     </form>
 
@@ -88,7 +83,7 @@ export class Depositos implements OnInit {
   protected readonly motivo: string | null = (inject(Router).getCurrentNavigation()?.extras.state?.['aviso'] as string) ?? null;
 
   protected importe: number | null = null;
-  protected medio = 'EFECTIVO';
+  private readonly medio = 'TRANSFERENCIA';
   protected comprobante: File | null = null;
 
   // Una clave por intento: se renueva solo tras un éxito, para que reintentar no duplique.

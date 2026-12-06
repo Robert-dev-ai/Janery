@@ -69,6 +69,11 @@ export function nombreConcepto(codigo: string): string {
   if (codigo?.startsWith('MANUAL: ')) {
     return `Registro manual: ${codigo.slice(8)}`;
   }
+  // Conceptos con su explicación, como «SALDO_INICIAL: Fondo de desgravamen al reiniciar los datos».
+  const dos = codigo?.indexOf(': ') ?? -1;
+  if (!CONCEPTOS[codigo] && dos > 0) {
+    return codigo.slice(dos + 2);
+  }
   return CONCEPTOS[codigo] ?? codigo;
 }
 
@@ -92,6 +97,20 @@ export function rolDe(yo: { cargos: string[]; esSocio: boolean } | null): string
     return yo.cargos.map((c) => CARGOS[c] ?? c).join(', ');
   }
   return yo.esSocio ? 'Socio' : 'Cliente';
+}
+
+const MODALIDADES: Record<string, string> = {
+  NORMAL: 'Normal',
+  INVERSION: 'Inversión',
+  ESTUDIO: 'Estudio',
+  PERSONALIZADO: 'Personalizado',
+  ESTUDIANTIL: 'Estudiantil',
+  NAVIDENO: 'Navideño',
+};
+
+/** Modalidad de un crédito a letras, para mostrarla: INVERSION → Inversión. Vacío si no tiene. */
+export function nombreModalidad(codigo: string | null | undefined): string {
+  return codigo ? (MODALIDADES[codigo] ?? codigo) : '';
 }
 
 export function nombreFamilia(codigo: string): string {

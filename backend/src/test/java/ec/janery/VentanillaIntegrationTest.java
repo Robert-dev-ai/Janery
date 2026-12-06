@@ -187,6 +187,39 @@ class VentanillaIntegrationTest {
     }
 
     @Test
+    void abreAhorrosAhorroNormalYPlazoFijoANombreDeLaPersona() throws Exception {
+        Persona uno = persona();
+        String clave = UUID.randomUUID().toString();
+        JsonNode normal = json.readTree(abrirAhorro(uno, presidente(), "{\"nombre\":\"Para la casa\"}", clave)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("NORMAL"))
+                .andReturn().getResponse().getContentAsString());
+        // Un reintento recibe el mismo ahorro, no un segundo.
+        abrirAhorro(uno, presidente(), "{\"nombre\":\"Para la casa\"}", clave)
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(normal.get("id").asLong()));
+        // Aparece en su ficha y se llena cobrando un depósito.
+        assertThat(ficha(uno).get("ahorros").size()).isEqualTo(1);
+        cobrar(uno, List.of(Map.of("usuarioId", uno.usuario(), "tipo", "AHORRO", "referenciaId", normal.get("id").asLong(),
+                "importe", 30)), "EFECTIVO", null, null, UUID.randomUUID().toString(), false).andExpect(status().isCreated());
+        assertThat(saldoAhorro(uno, normal.get("id").asLong())).isEqualByComparingTo("30");
+        assertThat(jdbc.queryForObject("select count(*) from auditoria_eventos where accion = 'AHORRO_ABIERTO_VENTANILLA' and entidad_id = ?",
+                Long.class, normal.get("id").asText())).isPositive();
+
+        // El plazo fijo sale de su cuenta principal: sin saldo no se abre.
+        abrirAhorro(uno, presidente(), "{\"nombre\":\"Fijo\",\"importe\":50,\"plazoMeses\":3}", UUID.randomUUID().toString())
+                .andExpect(status().isConflict());
+        cobrar(uno, List.of(Map.of("usuarioId", uno.usuario(), "tipo", "CUENTA", "importe", 80)),
+                "EFECTIVO", null, null, UUID.randomUUID().toString(), false).andExpect(status().isCreated());
+        abrirAhorro(uno, presidente(), "{\"nombre\":\"Fijo\",\"importe\":50,\"plazoMeses\":3}", UUID.randomUUID().toString())
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.tipo").value("PLAZO_FIJO"));
+        assertThat(saldo(uno)).isEqualByComparingTo("30");
+
+        // Importe sin plazo, o al revés, no vale; y sin el permiso de la ventanilla, tampoco.
+        abrirAhorro(uno, presidente(), "{\"nombre\":\"Fijo\",\"importe\":10}", UUID.randomUUID().toString())
+                .andExpect(status().isBadRequest());
+        abrirAhorro(uno, uno.token(), "{\"nombre\":\"Mío\"}", UUID.randomUUID().toString()).andExpect(status().isForbidden());
+    }
+
+    @Test
     void laPersonaPagaLoSuyoConSuAhorroOSuCuentaSinComprobante() throws Exception {
         Persona uno = persona();
         Persona otra = persona();
@@ -370,6 +403,11 @@ class VentanillaIntegrationTest {
         }
         return mvc.perform(post("/api/v1/ventanilla/retiros").header(HttpHeaders.AUTHORIZATION, bearer(presidente()))
                 .header("Idempotency-Key", clave).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(cuerpo)));
+    }
+
+    private ResultActions abrirAhorro(Persona p, String token, String cuerpo, String clave) throws Exception {
+        return mvc.perform(post("/api/v1/ventanilla/personas/" + p.usuario() + "/ahorros").header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .header("Idempotency-Key", clave).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
     }
 
     private JsonNode ficha(Persona p) throws Exception {

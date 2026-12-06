@@ -61,13 +61,13 @@ public class ReporteService {
                 FROM movimientos_caja m JOIN cajas c ON c.id = m.caja_id
                 WHERE c.codigo = '%1$s'
                   AND CAST(m.creado_en AT TIME ZONE 'America/Guayaquil' AS date) BETWEEN :desde AND :hasta
-                ORDER BY m.id
+                ORDER BY m.id DESC
                 """.formatted(codigo, ec.janery.auditoria.HistorialSql.nombreCorto("p"));
     }
 
     private static final List<Reporte> REPORTES = List.of(
             new Reporte(new Definicion("ESTADO_CUENTAS", "Estado de cuentas", "Movimientos de todas las cuentas principales", true),
-                    ESTADO_CUENTA_SQL + " ORDER BY m.id"),
+                    ESTADO_CUENTA_SQL + " ORDER BY m.id DESC"),
             new Reporte(new Definicion("CONCILIACION", "Conciliación de saldos", "Saldo guardado de cada cuenta frente a la suma de su libro. La diferencia debe ser cero", false), """
                     SELECT c.numero AS "Cuenta", p.apellidos || ' ' || p.nombres AS "Titular", c.estado AS "Estado",
                            c.saldo_disponible AS "Saldo guardado",
@@ -87,7 +87,7 @@ public class ReporteService {
                            c.tasa_interes AS "Tasa interés", c.tasa_desgravamen AS "Tasa desgravamen", c.unidad_tasa AS "Unidad",
                            c.capital_pendiente AS "Capital pendiente", c.fecha_inicio AS "Inicio"
                     FROM creditos c JOIN personas p ON p.id = c.persona_id
-                    ORDER BY c.id
+                    ORDER BY c.id DESC
                     """),
             new Reporte(new Definicion("CUOTAS", "Cuotas de crédito", "Letras y su desglose, por fecha de vencimiento", true), """
                     SELECT p.apellidos || ' ' || p.nombres AS "Titular", c.familia AS "Familia", q.numero AS "N.º",
@@ -109,14 +109,14 @@ public class ReporteService {
                     FROM detalles_pago d JOIN pagos_credito g ON g.id = d.pago_id
                     WHERE d.concepto IN ('INTERES', 'FONDO_DESGRAVAMEN')
                       AND CAST(g.creado_en AT TIME ZONE 'America/Guayaquil' AS date) BETWEEN :desde AND :hasta
-                    GROUP BY 1, 2 ORDER BY 1, 2
+                    GROUP BY 1, 2 ORDER BY 1 DESC, 2
                     """),
             new Reporte(new Definicion("AHORROS", "Ahorros", "Ahorros normales y a plazo fijo", false), """
                     SELECT CASE WHEN a.tipo = 'PLAZO_FIJO' THEN 'PF-' ELSE 'AH-' END || lpad(a.id::text, 5, '0') AS "Código",
                            p.apellidos || ' ' || p.nombres AS "Titular", a.tipo AS "Tipo", a.nombre AS "Nombre", a.estado AS "Estado",
                            a.saldo AS "Saldo", a.tasa_anual AS "Tasa anual", a.plazo_meses AS "Plazo (meses)", a.vence_en AS "Vence"
                     FROM cuentas_ahorro a JOIN personas p ON p.id = a.persona_id
-                    ORDER BY a.id
+                    ORDER BY a.id DESC
                     """),
             new Reporte(new Definicion("ENCAJES_LETRAS", "Encajes y ahorro letras", "Por cada crédito a letras aprobado", false), """
                     SELECT p.apellidos || ' ' || p.nombres AS "Titular", c.modalidad AS "Modalidad", c.estado AS "Estado crédito",
@@ -126,7 +126,7 @@ public class ReporteService {
                     JOIN creditos c ON c.id = e.credito_id
                     JOIN personas p ON p.id = c.persona_id
                     LEFT JOIN ahorro_letras_credito a ON a.credito_id = c.id
-                    ORDER BY c.id
+                    ORDER BY c.id DESC
                     """),
             new Reporte(new Definicion("CAJA_PRINCIPAL", "Caja principal", "Movimientos y saldo acumulado", true), caja("PRINCIPAL")),
             new Reporte(new Definicion("CAJA_CHICA", "Caja chica", "Movimientos y saldo acumulado", true), caja("CHICA")),
@@ -137,7 +137,7 @@ public class ReporteService {
                            SUM(r.importe) OVER (ORDER BY r.id) AS "Saldo"
                     FROM movimientos_reserva r
                     WHERE CAST(r.creado_en AT TIME ZONE 'America/Guayaquil' AS date) BETWEEN :desde AND :hasta
-                    ORDER BY r.id
+                    ORDER BY r.id DESC
                     """),
             new Reporte(new Definicion("APORTES_SOCIOS", "Aportes por socio", "Obligatorios, personales y de caja chica, por separado", true), """
                     SELECT nombre AS "Socio", tipo AS "Tipo", periodo AS "Periodo", importe AS "Importe",
@@ -150,7 +150,7 @@ public class ReporteService {
                         FROM aportes_caja_chica a JOIN socios s ON s.id = a.socio_id JOIN personas p ON p.id = s.persona_id
                     ) t
                     WHERE CAST(creado_en AT TIME ZONE 'America/Guayaquil' AS date) BETWEEN :desde AND :hasta
-                    ORDER BY creado_en
+                    ORDER BY creado_en DESC
                     """),
             new Reporte(new Definicion("PARTICIPACION_MENSUAL", "Evolución de la participación", "Por socio y mes con movimientos: valor inicial, variación y valor final", false), """
                     SELECT p.apellidos || ' ' || p.nombres AS "Socio", t.mes AS "Mes",
@@ -163,7 +163,7 @@ public class ReporteService {
                     JOIN socios s ON s.id = t.socio_id
                     JOIN personas p ON p.id = s.persona_id
                     WINDOW w AS (PARTITION BY t.socio_id ORDER BY t.mes)
-                    ORDER BY translate(lower(p.apellidos), 'áéíóúüñ', 'aeiouun'), translate(lower(p.nombres), 'áéíóúüñ', 'aeiouun'), p.id, t.mes
+                    ORDER BY translate(lower(p.apellidos), 'áéíóúüñ', 'aeiouun'), translate(lower(p.nombres), 'áéíóúüñ', 'aeiouun'), p.id, t.mes DESC
                     """),
             new Reporte(new Definicion("FONDO_PERSONAL", "Fondo personal por origen", "Valor de cada socio, separado en aportes iniciales, mensuales, personales y ganancias", false), """
                     SELECT p.apellidos || ' ' || p.nombres AS "Socio",
@@ -182,7 +182,7 @@ public class ReporteService {
             new Reporte(new Definicion("RESERVA_DISTRIBUCION", "Cierres anuales", "Resultado, reserva separada y lo que llegó a los fondos personales en cada año cerrado", false), """
                     SELECT anio AS "Año", resultado_neto AS "Resultado neto", reserva AS "Reserva",
                            distribuido AS "A fondos personales"
-                    FROM cierres_anuales ORDER BY anio
+                    FROM cierres_anuales ORDER BY anio DESC
                     """),
             // Sin entradas ni salidas de sesión: son de la auditoría, no operaciones.
             new Reporte(new Definicion("ACTIVIDAD", "Historial de operaciones",

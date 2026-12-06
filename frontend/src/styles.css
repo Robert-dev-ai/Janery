@@ -305,7 +305,15 @@
   /* Hojas con muchas columnas, como la cartera o los ahorros de todas las personas. */
   .tabla-compacta th, .tabla-compacta td { @apply px-3 py-2; }
   .tabla-compacta td:first-child { @apply whitespace-nowrap; }
+  /* Columna que va aparte y no entra en las sumas: separada con una línea y en gris. */
+  .tabla .aparte { @apply border-l-2 border-l-borde text-suave; }
   tfoot td { @apply border-t-2 border-b-0 border-borde bg-fondo font-semibold tabular-nums; }
+  /* La primera columna (de quién es la fila) queda fija al deslizar una tabla ancha, como inmovilizar en Excel
+     (pedido del propietario, 06/12/2026). Lleva fondo propio para que las cifras no se vean debajo al pasar. */
+  .tabla th:first-child, .tabla td:first-child { @apply sticky left-0 z-[1] bg-superficie shadow-[inset_-1px_0_0_var(--color-borde)]; }
+  .tabla thead th:first-child, .tabla tfoot td:first-child, .tabla tfoot th:first-child, .tabla tbody tr:hover td:first-child { @apply bg-fondo; }
+  /* En el celular la columna fija es angosta: letra menor, poco relleno y el nombre en dos líneas si hace falta. */
+  .tabla td:first-child, .tabla th:first-child { @apply max-sm:max-w-24 max-sm:px-2 max-sm:text-xs max-sm:leading-tight max-sm:break-words max-sm:whitespace-normal; }
   .positivo { @apply font-medium text-exito; }
   .negativo { @apply font-medium text-peligro; }
   .paginador { @apply mt-3 flex flex-wrap items-center gap-3 text-sm; }
@@ -328,6 +336,9 @@
   .resultado-mes { @apply mb-4 flex items-center justify-between gap-3 rounded-xl border border-borde bg-superficie p-5 font-semibold shadow-xs; }
   .resultado-mes strong { @apply text-2xl tabular-nums; }
   .ficha-detalle { @apply mt-4; }
+  /* Detalle de una persona encima de la lista: ancho, con su propio desplazamiento */
+  .ficha-modal { @apply m-auto w-[calc(100%-2rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-xl border border-borde bg-superficie p-6 text-texto shadow-xl backdrop:bg-black/40; }
+  .ficha-modal .ficha-detalle { @apply mt-0; }
 
   /* Aviso de la presidencia: corre de derecha a izquierda por la cabecera */
   .anuncio-contenedor { @apply flex min-w-0 flex-1 items-center gap-1; }
@@ -353,6 +364,10 @@
   /* Dos acciones grandes, una al lado de la otra */
   .acciones-principales { @apply mb-6 grid grid-cols-2 gap-3; }
   .acciones-principales a { @apply flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold; }
+  /* Una línea con el interés de la cuenta principal, pegada debajo de las dos acciones */
+  .linea-interes { @apply -mt-4 mb-6 flex flex-wrap items-center gap-x-1.5 rounded-lg bg-primario-tenue px-3 py-1 text-[11px] text-suave; }
+  .linea-interes strong { @apply font-semibold text-texto tabular-nums; }
+  .linea-interes .enlace-boton { @apply ml-auto; }
 
   /* Campos */
   .campo-clave { @apply relative mt-1 block; }

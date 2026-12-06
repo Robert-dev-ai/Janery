@@ -150,8 +150,8 @@ export class AdminPanel implements OnInit {
     { titulo: 'Créditos por aprobar', ruta: '/admin/creditos', total: this.creditos()[0]?.valor ?? 0 },
     { titulo: 'Aperturas por confirmar', ruta: '/admin/cuentas', total: this.cuentas()[0]?.valor ?? 0 },
     { titulo: 'Cierres por confirmar', ruta: '/admin/cuentas', total: this.cuentas()[2]?.valor ?? 0 },
-    { titulo: 'Retiros por entregar', ruta: '/admin/solicitudes-retiro', total: this.retiros() },
-    { titulo: 'Depósitos por confirmar', ruta: '/admin/solicitudes-deposito', total: this.depositos() },
+    { titulo: 'Retiros por entregar', ruta: '/admin/solicitudes/retiros', total: this.retiros() },
+    { titulo: 'Depósitos por confirmar', ruta: '/admin/solicitudes/depositos', total: this.depositos() },
     { titulo: 'Socios con obligaciones vencidas', ruta: '/admin/retiros', total: this.sociosConObligaciones() },
   ].filter((a) => a.total > 0));
 

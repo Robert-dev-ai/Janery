@@ -11,6 +11,7 @@ import { DialogoService } from '../../shared/components/dialogo';
 import { Estado } from '../../shared/components/estado';
 import { nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { ElegirConcepto } from '../../shared/components/elegir-concepto';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -22,16 +23,17 @@ interface Linea {
 }
 
 /**
- * Pagar de una vez cuotas, ahorros y aportes. Un cliente paga lo suyo; un socio también lo de otras personas. El
- * comprobante es obligatorio: el personal lo revisa y, al confirmar, el dinero entra a la cuenta de cada beneficiario y
- * se paga cada cosa.
+ * Pagar de una vez cuotas, ahorros y aportes. Un cliente paga lo suyo; un socio también lo de otras personas. Por
+ * transferencia, con el comprobante obligatorio: el personal lo revisa y, al confirmar, el dinero entra a la cuenta de
+ * cada beneficiario y se paga cada cosa. Decisión del propietario (06/12/2026): el efectivo se paga en la ventanilla.
  */
 @Component({
   selector: 'app-pagar',
-  imports: [CurrencyPipe, DatePipe, Estado, FormsModule],
+  imports: [ElegirConcepto, CurrencyPipe, DatePipe, Estado, FormsModule],
   template: `
     <h1>Pagar</h1>
-    <p class="suave">Arme la lista de lo que va a pagar: letras, ahorros y aportes{{ esSocio() ? ', suyos o de otras personas' : '' }}. Al final adjunte el comprobante: cuando el personal confirme que recibió el dinero, se paga cada cosa de la lista. Lo suyo también lo puede pagar al momento con el saldo de su cuenta principal o de un ahorro.</p>
+    <p class="suave">Arme la lista de lo que va a pagar: letras, ahorros y aportes{{ esSocio() ? ', suyos o de otras personas' : '' }}. Al final adjunte el comprobante de la transferencia: cuando el personal confirme que recibió el dinero, se paga cada cosa de la lista. Lo suyo también lo puede pagar al momento con el saldo de su cuenta principal o de un ahorro.</p>
+    <p class="alerta-atraso">¿En efectivo? Páguelo en la ventanilla de tesorería: el tesorero lo registra al momento.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
 
@@ -67,38 +69,9 @@ interface Linea {
           </div>
         }
         <form class="estrecho" (ngSubmit)="agregar()">
-          <label>Concepto
-            <select name="concepto" [ngModel]="concepto()" (ngModelChange)="elegirConcepto($event)">
-              <option value="">Elija qué va a pagar…</option>
-              <!-- Todas las categorías aparecen siempre; si no aplica, se dice por qué. -->
-              <optgroup label="Créditos y letras">
-                @for (c of o.creditos; track c.id) {
-                  <option [value]="'C:' + c.id">Crédito {{ c.codigo }} · {{ familia(c.familia) }}{{ c.modalidad ? ' ' + c.modalidad.toLowerCase() : '' }}@if (c.proximaLetra) { · letra {{ c.proximaLetra | currency: 'USD' }}} · debe {{ c.totalPendiente | currency: 'USD' }}</option>
-                } @empty {
-                  <option disabled>{{ quien() }} créditos vigentes por pagar</option>
-                }
-              </optgroup>
-              <optgroup label="Ahorros">
-                @for (a of o.ahorros; track a.id) {
-                  <option [value]="'A:' + a.id">Depósito al ahorro «{{ a.nombre }}»</option>
-                } @empty {
-                  <option disabled>{{ quien() }} ahorros abiertos (se abren en Ahorros)</option>
-                }
-              </optgroup>
-              <optgroup label="Aportes de socio">
-                @if (o.socio) {
-                  <option value="APORTE_OBLIGATORIO">Aporte mensual ({{ o.aporteMensual | currency: 'USD' }} por mes)</option>
-                  <option value="APORTE_PERSONAL">Aporte personal</option>
-                  <option value="CAJA_CHICA">Caja chica ({{ o.aporteCajaChica | currency: 'USD' }} por mes)</option>
-                } @else {
-                  <option disabled>Solo para socios: {{ paraOtra() ? o.nombre + ' no es socio' : 'usted aún no es socio' }}</option>
-                }
-              </optgroup>
-              <optgroup label="Cuenta principal">
-                <option value="CUENTA">Depósito a la cuenta principal</option>
-              </optgroup>
-            </select>
-          </label>
+          <app-elegir-concepto [opciones]="o" [valor]="concepto()" (valorChange)="elegirConcepto($event)" titulo="Qué va a pagar"
+            [sinCreditos]="quien() + ' créditos vigentes por pagar'" [sinAhorros]="quien() + ' ahorros abiertos (se abren en Ahorros)'"
+            [noSocio]="'Solo para socios: ' + (paraOtra() ? o.nombre + ' no es socio' : 'usted aún no es socio')" />
 
           @if (porMeses()) {
             <div class="meses" role="group" aria-label="Meses a pagar">
@@ -152,7 +125,6 @@ interface Linea {
         <h2>3. ¿Cómo paga?</h2>
         <label>Forma de pago
           <select name="medio" [ngModel]="medio()" (ngModelChange)="medio.set($event)">
-            <option value="EFECTIVO">En efectivo</option>
             <option value="TRANSFERENCIA">Por transferencia</option>
             <!-- Decisión del propietario: lo propio se paga también con el saldo, sin pasar antes el ahorro a la cuenta. -->
             @if (soloMio()) {
@@ -171,12 +143,12 @@ interface Linea {
           <button type="submit" [disabled]="!listoParaEnviar() || enviando()">Pagar {{ total() | currency: 'USD' }}</button>
         } @else {
           @if (!soloMio()) {
-            <p class="suave">Con el saldo de una cuenta o de un ahorro solo se paga lo suyo; lo de otras personas, en efectivo o por transferencia.</p>
+            <p class="suave">Con el saldo de una cuenta o de un ahorro solo se paga lo suyo; lo de otras personas, por transferencia o en la ventanilla.</p>
           }
-          <label>Comprobante (obligatorio)
+          <label>Comprobante de la transferencia (obligatorio)
             <input #archivo type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="elegirArchivos($event)" />
           </label>
-          <p class="suave">Una foto o un PDF del comprobante o recibo, hasta 10 MB.</p>
+          <p class="suave">Una foto o un PDF del comprobante, hasta 10 MB.</p>
           <button type="submit" [disabled]="!listoParaEnviar() || enviando()">Enviar pago de {{ total() | currency: 'USD' }}</button>
         }
       </form>
@@ -243,8 +215,8 @@ export class Pagar implements OnInit {
 
   protected texto = '';
   protected importe: number | null = null;
-  /** EFECTIVO, TRANSFERENCIA, CUENTA o AHORRO:<id>. */
-  protected readonly medio = signal('EFECTIVO');
+  /** TRANSFERENCIA, CUENTA o AHORRO:<id>. */
+  protected readonly medio = signal('TRANSFERENCIA');
   protected readonly saldoCuenta = signal(0);
   protected readonly ahorrosNormales = signal<Ahorro[]>([]);
   protected readonly soloMio = computed(() => this.lineas().length > 0 && this.lineas().every((l) => l.para === 'Yo'));
@@ -411,9 +383,9 @@ export class Pagar implements OnInit {
         concepto: tipo === 'CUENTA' ? 'Depósito a la cuenta principal' : 'Aporte personal', importe: this.importe! };
     }
     this.lineas.update((l) => [...l, linea]);
-    // Con saldo solo se paga lo propio: si entra algo de otra persona, se vuelve a efectivo.
+    // Con saldo solo se paga lo propio: si entra algo de otra persona, se vuelve a transferencia.
     if (!this.soloMio() && this.conSaldo()) {
-      this.medio.set('EFECTIVO');
+      this.medio.set('TRANSFERENCIA');
     }
     this.aviso.set(null);
     this.limpiarConcepto();
@@ -492,7 +464,7 @@ export class Pagar implements OnInit {
         this.clave = crypto.randomUUID();
         this.enviando.set(false);
         this.lineas.set([]);
-        this.medio.set('EFECTIVO');
+        this.medio.set('TRANSFERENCIA');
         this.cache.clear();
         this.paraMi();
         this.cargarSaldos();

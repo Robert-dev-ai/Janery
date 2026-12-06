@@ -49,8 +49,9 @@ public class PagoService {
     public record Persona(Long usuarioId, String nombre) {
     }
 
+    /** proximaLetra: lo que falta de la letra en curso; valorLetra: la letra completa, en dólares enteros. */
     public record CreditoOpcion(Long id, String codigo, String familia, String modalidad, BigDecimal proximaLetra,
-            BigDecimal totalPendiente) {
+            BigDecimal totalPendiente, BigDecimal valorLetra) {
     }
 
     public record AhorroOpcion(Long id, String codigo, String nombre) {
@@ -130,7 +131,7 @@ public class PagoService {
         Datos datos = datos(List.of(p));
         return new Opciones(p.usuarioId(), p.nombre(), p.socio(),
                 datos.creditos(p).stream().map(d -> new CreditoOpcion(d.id(), d.codigo(), d.familia(), d.modalidad(),
-                        d.proximaLetra(), d.totalPendiente())).toList(),
+                        d.proximaLetra(), d.totalPendiente(), d.valorLetra())).toList(),
                 datos.ahorros(p), p.socio() ? datos.aporteMensual() : null, p.socio() ? datos.aporteCaja() : null,
                 p.socio() ? datos.meses(p) : List.of());
     }

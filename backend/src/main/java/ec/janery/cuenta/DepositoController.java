@@ -45,6 +45,7 @@ public class DepositoController {
     @ResponseStatus(HttpStatus.CREATED)
     public DepositoService.Vista solicitar(@AuthenticationPrincipal Jwt jwt,
             @RequestHeader("Idempotency-Key") @jakarta.validation.constraints.NotBlank @Size(max = 100) String clave, @Valid @RequestBody SolicitudRequest r) {
+        DepositoService.exigirTransferencia(r.medio());
         // Decisión del propietario (24/11/2026): ya no se pide el número de la transferencia; basta el comprobante.
         boolean sinReferencia = r.referencia() == null || r.referencia().isBlank();
         return service.solicitar(id(jwt), r.importe(), r.medio(), sinReferencia ? null : r.referencia().trim(), clave);

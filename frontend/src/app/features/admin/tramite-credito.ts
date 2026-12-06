@@ -1,10 +1,11 @@
 import { CurrencyPipe, DecimalPipe } from '@angular/common';
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { of, switchMap } from 'rxjs';
 
 import { ApiService, Perfil, PersonaTramite, ProductosCredito, Simulacion } from '../../core/services/api';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { ElegirModalidad } from '../../shared/components/elegir-modalidad';
 import { FormDatosCredito } from '../configuracion/form-datos-credito';
 
 /**
@@ -13,7 +14,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
  */
 @Component({
   selector: 'app-tramite-credito',
-  imports: [CurrencyPipe, DecimalPipe, FormDatosCredito, FormsModule],
+  imports: [CurrencyPipe, DecimalPipe, ElegirModalidad, FormDatosCredito, FormsModule],
   template: `
     <section class="seccion seccion-accion">
       <h2 class="seccion-titulo">Tramitar un crédito en ventanilla</h2>
@@ -21,6 +22,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
       @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
 
       @if (!persona()) {
+        @if (fija()) { <p class="cargando" role="status">Cargando…</p> } @else {
         <form class="herramientas" (ngSubmit)="buscar()">
           <label>Persona <input type="search" name="buscar" placeholder="Nombre, cédula o número de cuenta" [(ngModel)]="texto" /></label>
           <button type="submit">Buscar</button>
@@ -33,11 +35,14 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
         } @empty {
           @if (buscado()) { <p class="vacio">Nadie con cuenta activa coincide con la búsqueda.</p> }
         }
+        }
       } @else {
-        <div class="encabezado-tarjeta">
-          <p class="m-0"><strong>{{ persona()!.nombre }}</strong> · {{ persona()!.identificacion }} · {{ persona()!.socio ? 'Socio' : 'Cliente' }}</p>
-          <button type="button" class="secundario" (click)="reiniciar()">Elegir a otra persona</button>
-        </div>
+        @if (!fija()) {
+          <div class="encabezado-tarjeta">
+            <p class="m-0"><strong>{{ persona()!.nombre }}</strong> · {{ persona()!.identificacion }} · {{ persona()!.socio ? 'Socio' : 'Cliente' }}</p>
+            <button type="button" class="secundario" (click)="reiniciar()">Elegir a otra persona</button>
+          </div>
+        }
 
         <label>Tipo de crédito
           <select name="tipo" [(ngModel)]="tipo">
@@ -70,13 +75,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
             <p><strong>Paso 2 de 2.</strong> El crédito. <button type="button" class="enlace-boton" (click)="datosListos.set(false)">Volver a los datos</button></p>
             <form class="tarjeta" (ngSubmit)="simular()">
               @if (productos(); as p) {
-                <label>Modalidad
-                  <select name="modalidad" [(ngModel)]="modalidad">
-                    @for (m of p.letras; track m.modalidad) {
-                      <option [value]="m.modalidad">{{ m.modalidad }}: {{ m.tasaInteres | number: '1.0-4' }} % mensual, encaje {{ m.porcentajeEncaje | number: '1.0-4' }} %, suministros {{ m.porcentajeSuministros | number: '1.0-4' }} %</option>
-                    }
-                  </select>
-                </label>
+                <app-elegir-modalidad [letras]="p.letras" [(valor)]="modalidad" nombre="modalidadTramite" />
                 <label>Importe (USD, de {{ p.importeMinimo | number }} a {{ p.importeMaximo | number }})
                   <input type="number" min="0" step="1" name="importeL" [(ngModel)]="importe" /></label>
                 <label>Plazo (de {{ p.plazoMinimo }} a {{ p.plazoMaximo }} meses) <input type="number" step="1" name="plazo" [(ngModel)]="plazo" /></label>
@@ -105,9 +104,23 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
   `,
 })
 export class TramiteCredito {
+  /** En la ventanilla, la persona ya está elegida: no se busca ni se cambia aquí. */
+  readonly fija = input<PersonaTramite | null>(null);
   readonly registrado = output<void>();
 
   private readonly api = inject(ApiService);
+
+  constructor() {
+    effect(() => {
+      const p = this.fija();
+      untracked(() => {
+        this.reiniciar();
+        if (p) {
+          this.elegir(p);
+        }
+      });
+    });
+  }
 
   protected readonly resultados = signal<PersonaTramite[]>([]);
   protected readonly buscado = signal(false);
@@ -199,6 +212,10 @@ export class TramiteCredito {
         this.clave = crypto.randomUUID();
         this.enviando.set(false);
         this.reiniciar();
+        const fija = this.fija();
+        if (fija) {
+          this.elegir(fija);
+        }
         this.aviso.set(`Solicitud de ${nombre} registrada. Ahora necesita los votos de presidencia o vicepresidencia, tesorería y comité de crédito.`);
         this.registrado.emit();
       },

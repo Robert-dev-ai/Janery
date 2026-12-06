@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 
@@ -14,7 +14,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
   selector: 'app-solicitudes-retiro',
   imports: [CurrencyPipe, DatePipe, Estado, FormsModule, Paginador],
   template: `
-    <h1>Retiros de dinero</h1>
+    @if (!incrustado()) { <h1>Retiros de dinero</h1> }
     <p class="suave">Confirme la entrega solo cuando el dinero ya se entregó o transfirió: en ese momento sale de la caja principal.</p>
     <div class="herramientas">
       <label>Estado
@@ -73,6 +73,9 @@ import { mensajeDeError } from '../../shared/utils/errores';
   `,
 })
 export class SolicitudesRetiro implements OnInit {
+  /** Dentro de otra página (Solicitudes o Ventanilla), sin su propio título. */
+  readonly incrustado = input(false);
+
   private readonly api = inject(ApiService);
   private readonly dialogo = inject(DialogoService);
 

@@ -309,6 +309,10 @@ public class ParticipacionService {
         if (previa.isPresent()) {
             return previa.get();
         }
+        // Es el capital con el que entra: uno solo por socio, como en los datos anteriores. Lo demás es aporte personal.
+        if (aportes.findBySocioIdIn(List.of(socioId)).stream().anyMatch(a -> INICIAL.equals(a.getTipo()))) {
+            throw NegocioException.conflicto("APORTE_INICIAL_REGISTRADO", "Este socio ya tiene registrado su aporte inicial");
+        }
         Instant ahora = Instant.now(reloj);
         Long operacion = cuentas.crearOperacionExterna("APORTE_INICIAL", importe, metodo, referencia, clave, actorId);
         cajas.registrar(CajaService.PRINCIPAL, operacion, ENTRADA, importe, "APORTE_INICIAL", null);

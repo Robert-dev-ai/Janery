@@ -63,6 +63,13 @@ public class ContabilidadController {
         return service.diario(periodo, Math.max(pagina, 0), Pagina.limitar(tamano));
     }
 
+    /** El diario del mes como la hoja de Excel: una fila por operación y una columna por línea del balance. */
+    @GetMapping("/diario/hoja")
+    @PreAuthorize("hasAnyAuthority('SCOPE_CONSULTAR_CONTABILIDAD', 'SCOPE_SOCIO')")
+    public ContabilidadService.HojaDiario hojaDiario(@RequestParam(required = false) String periodo) {
+        return service.hojaDiario(periodo);
+    }
+
     @GetMapping("/mayor")
     @PreAuthorize("hasAnyAuthority('SCOPE_CONSULTAR_CONTABILIDAD', 'SCOPE_SOCIO')")
     public ContabilidadService.Mayor mayor(@RequestParam String linea, @RequestParam(required = false) String periodo,

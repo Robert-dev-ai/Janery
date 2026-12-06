@@ -208,11 +208,14 @@ class AreaSociosContabilidadIntegrationTest {
     void depositoSoloCambiaSaldoYCajaAlConfirmarlo() throws Exception {
         Persona p = persona("10.00");
         BigDecimal caja = saldoCaja();
-        long a = deposito(p, "{\"importe\":25.00,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated()).andReturn2().get("id").asLong();
+        long a = deposito(p, "{\"importe\":25.00,\"medio\":\"TRANSFERENCIA\"}").andExpect(status().isCreated()).andReturn2().get("id").asLong();
         assertThat(saldo(p)).isEqualByComparingTo("10");
         assertThat(saldoCaja()).isEqualByComparingTo(caja);
 
-        // Decisión del propietario: quien deposita por su cuenta adjunta el comprobante, también en efectivo, y solo uno.
+        // Decisión del propietario (06/12/2026): desde su cuenta solo por transferencia; el efectivo va por la ventanilla.
+        deposito(p, "{\"importe\":25.00,\"medio\":\"EFECTIVO\"}").resultado().andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EFECTIVO_EN_VENTANILLA"));
+        // Quien deposita por su cuenta adjunta el comprobante, y solo uno.
         confirmarDeposito(a).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("COMPROBANTE_REQUERIDO"));
         subirComprobante(p, a, 2).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("COMPROBANTES_EXCEDIDOS"));
         subirComprobante(p, a, 1).andExpect(status().isOk());
@@ -237,7 +240,7 @@ class AreaSociosContabilidadIntegrationTest {
         solicitar(p, "{\"importe\":0.01,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated());
         Persona q = persona("0.01");
         entregar(solicitar(q, "{\"importe\":0.01,\"medio\":\"EFECTIVO\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
-        deposito(q, "{\"importe\":5.00,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated());
+        deposito(q, "{\"importe\":5.00,\"medio\":\"TRANSFERENCIA\"}").andExpect(status().isCreated());
         mvc.perform(post("/api/v1/cuentas-principales/me/cierre").header(HttpHeaders.AUTHORIZATION, bearer(q.token())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("DEPOSITO_PENDIENTE"));
     }
@@ -388,7 +391,7 @@ class AreaSociosContabilidadIntegrationTest {
         // Retiro apartado sin entregar, otro entregado, y registro manual.
         solicitar(p, "{\"importe\":10.00,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated());
         entregar(solicitar(p, "{\"importe\":5.00,\"medio\":\"EFECTIVO\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
-        confirmarConComprobante(p, deposito(p, "{\"importe\":15.00,\"medio\":\"EFECTIVO\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
+        confirmarConComprobante(p, deposito(p, "{\"importe\":15.00,\"medio\":\"TRANSFERENCIA\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
         long gasto = asiento("{\"linea\":\"5.4\",\"importe\":10.00,\"descripcion\":\"Sueldo\"}").andExpect(status().isCreated()).andReturn2().get("id").asLong();
         asiento("{\"linea\":\"1.7\",\"importe\":7.00,\"descripcion\":\"Silla\"}").andExpect(status().isCreated());
         asiento("{\"linea\":\"5.9\",\"importe\":3.00,\"descripcion\":\"Provisión\"}").andExpect(status().isCreated());
@@ -409,6 +412,31 @@ class AreaSociosContabilidadIntegrationTest {
         JsonNode diario = diario();
         assertThat(diario.get("totalDebe").decimalValue().subtract(diarioInicio.get("totalDebe").decimalValue()))
                 .isEqualByComparingTo(diario.get("totalHaber").decimalValue().subtract(diarioInicio.get("totalHaber").decimalValue()));
+
+        // La hoja del diario, como el Excel: cuadra fila por fila y con el balance.
+        JsonNode hoja = json.readTree(mvc.perform(get("/api/v1/admin/contabilidad/diario/hoja").header(HttpHeaders.AUTHORIZATION, bearer(presidente())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        BigDecimal caja = hoja.get("cajaInicial").decimalValue();
+        java.util.Map<String, BigDecimal> mes = new java.util.HashMap<>();
+        for (JsonNode f : hoja.get("filas")) {
+            caja = caja.add(f.get("entra").decimalValue()).subtract(f.get("sale").decimalValue());
+            assertThat(f.get("caja").decimalValue()).isEqualByComparingTo(caja);
+            assertThat(f.get("cuentas").has("1.1")).isFalse();
+            f.get("cuentas").fields().forEachRemaining(c -> mes.merge(c.getKey(), c.getValue().decimalValue(), BigDecimal::add));
+        }
+        assertThat(hoja.get("cajaFinal").decimalValue()).isEqualByComparingTo(caja);
+        assertThat(hoja.get("cajaFinal").decimalValue()).isEqualByComparingTo(linea(estado.get("activoCorriente"), "1.1"));
+        // Una fila por operación: el asiento del mueble mueve la caja y 1.7 en la misma fila.
+        assertThat(hoja.get("filas").findValuesAsText("concepto")).isNotEmpty();
+        for (JsonNode c : hoja.get("columnas")) {
+            String l = c.get("linea").asText();
+            BigDecimal inicial = hoja.get("saldosIniciales").has(l) ? hoja.get("saldosIniciales").get(l).decimalValue() : BigDecimal.ZERO;
+            assertThat(hoja.get("saldosFinales").get(l).decimalValue())
+                    .isEqualByComparingTo(inicial.add(mes.getOrDefault(l, BigDecimal.ZERO)));
+        }
+        assertThat(hoja.get("saldosFinales").get("1.7").decimalValue()).isEqualByComparingTo(linea(estado.get("activosFijos"), "1.7"));
+        mvc.perform(get("/api/v1/admin/contabilidad/diario/hoja?periodo=2999-01").header(HttpHeaders.AUTHORIZATION, bearer(presidente())))
+                .andExpect(status().isBadRequest());
 
         mvc.perform(get("/api/v1/admin/contabilidad/mayor?linea=1.1").header(HttpHeaders.AUTHORIZATION, bearer(presidente())))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.nombre").value("Caja (dinero en efectivo)"));

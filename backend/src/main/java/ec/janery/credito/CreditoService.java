@@ -111,7 +111,7 @@ public class CreditoService {
 
         List<SolicitudCupo> findByPersonaIdOrderByIdDesc(Long personaId);
 
-        List<SolicitudCupo> findByEstadoOrderById(String estado);
+        List<SolicitudCupo> findByEstadoOrderByIdDesc(String estado);
 
         boolean existsByPersonaIdAndEstado(Long personaId, String estado);
 
@@ -619,7 +619,7 @@ public class CreditoService {
 
     @Transactional(readOnly = true)
     public List<SolicitudCupoVista> solicitudesCupoPendientes() {
-        return vistasSolicitud(solicitudesCupo.findByEstadoOrderById(PENDIENTE));
+        return vistasSolicitud(solicitudesCupo.findByEstadoOrderByIdDesc(PENDIENTE));
     }
 
     /** Personas y votos de todas las solicitudes de una vez. */
@@ -833,9 +833,12 @@ public class CreditoService {
                 c.getPorcentajeSuministros() == null ? null : suministroDe(c));
     }
 
-    /** Lo que se puede pagar de un crédito activo: lo que falta de la próxima letra (con su mora) y el total. */
+    /**
+     * Lo que se puede pagar de un crédito activo: lo que falta de la próxima letra (con su mora) y el total. valorLetra:
+     * la letra completa, siempre en dólares enteros; si se adelantó parte, proximaLetra es menor (06/12/2026).
+     */
     public record Deuda(Long id, Long personaId, String codigo, String familia, String modalidad, BigDecimal proximaLetra,
-            BigDecimal totalPendiente) {
+            BigDecimal totalPendiente, BigDecimal valorLetra) {
     }
 
     /**
@@ -856,13 +859,14 @@ public class CreditoService {
             if (c.esLinea()) {
                 BigDecimal total = c.interesHasta(hoy).setScale(2, RoundingMode.HALF_UP)
                         .add(c.desgravamenHasta(hoy).setScale(2, RoundingMode.HALF_UP)).add(c.getCapitalPendiente());
-                return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), null, total);
+                return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), null, total, null);
             }
             List<CuotaCredito> pendientes = porCredito.getOrDefault(c.getId(), List.of()).stream()
                     .filter(q -> q.getPagadaEn() == null).toList();
             BigDecimal total = pendientes.stream().map(q -> q.deuda(hoy, c.getTasaMora())).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
             BigDecimal proxima = pendientes.isEmpty() ? null : pendientes.get(0).deuda(hoy, c.getTasaMora());
-            return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), proxima, total);
+            BigDecimal valor = pendientes.isEmpty() ? null : pendientes.get(0).getTotal();
+            return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), proxima, total, valor);
         }).toList();
     }
 

@@ -40,16 +40,26 @@ describe('guards', () => {
   it('exige el permiso indicado', () => {
     TestBed.inject(AuthService).yo.set({ ...yoBase, permisos: ['ADMIN_PARAMETROS'] });
     expect(ejecutar(permisoGuard('ADMIN_PARAMETROS'))).toBeTrue();
-    expect(rutaDe(ejecutar(permisoGuard('CONSULTAR_AUDITORIA')))).toBe('/admin/panel');
+    expect(rutaDe(ejecutar(permisoGuard('CONSULTAR_AUDITORIA')))).toBe('/app/inicio');
     TestBed.inject(AuthService).yo.set(yoBase);
     expect(rutaDe(ejecutar(permisoGuard('CONSULTAR_AUDITORIA')))).toBe('/app/inicio');
   });
 
   it('el área general es solo para socios, aunque se tenga un cargo con permisos', () => {
     TestBed.inject(AuthService).yo.set({ ...yoBase, permisos: ['CONSULTAR_CAJA'] });
-    expect(rutaDe(ejecutar(socioGuard))).toBe('/admin/panel');
+    expect(rutaDe(ejecutar(socioGuard))).toBe('/app/inicio');
     TestBed.inject(AuthService).yo.set({ ...yoBase, esSocio: true });
     expect(ejecutar(socioGuard)).toBeTrue();
+  });
+
+  it('el personal con cuenta activa empieza en el resumen; sin ella, en el panel', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.yo.set({ ...yoBase, permisos: ['GESTIONAR_CUENTAS'] });
+    expect(auth.rutaInicial()).toBe('/app/inicio');
+    auth.yo.set({ ...yoBase, permisos: ['GESTIONAR_CUENTAS'], estadoCuenta: 'PENDIENTE_PAGO' });
+    expect(auth.rutaInicial()).toBe('/admin/panel');
+    auth.yo.set({ ...yoBase, estadoCuenta: 'PENDIENTE_PAGO' });
+    expect(auth.rutaInicial()).toBe('/activar-cuenta');
   });
 
   it('el panel de gestión exige algún permiso', () => {

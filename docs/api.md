@@ -54,7 +54,7 @@
 - Reglas en `reglas-negocio.md`, sección 20. Requiere cuenta principal activa.
 - `GET /pagos/personas?buscar=` (mínimo 3 letras; devuelve solo `usuarioId` y `nombre`). Buscar y pagar lo de otras personas es solo para socios: a un cliente responde 403 `SOLO_SOCIOS`.
 - `GET /pagos/opciones/me` y `GET /pagos/opciones/{usuarioId}`: créditos activos, ahorros normales y, si es socio, meses de aporte
-- `POST /pagos` (multiparte, requiere `Idempotency-Key`): parte `datos` en JSON `{destinos: [{usuarioId, tipo, referenciaId?, periodos?, importe?}], medio}` y parte `archivos` con el comprobante, obligatorio y uno solo. `tipo`: `CUENTA`, `CUOTA_CREDITO`, `AHORRO`, `APORTE_OBLIGATORIO`, `APORTE_PERSONAL` o `CAJA_CHICA`. Queda como aviso de depósito; se confirma o rechaza en `/admin/solicitudes-deposito`.
+- `POST /pagos` (multiparte, requiere `Idempotency-Key`): parte `datos` en JSON `{destinos: [{usuarioId, tipo, referenciaId?, periodos?, importe?}], medio}` y parte `archivos` con el comprobante, obligatorio y uno solo. `medio` debe ser `TRANSFERENCIA`: con `EFECTIVO` responde 409 `EFECTIVO_EN_VENTANILLA` (el efectivo se cobra en la ventanilla). `tipo`: `CUENTA`, `CUOTA_CREDITO`, `AHORRO`, `APORTE_OBLIGATORIO`, `APORTE_PERSONAL` o `CAJA_CHICA`. Queda como aviso de depósito; se confirma o rechaza en `/admin/solicitudes-deposito`.
 - `POST /pagos/con-saldo` (requiere `Idempotency-Key`): `{destinos, origen: CUENTA|AHORRO, ahorroId?}`. La persona paga lo suyo con el saldo de su cuenta principal o de un ahorro normal; se aplica al momento, sin comprobante. Lo de otra persona responde 409 `SOLO_PROPIO`.
 - `POST /ahorros/{ahorroId}/retiros-dinero` (requiere `Idempotency-Key`): como `POST /cuentas-principales/me/retiros`, pero el dinero sale directo del ahorro normal. Queda `PENDIENTE` hasta la entrega.
 - Ventanilla de tesorería (permiso `GESTIONAR_CUENTAS`; todo se aplica al momento):
@@ -63,6 +63,7 @@
   - `GET /ventanilla/personas/{usuarioId}/creditos/{creditoId}/desglose?importe=`: en qué se iría el pago, sin cobrar nada. Lista de `{creditoId, letra, capital, interes, desgravamen, ahorroLetras, mora}`; `letra` es nula en emergentes y cupos. Si supera la deuda, 409 `PAGO_EXCEDIDO`.
   - `POST /ventanilla/cobros` (multiparte, requiere `Idempotency-Key`): parte `datos` `{pagadorId, destinos, origen, ahorroId?}` y parte `archivos` opcional, con un solo archivo. `origen`: `EFECTIVO`, `TRANSFERENCIA`, `CUENTA` o `AHORRO` (con `ahorroId`; solo lo del mismo `pagadorId`, si no `SOLO_PROPIO`). Responde `{id, codigo, importe, detalle, repartos}`; cada reparto es `{descripcion, importe, partes}`, con lo que se aplicó a ese crédito (`partes` como en el desglose; vacía si no es un crédito); `id` y `codigo` (DP) son nulos si se pagó con saldo.
   - `POST /ventanilla/retiros` (requiere `Idempotency-Key`): `{usuarioId, origen: CUENTA|AHORRO, ahorroId?, importe, medio: EFECTIVO|TRANSFERENCIA, banco?, tipoCuenta?, numeroCuenta?, titularCuenta?}`. Responde el retiro ya `ENTREGADA`.
+  - `POST /ventanilla/personas/{usuarioId}/ahorros` (requiere `Idempotency-Key`): `{nombre}` abre un ahorro normal; `{nombre, importe, plazoMeses}`, un plazo fijo que sale de la cuenta principal de la persona. Solo uno de los dos campos, 400 `DATOS_PLAZO_FIJO`. Responde el ahorro, como `/ahorros/me`.
 
 
 ### Ahorros
@@ -122,7 +123,7 @@ Retiros (`Idempotency-Key` obligatoria al solicitar):
 
 Depósitos (`Idempotency-Key` obligatoria al solicitar):
 
-- `POST /cuentas-principales/me/depositos`, `GET /cuentas-principales/me/depositos`, `POST /cuentas-principales/me/depositos/{id}/cancelar`
+- `POST /cuentas-principales/me/depositos`, `GET /cuentas-principales/me/depositos`, `POST /cuentas-principales/me/depositos/{id}/cancelar` (`medio` solo `TRANSFERENCIA`; `EFECTIVO` responde 409 `EFECTIVO_EN_VENTANILLA`)
 - `GET /admin/solicitudes-deposito`, `POST /admin/solicitudes-deposito/{id}/confirmar`, `POST /admin/solicitudes-deposito/{id}/rechazar` (`GESTIONAR_CUENTAS`)
 
 Área general, solo socios activos (403 `SOLO_SOCIOS` para los demás):

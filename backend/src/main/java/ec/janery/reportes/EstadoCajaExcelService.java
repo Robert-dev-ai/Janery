@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ec.janery.auditoria.AuditoriaService;
 import ec.janery.common.OrdenPersonas;
 import ec.janery.contabilidad.ContabilidadService;
+import ec.janery.reportes.LibroExcel.Celda;
 import ec.janery.reportes.LibroExcel.Estilo;
 import ec.janery.reportes.LibroExcel.Hoja;
 import ec.janery.socio.ParticipacionService;
@@ -42,7 +43,6 @@ public class EstadoCajaExcelService {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter ARCHIVO = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
     private static final DateTimeFormatter MES = DateTimeFormatter.ofPattern("MMMM yyyy", new java.util.Locale("es", "EC"));
-    private static final int MAXIMO_DIARIO = 50_000;
     private static final BigDecimal CERO = BigDecimal.ZERO;
     private static final Map<String, String> FAMILIAS = Map.of("LETRAS", "Crédito a letras", "EMERGENTE_CLIENTE", "Emergente cliente",
             "EMERGENTE_SOCIO", "Emergente socio", "EMERGENTE_ESTACIONAL", "Emergente estacional");
@@ -247,36 +247,64 @@ public class EstadoCajaExcelService {
     }
 
     /**
-     * Libro diario del mes en curso, del más antiguo al más reciente. Cada operación mueve dos o más rubros; en los
-     * movimientos de la caja (línea 1.1) se dice si fue ingreso o egreso y cuánto quedó en la caja justo después.
+     * Libro diario del mes en curso como la hoja de la pantalla (06/12/2026): una fila por operación con la caja (ingreso,
+     * egreso y lo que quedó) y una columna por línea del balance con cuánto subió (+) o bajó (−). Lo más reciente arriba:
+     * primero el saldo actual y al final el saldo con que empezó el mes.
      */
     private void libroDiario(Hoja h, ZonedDateTime ahora) {
-        var d = contabilidad.diario(null, 0, MAXIMO_DIARIO);
-        encabezadoHoja(h, "Libro diario de " + ahora.format(MES), ahora).anchos(17, 36, 28, 30, 14, 14, 16, 14, 14, 16);
-        h.fila(texto("Dinero en la caja ahora"), texto(""), total(d.saldoCaja()));
-        h.fila(texto("Ingresó a la caja este mes"), texto(""), dinero(d.entradasCaja()));
-        h.fila(texto("Salió de la caja este mes"), texto(""), dinero(d.salidasCaja()));
+        var d = contabilidad.hojaDiario(null);
+        List<ContabilidadService.ColumnaHoja> columnas = d.columnas();
+        int[] anchos = new int[5 + columnas.size()];
+        anchos[0] = 17;
+        anchos[1] = 40;
+        java.util.Arrays.fill(anchos, 2, anchos.length, 16);
+        encabezadoHoja(h, "Libro diario de " + ahora.format(MES), ahora).anchos(anchos);
+        h.fila(texto("Dinero en la caja ahora"), texto(""), total(d.cajaFinal()));
+        h.fila(texto("Ingresó a la caja este mes"), texto(""), dinero(d.entradas()));
+        h.fila(texto("Salió de la caja este mes"), texto(""), dinero(d.salidas()));
         h.vacia();
-        h.encabezado("Fecha", "Movimiento", "De quién", "Rubro", "Sube", "Baja", "Ingreso o egreso", "Ingreso a caja",
-                "Egreso de caja", "Queda en caja").fijarHastaAqui();
-        List<ContabilidadService.FilaLibro> filas = new ArrayList<>(d.movimientos().contenido());
+        List<Celda> grupos = new ArrayList<>(List.of(texto(""), texto(""), texto("CAJA", Estilo.NEGRITA), texto(""), texto("")));
+        for (int i = 0; i < columnas.size(); i++) {
+            grupos.add(texto(i == 0 ? "CUENTAS" : "", Estilo.NEGRITA));
+        }
+        h.fila(grupos);
+        List<String> titulos = new ArrayList<>(List.of("Fecha", "Detalle", "Ingresos", "Egresos", "Saldo"));
+        columnas.forEach(c -> titulos.add(c.linea() + " " + c.nombre()));
+        h.encabezado(titulos.toArray(String[]::new)).fijarHastaAqui();
+
+        h.fila(saldos("Saldo actual", d.cajaFinal(), columnas, d.saldosFinales()));
+        List<ContabilidadService.FilaHoja> filas = new ArrayList<>(d.filas());
         java.util.Collections.reverse(filas);
         for (var f : filas) {
-            boolean esCaja = f.cajaDespues() != null;
-            boolean ingreso = esCaja && f.sube().signum() > 0;
-            boolean egreso = esCaja && f.baja().signum() > 0;
-            h.fila(texto(f.fecha().atZone(ZONA).format(FECHA_HORA)), texto(NombresConceptos.de(f.concepto())),
-                    texto(f.quien() == null ? "" : f.quien()), texto(f.linea() + " " + f.nombre()),
-                    f.sube().signum() > 0 ? dinero(f.sube()) : texto(""), f.baja().signum() > 0 ? dinero(f.baja()) : texto(""),
-                    texto(ingreso ? "Ingreso" : egreso ? "Egreso" : "No mueve caja"),
-                    ingreso ? dinero(f.sube()) : texto(""), egreso ? dinero(f.baja()) : texto(""),
-                    esCaja ? total(f.cajaDespues()) : texto(""));
+            List<Celda> celdas = new ArrayList<>(List.of(texto(f.fecha().atZone(ZONA).format(FECHA_HORA)),
+                    texto(NombresConceptos.de(f.concepto()) + (f.quien() == null ? "" : " — " + f.quien())),
+                    f.entra().signum() > 0 ? dinero(f.entra()) : texto(""), f.sale().signum() > 0 ? dinero(f.sale()) : texto(""),
+                    total(f.caja())));
+            columnas.forEach(c -> {
+                BigDecimal v = f.cuentas().get(c.linea());
+                celdas.add(v == null || v.signum() == 0 ? texto("") : dinero(v));
+            });
+            h.fila(celdas);
         }
         if (filas.isEmpty()) {
-            h.fila(texto("No hay movimientos en este mes."));
-        } else if (d.movimientos().total() > filas.size()) {
-            h.fila(texto("Solo se muestran los últimos " + filas.size() + " movimientos del mes."));
+            h.fila(texto(""), texto("No hay movimientos en este mes."));
         }
+        h.fila(saldos("Saldo inicial del mes", d.cajaInicial(), columnas, d.saldosIniciales()));
+        List<Celda> mes = new ArrayList<>(List.of(texto(""), texto("Movimiento del mes", Estilo.NEGRITA), total(d.entradas()),
+                total(d.salidas()), texto("")));
+        columnas.forEach(c -> mes.add(total(d.movimientosMes().getOrDefault(c.linea(), CERO))));
+        h.fila(mes);
+    }
+
+    /** Una fila de saldos: la caja y cada línea; vacío donde es cero. */
+    private static List<Celda> saldos(String titulo, BigDecimal caja, List<ContabilidadService.ColumnaHoja> columnas,
+            Map<String, BigDecimal> valores) {
+        List<Celda> celdas = new ArrayList<>(List.of(texto(""), texto(titulo, Estilo.NEGRITA), texto(""), texto(""), total(caja)));
+        columnas.forEach(c -> {
+            BigDecimal v = valores.get(c.linea());
+            celdas.add(v == null || v.signum() == 0 ? texto("") : total(v));
+        });
+        return celdas;
     }
 
     // --- Consultas

@@ -8,10 +8,11 @@ import { Ahorro, ApiService, Credito, ProductosAhorro } from '../../core/service
 import { alCambiar } from '../../core/services/tiempo-real';
 import { DialogoService } from '../../shared/components/dialogo';
 import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils/errores';
+import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 @Component({
   selector: 'app-ahorros',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, FormsModule],
+  imports: [ModalidadPipe, CurrencyPipe, DatePipe, DecimalPipe, FormsModule],
   template: `
     <div class="encabezado-pagina">
       <h1>Ahorros</h1>
@@ -124,7 +125,7 @@ import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils
       <div class="rejilla-dos">
         @for (c of ahorrosLetras(); track c.id) {
           <article class="tarjeta">
-            <h3>Crédito {{ c.codigo }} {{ c.modalidad ?? '' }}</h3>
+            <h3>Crédito {{ c.codigo }} {{ c.modalidad | modalidad }}</h3>
             <p class="importe">{{ c.ahorroLetras | currency: 'USD' }}</p>
           </article>
         } @empty {
@@ -135,6 +136,12 @@ import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils
 
     <section #nuevo id="nuevo-ahorro" class="tarjeta estrecho seccion-accion">
       <h2>Abrir nuevo ahorro</h2>
+      <!-- Tras abrir uno, se confirma aquí mismo y el formulario no vuelve solo: el 03/12/2026 una persona abrió cinco
+           ahorros vacíos seguidos porque el aviso quedaba arriba, fuera de la vista, y el botón seguía listo. -->
+      @if (abierto(); as nombreAbierto) {
+        <p class="exito" role="status">Ahorro «{{ nombreAbierto }}» abierto. Ya aparece en su lista{{ tipoAbierto() === 'NORMAL' ? ': deposite en él desde allí.' : '.' }}</p>
+        <button type="button" class="secundario" (click)="abrirOtro()">Abrir otro ahorro</button>
+      } @else {
       <form (ngSubmit)="crear()">
         <label>Tipo
           <select name="tipo" [ngModel]="tipo" (ngModelChange)="cambiarTipo($event)">
@@ -160,6 +167,7 @@ import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils
         }
         <button type="submit" [disabled]="enviando() || !nombre.trim() || (tipo === 'PLAZO_FIJO' && (!importe || !plazo))">{{ enviando() ? 'Abriendo…' : 'Abrir ahorro' }}</button>
       </form>
+      }
     </section>
   `,
 })
@@ -182,6 +190,9 @@ export class Ahorros implements OnInit {
   /** Mientras una operación está en curso: evita el doble clic y deja ver que se está procesando. */
   protected readonly enviando = signal(false);
   protected readonly renombrando = signal<number | null>(null);
+  /** Nombre y tipo del ahorro recién abierto: mientras tanto, el formulario queda cerrado. */
+  protected readonly abierto = signal<string | null>(null);
+  protected readonly tipoAbierto = signal<string | null>(null);
 
   protected tipo = 'NORMAL';
   protected nombre = '';
@@ -220,6 +231,7 @@ export class Ahorros implements OnInit {
 
   /** Lleva al formulario con el tipo elegido y un nombre propuesto. */
   protected abrirNuevo(tipo: string): void {
+    this.abrirOtro();
     this.cambiarTipo(tipo);
     this.nuevo().nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
     this.nuevo().nativeElement.querySelector<HTMLInputElement>('input[name=nombre]')?.focus({ preventScroll: true });
@@ -239,14 +251,27 @@ export class Ahorros implements OnInit {
   }
 
   protected crear(): void {
-    const accion = this.tipo === 'NORMAL'
-      ? this.api.crearAhorroNormal(this.nombre.trim(), this.clave)
-      : this.api.crearPlazoFijo(this.nombre.trim(), this.importe!, this.plazo!, this.clave);
+    const nombre = this.nombre.trim();
+    const tipo = this.tipo;
+    const accion = tipo === 'NORMAL'
+      ? this.api.crearAhorroNormal(nombre, this.clave)
+      : this.api.crearPlazoFijo(nombre, this.importe!, this.plazo!, this.clave);
     this.ejecutar(accion, 'Ahorro abierto.', 'abrir este plazo fijo', () => {
+      this.abierto.set(nombre);
+      this.tipoAbierto.set(tipo);
       this.importe = null;
       this.plazo = null;
       this.nombre = '';
     });
+  }
+
+  /** Vuelve a mostrar el formulario, con un nombre propuesto. */
+  protected abrirOtro(): void {
+    this.abierto.set(null);
+    this.tipoAbierto.set(null);
+    if (!this.nombre.trim()) {
+      this.nombre = this.nombrePropuesto(this.tipo);
+    }
   }
 
   protected empezarRenombrar(a: Ahorro): void {
@@ -311,7 +336,7 @@ export class Ahorros implements OnInit {
     this.api.misAhorros().subscribe({
       next: (a) => {
         this.ahorros.set(a);
-        if (!this.nombre) {
+        if (!this.nombre && !this.abierto()) {
           this.nombre = this.nombrePropuesto(this.tipo);
         }
       },

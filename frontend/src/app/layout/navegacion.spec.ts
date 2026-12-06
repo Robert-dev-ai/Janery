@@ -19,8 +19,23 @@ describe('navegación', () => {
   });
 
   it('las entradas de informe exigen el permiso de informes', () => {
-    expect(titulos(menuAdmin(yo({ permisos: ['GESTIONAR_CUENTAS'] })))).not.toContain('Encajes');
-    expect(titulos(menuAdmin(yo({ permisos: ['CONSULTAR_INFORMES'] })))).toContain('Encajes');
+    expect(titulos(menuAdmin(yo({ permisos: ['GESTIONAR_CUENTAS'] })))).not.toContain('Fondo de reserva');
+    expect(titulos(menuAdmin(yo({ permisos: ['CONSULTAR_INFORMES'] })))).toContain('Fondo de reserva');
+  });
+
+  it('productos financieros quedan en ventanilla, cuentas, solicitudes y créditos (06/12/2026)', () => {
+    const menu = titulos(menuAdmin(yo({ permisos: ['GESTIONAR_CUENTAS', 'APROBAR_CREDITOS', 'CONSULTAR_INFORMES', 'REGISTRAR_ASIENTOS', 'REGISTRAR_CREDITOS_EXISTENTES'] })));
+    expect(menu).toContain('Solicitudes');
+    for (const quitado of ['Depósitos y pagos', 'Retiros de dinero', 'Ahorros', 'Cuotas', 'Encajes', 'Registro manual', 'Datos anteriores']) {
+      expect(menu).not.toContain(quitado);
+    }
+  });
+
+  it('tesorería, estado de caja y resultados no están en el área de socios', () => {
+    const menu = titulos(menuPortal(yo({ esSocio: true })));
+    for (const quitado of ['Tesorería', 'Estado de caja', 'Resultados']) {
+      expect(menu).not.toContain(quitado);
+    }
   });
 
   it('el área general aparece solo a socios, aunque otro tenga todos los permisos', () => {

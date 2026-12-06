@@ -6,16 +6,18 @@ import { Observable, of, switchMap } from 'rxjs';
 
 import { Ahorro, ApiService, Credito, Perfil, ProductosCredito, Simulacion, SolicitudCupo, VotoCredito } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
+import { ElegirModalidad } from '../../shared/components/elegir-modalidad';
 import { Estado } from '../../shared/components/estado';
 import { DocumentosCredito } from './documentos-credito';
 import { AREAS_APROBACION, nombreArea, nombreFamilia } from '../../shared/utils/etiquetas';
 import { DialogoService } from '../../shared/components/dialogo';
 import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils/errores';
 import { FormDatosCredito } from '../configuracion/form-datos-credito';
+import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 @Component({
   selector: 'app-creditos',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, DocumentosCredito, Estado, FormDatosCredito, FormsModule, NgTemplateOutlet],
+  imports: [ModalidadPipe, CurrencyPipe, DatePipe, DecimalPipe, DocumentosCredito, ElegirModalidad, Estado, FormDatosCredito, FormsModule, NgTemplateOutlet],
   template: `
     <div class="encabezado-pagina">
       <h1>Créditos</h1>
@@ -68,7 +70,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
       @for (c of solicitados(); track c.id) {
         <section class="tarjeta">
           <div class="encabezado-tarjeta">
-            <h2>{{ familia(c.familia) }} {{ c.modalidad ?? '' }} <span class="codigo">{{ c.codigo }}</span></h2>
+            <h2>{{ familia(c.familia) }} {{ c.modalidad | modalidad }} <span class="codigo">{{ c.codigo }}</span></h2>
             <app-estado [valor]="c.estado" />
           </div>
           <p>Solicitud de {{ c.importe | currency: 'USD' }}@if (c.plazoMeses) { a {{ c.plazoMeses }} {{ c.plazoMeses === 1 ? 'letra' : 'letras' }} }, enviada el {{ c.creadoEn | date: 'mediumDate' : 'America/Guayaquil' }}.</p>
@@ -139,13 +141,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
         <h2>Crédito a letras</h2>
         <p class="suave"><strong>Crédito a letras:</strong> letras mensuales. El encaje se paga al inicio y se devuelve al terminar. Los suministros (papelería y gastos de operación) también se pagan al inicio, pero no se devuelven. Cada letra incluye al menos 0,50 USD de ahorro letras, que vuelve a usted al final.</p>
         <form (ngSubmit)="simular()">
-          <label>Modalidad
-            <select name="modalidad" [(ngModel)]="modalidad">
-              @for (m of p.letras; track m.modalidad) {
-                <option [value]="m.modalidad">{{ m.modalidad }}: {{ m.tasaInteres | number: '1.0-4' }} % mensual, encaje {{ m.porcentajeEncaje | number: '1.0-4' }} %, suministros {{ m.porcentajeSuministros | number: '1.0-4' }} %</option>
-              }
-            </select>
-          </label>
+          <app-elegir-modalidad [letras]="p.letras" [(valor)]="modalidad" />
           <label>Importe (USD, de {{ p.importeMinimo | number }} a {{ p.importeMaximo | number }})
             <input type="number" min="0" name="importe" step="1" [(ngModel)]="importe" />
           </label>
@@ -222,7 +218,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
               @for (c of historial(); track c.id) {
                 <tr>
                   <td class="codigo">{{ c.codigo }}</td>
-                  <td>{{ familia(c.familia) }} {{ c.modalidad ?? '' }}
+                  <td>{{ familia(c.familia) }} <strong>{{ c.modalidad | modalidad }}</strong>
                     @if (c.motivoRechazo) { <br /><small class="suave">{{ c.motivoRechazo }}</small> }
                     @if (c.precanceladoEn) { <br /><small class="suave">Pagado por adelantado</small> }
                   </td>
@@ -259,7 +255,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
     <ng-template #tarjetaCredito let-c>
       <section class="tarjeta">
         <div class="encabezado-tarjeta">
-          <h2>{{ familia(c.familia) }} {{ c.modalidad ?? '' }} <span class="codigo">{{ c.codigo }}</span></h2>
+          <h2>{{ familia(c.familia) }} {{ c.modalidad | modalidad }} <span class="codigo">{{ c.codigo }}</span></h2>
           <app-estado [valor]="c.estado" />
         </div>
         <p class="suave">

@@ -1,14 +1,22 @@
-import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap, timer } from 'rxjs';
 
-import { ApiService, CobroVentanilla, DestinoPago, FichaVentanilla, MesAporte, OrigenCobro, PartePago, PersonaVentanilla, SolicitudRetiro } from '../../core/services/api';
+import { AuthService } from '../../core/auth/auth';
+import { Ahorro, ApiService, CobroVentanilla, DestinoPago, FichaVentanilla, MesAporte, OrigenCobro, PartePago, PersonaTramite, PersonaVentanilla, ProductosAhorro, SolicitudRetiro } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { DialogoService } from '../../shared/components/dialogo';
 import { nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { TramiteCredito } from './tramite-credito';
+import { ElegirConcepto } from '../../shared/components/elegir-concepto';
+import { compartirRecibo } from '../../shared/utils/recibo';
+import { RegistroManual } from '../contabilidad/registro-manual';
+
+type Modo = 'cobrar' | 'entregar' | 'credito' | 'ahorro' | 'registro';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
@@ -26,18 +34,23 @@ interface Linea {
 /**
  * Ventanilla de tesorería. Decisión del propietario: cada persona puede hacer sus movimientos, pero lo común es que se
  * lo pida al tesorero, que cobra y entrega dinero por cualquiera. Todo se aplica al momento. El comprobante es
- * opcional, en efectivo y en transferencia: el tesorero recibe el pago en persona.
+ * opcional, en efectivo y en transferencia: el tesorero recibe el pago en persona. Desde el 06/12/2026 aquí se hacen
+ * todos los trámites de la persona atendida: cobros y depósitos, retiros, solicitudes de crédito y apertura de ahorros.
  */
 @Component({
   selector: 'app-ventanilla',
-  imports: [CurrencyPipe, FormsModule, NgTemplateOutlet],
+  imports: [ElegirConcepto, CurrencyPipe, DecimalPipe, FormsModule, NgTemplateOutlet, RegistroManual, TramiteCredito],
   template: `
     <ng-template #desglose let-partes>
       @for (p of partes; track $index) { <small class="suave block">{{ textoParte(p) }}</small> }
     </ng-template>
 
-    <h1>Ventanilla</h1>
-    <p class="suave">Cobre o entregue dinero a cualquier persona con cuenta activa. Todo se aplica en el momento: hágalo cuando ya recibió o entregó el dinero.</p>
+    <!-- El total del cobro en curso, siempre a la vista junto al título (pedido del propietario, 06/12/2026). -->
+    <div class="encabezado-pagina">
+      <h1>Ventanilla</h1>
+      <p class="saldo-titulo" aria-live="polite">Por cobrar<strong>{{ total() | currency: 'USD' }}</strong></p>
+    </div>
+    <p class="suave">Todos los trámites de cualquier persona con cuenta activa: cobros y depósitos, entrega de dinero, créditos y ahorros. El dinero se aplica en el momento: hágalo cuando ya lo recibió o lo entregó.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
     <section class="tarjeta">
@@ -70,9 +83,10 @@ interface Linea {
       }
     </section>
 
-    <div class="acciones mb-2" role="tablist" aria-label="Operación">
-      <button type="button" role="tab" [attr.aria-selected]="modo() === 'cobrar'" [class.secundario]="modo() !== 'cobrar'" (click)="modo.set('cobrar')">Cobrar</button>
-      <button type="button" role="tab" [attr.aria-selected]="modo() === 'entregar'" [class.secundario]="modo() !== 'entregar'" (click)="modo.set('entregar')">Entregar dinero</button>
+    <div class="acciones mb-2" role="tablist" aria-label="Trámite">
+      @for (t of tramites; track t.modo) {
+        <button type="button" role="tab" [attr.aria-selected]="modo() === t.modo" [class.secundario]="modo() !== t.modo" (click)="modo.set(t.modo)">{{ t.titulo }}</button>
+      }
     </div>
 
     @if (modo() === 'cobrar') {
@@ -87,44 +101,18 @@ interface Linea {
             </div>
           }
           <div class="fila-dato"><strong>Total</strong><strong class="num">{{ r.importe | currency: 'USD' }}</strong></div>
-          <button type="button" (click)="recibo.set(null)">Nuevo cobro</button>
+          <div class="acciones">
+            <button type="button" (click)="compartir(r)">Compartir recibo</button>
+            <button type="button" class="secundario" (click)="recibo.set(null)">Nuevo cobro</button>
+          </div>
+          <p class="suave">El recibo es una imagen con el logo de Janery: en el celular se comparte por WhatsApp u otra aplicación; en la computadora se descarga.</p>
         </section>
       } @else {
         @if (ficha(); as f) {
           <section class="tarjeta">
             <h2>1. ¿Qué paga {{ f.persona.nombre }}?</h2>
             <form class="estrecho" (ngSubmit)="agregar()">
-              <label>Concepto
-                <select name="concepto" [ngModel]="concepto()" (ngModelChange)="elegirConcepto($event)">
-                  <option value="">Elija qué va a cobrar…</option>
-                  <optgroup label="Créditos y letras">
-                    @for (c of f.opciones.creditos; track c.id) {
-                      <option [value]="'C:' + c.id">Crédito {{ c.codigo }} · {{ familia(c.familia) }}{{ c.modalidad ? ' ' + c.modalidad.toLowerCase() : '' }}@if (c.proximaLetra) { · letra {{ c.proximaLetra | currency: 'USD' }}} · debe {{ c.totalPendiente | currency: 'USD' }}</option>
-                    } @empty {
-                      <option disabled>No tiene créditos por pagar</option>
-                    }
-                  </optgroup>
-                  <optgroup label="Ahorros">
-                    @for (a of f.opciones.ahorros; track a.id) {
-                      <option [value]="'A:' + a.id">Depósito al ahorro «{{ a.nombre }}»</option>
-                    } @empty {
-                      <option disabled>No tiene ahorros abiertos</option>
-                    }
-                  </optgroup>
-                  <optgroup label="Aportes de socio">
-                    @if (f.opciones.socio) {
-                      <option value="APORTE_OBLIGATORIO">Aporte mensual ({{ f.opciones.aporteMensual | currency: 'USD' }} por mes)</option>
-                      <option value="APORTE_PERSONAL">Aporte personal</option>
-                      <option value="CAJA_CHICA">Caja chica ({{ f.opciones.aporteCajaChica | currency: 'USD' }} por mes)</option>
-                    } @else {
-                      <option disabled>Solo para socios</option>
-                    }
-                  </optgroup>
-                  <optgroup label="Cuenta principal">
-                    <option value="CUENTA">Depósito a la cuenta principal</option>
-                  </optgroup>
-                </select>
-              </label>
+              <app-elegir-concepto [opciones]="f.opciones" [valor]="concepto()" (valorChange)="elegirConcepto($event)" titulo="Qué va a cobrar" />
 
               @if (porMeses()) {
                 <div class="meses" role="group" aria-label="Meses a cobrar">
@@ -214,7 +202,7 @@ interface Linea {
           </form>
         }
       }
-    } @else {
+    } @else if (modo() === 'entregar') {
       @if (ficha(); as f) {
         <form class="tarjeta estrecho" (ngSubmit)="entregar()">
           <h2>Entregar dinero a {{ f.persona.nombre }}</h2>
@@ -253,6 +241,57 @@ interface Linea {
       } @else {
         <p class="vacio">Busque a la persona a la que va a entregar dinero.</p>
       }
+    } @else if (modo() === 'credito') {
+      @if (personaCredito(); as p) {
+        <app-tramite-credito [fija]="p" (registrado)="refrescarFichas()" />
+      } @else {
+        <p class="vacio">Busque a la persona que solicita el crédito.</p>
+      }
+    } @else if (modo() === 'registro') {
+      <!-- El registro manual vive aquí desde el 06/12/2026: gastos, ingresos y bienes, sin elegir persona. -->
+      <app-registro-manual [incrustado]="true" />
+    } @else {
+      @if (ficha(); as f) {
+        <form class="tarjeta estrecho" (ngSubmit)="abrirAhorro()">
+          <h2>Abrir un ahorro a {{ f.persona.nombre }}</h2>
+          @if (abierto(); as a) {
+            <div class="exito" role="status">
+              <p class="m-0">Ahorro «{{ a.nombre }}» <span class="codigo">{{ a.codigo }}</span> abierto{{ a.tipo === 'PLAZO_FIJO' ? ' con ' + (a.saldo | currency: 'USD') + ' de su cuenta principal' : '' }}.</p>
+              @if (a.tipo === 'NORMAL') {
+                <button type="button" class="enlace-boton" (click)="depositarEn(a.id)">Depositar en este ahorro ahora</button>
+              }
+            </div>
+          }
+          <label>Tipo
+            <select name="tipoAhorro" [(ngModel)]="tipoAhorro">
+              <option value="NORMAL">Ahorro normal</option>
+              <option value="PLAZO_FIJO">Plazo fijo</option>
+            </select>
+          </label>
+          @if (tipoAhorro === 'NORMAL') {
+            <p class="suave"><strong>Ahorro normal:</strong> deposita y retira cuando quiera. Gana {{ productosAhorro()?.tasaNormal | number: '1.0-4' }} % anual; el interés se libera el día 1 de cada mes. Se abre vacío: después cobre el depósito en «Cobrar y depositar».</p>
+          } @else {
+            <p class="suave"><strong>Plazo fijo:</strong> mayor interés, sin retiros hasta terminar el contrato. El dinero sale de su cuenta principal ({{ f.saldoCuenta | currency: 'USD' }}); si lo trae en efectivo, cóbrelo antes como depósito a la cuenta principal.</p>
+          }
+          <label>Nombre (la persona puede cambiarlo) <input name="nombreAhorro" maxlength="100" [(ngModel)]="nombreAhorro" /></label>
+          @if (tipoAhorro === 'PLAZO_FIJO') {
+            <label>Importe (USD) <input type="number" min="0" step="any" name="importePlazo" placeholder="0" [(ngModel)]="importePlazo" /></label>
+            @if (importePlazo && importePlazo > f.saldoCuenta) {
+              <p class="error" role="alert">La cuenta principal tiene {{ f.saldoCuenta | currency: 'USD' }}: no alcanza.</p>
+            }
+            <label>Plazo
+              <select name="plazoAhorro" [(ngModel)]="plazoAhorro">
+                @for (o of productosAhorro()?.plazos; track o.meses) {
+                  <option [ngValue]="o.meses">{{ o.meses === 24 ? '2 años' : o.meses + ' meses' }}: {{ o.tasaAnual | number: '1.0-4' }} % anual</option>
+                }
+              </select>
+            </label>
+          }
+          <button type="submit" [disabled]="!listoParaAbrir() || enviando()">{{ enviando() ? 'Abriendo…' : 'Abrir ahorro' }}</button>
+        </form>
+      } @else {
+        <p class="vacio">Busque a la persona a la que va a abrir un ahorro.</p>
+      }
     }
   `,
 })
@@ -265,7 +304,26 @@ export class Ventanilla {
   /** Fichas de las personas de este cobro: de ahí salen el nombre y los saldos de quien paga. */
   private readonly fichas = signal(new Map<number, FichaVentanilla>());
 
-  protected readonly modo = signal<'cobrar' | 'entregar'>('cobrar');
+  /** Tramitar créditos pide además el permiso de créditos; tesorería tiene los dos. */
+  protected readonly tramites: { modo: Modo; titulo: string }[] = [
+    { modo: 'cobrar', titulo: 'Cobrar y depositar' },
+    { modo: 'entregar', titulo: 'Entregar dinero' },
+    ...(inject(AuthService).tienePermiso('APROBAR_CREDITOS') ? [{ modo: 'credito' as Modo, titulo: 'Solicitar crédito' }] : []),
+    { modo: 'ahorro', titulo: 'Abrir ahorro' },
+    ...(inject(AuthService).tienePermiso('REGISTRAR_ASIENTOS') ? [{ modo: 'registro' as Modo, titulo: 'Registro manual' }] : []),
+  ];
+  /** Se puede abrir en una pestaña con ?tramite=registro (por ejemplo, desde Mis áreas). */
+  protected readonly modo = signal<Modo>(this.tramiteInicial());
+  /**
+   * La misma persona mientras no se cambie: los saldos se refrescan solos y eso no debe borrar la solicitud de crédito
+   * a medio llenar.
+   */
+  protected readonly personaCredito = computed<PersonaTramite | null>(() => {
+    const p = this.ficha()?.persona;
+    return p ? { usuarioId: p.usuarioId, nombre: p.nombre, identificacion: p.identificacion, socio: p.socio, cuenta: p.numeroCuenta } : null;
+  }, { equal: (a, b) => a?.usuarioId === b?.usuarioId });
+  protected readonly productosAhorro = signal<ProductosAhorro | null>(null);
+  protected readonly abierto = signal<Ahorro | null>(null);
   protected readonly resultados = signal<PersonaVentanilla[]>([]);
   protected readonly buscado = signal(false);
   protected readonly ficha = signal<FichaVentanilla | null>(null);
@@ -276,7 +334,8 @@ export class Ventanilla {
   protected readonly pagadorId = signal<number | null>(null);
   /** EFECTIVO, TRANSFERENCIA, CUENTA o AHORRO:<id>. */
   protected readonly origen = signal('EFECTIVO');
-  protected readonly recibo = signal<(CobroVentanilla & { origen: string }) | null>(null);
+  /** El último cobro, con lo necesario para su recibo: quién pagó, cómo y cuándo. */
+  protected readonly recibo = signal<(CobroVentanilla & { origen: string; pagador: string; forma: string; fecha: Date }) | null>(null);
   protected readonly entregado = signal<SolicitudRetiro | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly enviando = signal(false);
@@ -317,6 +376,11 @@ export class Ventanilla {
   });
 
   protected texto = '';
+
+  private tramiteInicial(): Modo {
+    const pedido = inject(ActivatedRoute).snapshot.queryParamMap.get('tramite') as Modo | null;
+    return pedido && this.tramites.some((t) => t.modo === pedido) ? pedido : 'cobrar';
+  }
   protected importe: number | null = null;
   private archivos: File[] = [];
   protected origenRetiro = 'CUENTA';
@@ -329,8 +393,14 @@ export class Ventanilla {
   // Una clave por intento: se renueva solo tras un éxito, para que reintentar no cobre ni entregue dos veces.
   private claveCobro: string = crypto.randomUUID();
   private claveRetiro: string = crypto.randomUUID();
+  protected tipoAhorro: 'NORMAL' | 'PLAZO_FIJO' = 'NORMAL';
+  protected nombreAhorro = '';
+  protected importePlazo: number | null = null;
+  protected plazoAhorro: number | null = null;
+  private claveAhorro: string = crypto.randomUUID();
 
   constructor() {
+    this.api.productosAhorro().subscribe({ next: (p) => this.productosAhorro.set(p), error: () => undefined });
     // Otro cambio (por ejemplo, un pago confirmado en otra pantalla) deja viejos los saldos: se vuelven a leer.
     alCambiar(() => {
       this.refrescarFichas();
@@ -383,6 +453,11 @@ export class Ventanilla {
         this.ficha.set(f);
         this.limpiarConcepto();
         this.entregado.set(null);
+        this.limpiarAhorro();
+        // El recibo del cobro anterior ya se vio: al atender a otra persona, se empieza de nuevo.
+        if (!this.lineas().length) {
+          this.recibo.set(null);
+        }
       },
       error: (e) => {
         this.cargandoFicha.set(false);
@@ -398,6 +473,7 @@ export class Ventanilla {
     this.buscado.set(false);
     this.limpiarConcepto();
     this.entregado.set(null);
+    this.limpiarAhorro();
   }
 
   private guardarFicha(f: FichaVentanilla): void {
@@ -406,7 +482,7 @@ export class Ventanilla {
     this.fichas.set(nuevas);
   }
 
-  private refrescarFichas(): void {
+  protected refrescarFichas(): void {
     const actual = this.ficha()?.persona.usuarioId;
     for (const id of this.fichas().keys()) {
       this.api.fichaVentanilla(id).subscribe({
@@ -438,6 +514,18 @@ export class Ventanilla {
     const f = this.ficha();
     this.consultas.next(c && f && this.importe && this.importe > 0
       ? { usuarioId: f.persona.usuarioId, creditoId: c.id, importe: redondear(this.importe + this.yaAgregado()) } : null);
+  }
+
+  /** El recibo como imagen con el logo de Janery: se comparte en el celular o se descarga. */
+  protected async compartir(r: CobroVentanilla & { pagador: string; forma: string; fecha: Date }): Promise<void> {
+    try {
+      await compartirRecibo({
+        codigo: r.codigo, fecha: r.fecha, pagador: r.pagador, forma: r.forma, total: r.importe,
+        lineas: r.repartos.map((d) => ({ descripcion: d.descripcion, importe: d.importe, detalles: d.partes.map((p) => this.textoParte(p)) })),
+      });
+    } catch (e) {
+      this.error.set(mensajeDeError(e));
+    }
   }
 
   protected textoParte(p: PartePago): string {
@@ -588,7 +676,9 @@ export class Ventanilla {
       next: (r) => {
         this.claveCobro = crypto.randomUUID();
         this.enviando.set(false);
-        this.recibo.set({ ...r, origen: nombreOrigen });
+        this.recibo.set({ ...r, origen: nombreOrigen, pagador: pagador?.nombre ?? '', fecha: new Date(),
+          forma: origen === 'EFECTIVO' ? 'Efectivo' : origen === 'TRANSFERENCIA' ? 'Transferencia'
+            : origen === 'CUENTA' ? 'Saldo de su cuenta principal' : 'Saldo de ' + nombreOrigen });
         this.lineas.set([]);
         this.pagadorId.set(null);
         this.origen.set('EFECTIVO');
@@ -597,7 +687,9 @@ export class Ventanilla {
         if (entrada) {
           entrada.value = '';
         }
-        this.refrescarFichas();
+        // Cobrado: la ventanilla queda lista para la siguiente persona (06/12/2026). Solo queda el recibo a la vista.
+        this.cambiarPersona();
+        this.fichas.set(new Map());
       },
       error: (e) => {
         this.enviando.set(false);
@@ -647,6 +739,75 @@ export class Ventanilla {
         this.enviando.set(false);
         this.error.set(mensajeDeError(e));
       },
+    });
+  }
+
+  // --- Abrir ahorro
+
+  private limpiarAhorro(): void {
+    this.abierto.set(null);
+    this.tipoAhorro = 'NORMAL';
+    this.nombreAhorro = '';
+    this.importePlazo = null;
+    this.plazoAhorro = null;
+  }
+
+  protected listoParaAbrir(): boolean {
+    if (!this.nombreAhorro.trim()) {
+      return false;
+    }
+    return this.tipoAhorro === 'NORMAL'
+      || (!!this.importePlazo && this.importePlazo > 0 && this.importePlazo <= (this.ficha()?.saldoCuenta ?? 0) && !!this.plazoAhorro);
+  }
+
+  protected async abrirAhorro(): Promise<void> {
+    const f = this.ficha();
+    if (!f || !this.listoParaAbrir()) {
+      return;
+    }
+    const plazo = this.tipoAhorro === 'PLAZO_FIJO';
+    if (plazo) {
+      const ok = await this.dialogo.confirmar(
+        `¿Abrir un plazo fijo de ${this.importePlazo!.toFixed(2)} USD a ${this.plazoAhorro} meses para ${f.persona.nombre}? Sale de su cuenta principal y no se puede retirar hasta que termine.`,
+        'Abrir plazo fijo');
+      if (!ok) {
+        return;
+      }
+    }
+    this.error.set(null);
+    this.enviando.set(true);
+    const cuerpo = plazo ? { nombre: this.nombreAhorro.trim(), importe: this.importePlazo!, plazoMeses: this.plazoAhorro! }
+      : { nombre: this.nombreAhorro.trim() };
+    this.api.abrirAhorroEnVentanilla(f.persona.usuarioId, cuerpo, this.claveAhorro).subscribe({
+      next: (a) => {
+        this.claveAhorro = crypto.randomUUID();
+        this.enviando.set(false);
+        this.limpiarAhorro();
+        this.abierto.set(a);
+        this.refrescarFichas();
+      },
+      error: (e) => {
+        this.enviando.set(false);
+        this.error.set(mensajeDeError(e));
+      },
+    });
+  }
+
+  /** Lleva al cobro con el ahorro recién abierto ya elegido, cuando la ficha ya lo incluye. */
+  protected depositarEn(ahorroId: number): void {
+    const f = this.ficha();
+    if (!f) {
+      return;
+    }
+    this.api.fichaVentanilla(f.persona.usuarioId).subscribe({
+      next: (nueva) => {
+        this.guardarFicha(nueva);
+        this.ficha.set(nueva);
+        this.modo.set('cobrar');
+        this.recibo.set(null);
+        this.elegirConcepto(`A:${ahorroId}`);
+      },
+      error: (e) => this.error.set(mensajeDeError(e)),
     });
   }
 }

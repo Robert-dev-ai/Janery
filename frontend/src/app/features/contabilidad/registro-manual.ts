@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ApiService, AsientoManual, LineaManual, Pagina } from '../../core/services/api';
@@ -12,7 +12,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
   selector: 'app-registro-manual',
   imports: [CurrencyPipe, DatePipe, FormsModule, Paginador],
   template: `
-    <h1>Registro manual</h1>
+    @if (!incrustado()) { <h1>Registro manual</h1> }
     <p class="suave">Para lo que el sistema no registra solo: multas, gastos, bancos o bienes. Mueve la caja principal, salvo la provisión. Nada se edita ni se borra: un error se corrige con un reverso.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
@@ -72,6 +72,9 @@ import { mensajeDeError } from '../../shared/utils/errores';
   `,
 })
 export class RegistroManual implements OnInit {
+  /** Dentro de otra página (Solicitudes o Ventanilla), sin su propio título. */
+  readonly incrustado = input(false);
+
   private readonly api = inject(ApiService);
   private readonly dialogo = inject(DialogoService);
 

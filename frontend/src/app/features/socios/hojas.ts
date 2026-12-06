@@ -1,19 +1,8 @@
 /** Apoyo de las hojas de cartera y de ahorros del área de socios. */
 
+export { nombreModalidad } from '../../shared/utils/etiquetas';
+
 export type Grupo = 'TODOS' | 'SOCIOS' | 'CLIENTES';
-
-const MODALIDADES: Record<string, string> = {
-  NORMAL: 'Normal',
-  INVERSION: 'Inversión',
-  ESTUDIO: 'Estudio',
-  PERSONALIZADO: 'Personalizado',
-  ESTUDIANTIL: 'Estudiantil',
-  NAVIDENO: 'Navideño',
-};
-
-export function nombreModalidad(codigo: string | null): string {
-  return codigo ? (MODALIDADES[codigo] ?? codigo) : '';
-}
 
 /** Sin distinguir mayúsculas ni tildes, y con el nombre en cualquier orden. */
 function normalizar(texto: string): string {

@@ -56,10 +56,17 @@ export class AuthService {
     return this.yo()?.permisos.includes(permiso) ?? false;
   }
 
-  /** Ruta donde debe continuar la persona según su avance en el alta. */
+  /**
+   * Ruta donde debe continuar la persona según su avance en el alta. Decisión del propietario (06/12/2026): con la cuenta
+   * activa, también el personal empieza en el resumen de su cuenta; el panel administrativo queda a un clic. Sin cuenta
+   * activa, el personal empieza en el panel, porque el resumen aún no le sirve.
+   */
   rutaInicial(): string {
     if (this.yo()?.debeCambiarContrasena) {
       return '/configuracion/contrasena';
+    }
+    if (this.yo()?.estadoCuenta === 'ACTIVA') {
+      return '/app/inicio';
     }
     return this.yo()?.permisos.length ? '/admin/panel' : this.rutaPortal();
   }

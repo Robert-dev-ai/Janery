@@ -11,12 +11,13 @@ import { GraficoBarras } from '../../shared/components/grafico-barras';
 import { Indicador } from '../../shared/components/indicador';
 import { nombreConcepto, nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 @Component({
   selector: 'app-resumen',
-  imports: [CurrencyPipe, DatePipe, Estado, GraficoBarras, Indicador, LucideAngularModule, RouterLink],
+  imports: [ModalidadPipe, CurrencyPipe, DatePipe, Estado, GraficoBarras, Indicador, LucideAngularModule, RouterLink],
   template: `
     <div class="encabezado-pagina">
       <h1>Resumen</h1>
@@ -28,24 +29,22 @@ const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
       <a class="boton" routerLink="/app/depositos"><lucide-icon [img]="iconos.BanknoteArrowDown" [size]="20" aria-hidden="true" /> Depositar</a>
       <a class="boton-claro" routerLink="/app/retiros"><lucide-icon [img]="iconos.Banknote" [size]="20" aria-hidden="true" /> Retirar</a>
     </div>
+    @if (interes(); as i) {
+      <!-- Decisión del propietario: la cuenta principal gana interés como un ahorro normal, sin pasar el dinero a un ahorro.
+           Desde el 06/12/2026 va en una sola línea, debajo de Depositar y Retirar. -->
+      <p class="linea-interes"
+        [title]="'Interés de su cuenta principal, ' + i.tasaAnual + ' % anual. Corre cada día sobre su saldo; lo de este mes se libera el ' + (i.proximaLiberacion | date: 'dd/MM' : 'UTC') + '.'">
+        <span>Interés {{ i.tasaAnual }} %:</span>
+        <span><strong>{{ i.acumulado | currency: 'USD' }}</strong> este mes</span>
+        <span aria-hidden="true">·</span>
+        <span><strong>{{ i.disponible | currency: 'USD' }}</strong> libre</span>
+        @if (i.disponible >= 0.01) {
+          <button type="button" class="enlace-boton" [disabled]="enviando()" (click)="retirarInteres()">Retirar interés</button>
+        }
+      </p>
+    }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
-
-    @if (interes(); as i) {
-      <!-- Decisión del propietario: la cuenta principal gana interés como un ahorro normal, sin pasar el dinero a un ahorro. -->
-      <section class="tarjeta" aria-labelledby="titulo-interes">
-        <h2 id="titulo-interes" class="m-0">Interés de su cuenta principal <span class="suave text-sm font-normal">{{ i.tasaAnual }} % anual</span></h2>
-        <div class="importes">
-          <div>Interés de este mes (se libera el {{ i.proximaLiberacion | date: 'dd/MM' : 'UTC' }})<p class="importe">{{ i.acumulado | currency: 'USD' }}</p></div>
-          <div>Interés liberado, para retirar<p class="importe">{{ i.disponible | currency: 'USD' }}</p></div>
-        </div>
-        @if (i.disponible >= 0.01) {
-          <button type="button" class="secundario" [disabled]="enviando()" (click)="retirarInteres()">Retirar interés</button>
-        } @else {
-          <p class="suave mb-0">El interés corre cada día sobre su saldo y se libera el día 1 de cada mes.</p>
-        }
-      </section>
-    }
 
     @if (cuenta(); as c) {
       <div class="rejilla-indicadores">
@@ -73,7 +72,7 @@ const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
         @for (c of creditos(); track c.id) {
           <div class="fila-dato">
             <div>
-              <strong>{{ familia(c.familia) }} {{ c.modalidad ?? '' }}</strong>
+              <strong>{{ familia(c.familia) }} {{ c.modalidad | modalidad }}</strong>
               <p class="suave">
                 Pendiente: {{ c.totalPendiente | currency: 'USD' }}
                 @if (c.letrasAtrasadas > 0) { · <span class="negativo">{{ c.letrasAtrasadas }} atrasada{{ c.letrasAtrasadas === 1 ? '' : 's' }}</span> }

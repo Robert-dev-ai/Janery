@@ -266,6 +266,11 @@ class SociosIntegrationTest {
         // El dinero entra de fuera y no sale de su cuenta principal; el reintento no duplica.
         assertThat(saldoDe("/api/v1/tesoreria")).isEqualByComparingTo(caja.add(new BigDecimal("200")));
         assertThat(saldo(a)).isEqualByComparingTo("100");
+        // Es uno solo por socio: otro aporte inicial, con otra clave, se rechaza y no entra dinero.
+        mvc.perform(post("/api/v1/admin/socios/" + socioId + "/aporte-inicial").header(HttpHeaders.AUTHORIZATION, bearer(presidente()))
+                        .header("Idempotency-Key", UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("APORTE_INICIAL_REGISTRADO"));
+        assertThat(saldoDe("/api/v1/tesoreria")).isEqualByComparingTo(caja.add(new BigDecimal("200")));
 
         aportar(a, "{\"tipo\":\"OBLIGATORIO\"}").andExpect(status().isOk());
         aportar(a, "{\"tipo\":\"PERSONAL\",\"importe\":7.50}").andExpect(status().isOk());

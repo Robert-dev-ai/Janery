@@ -50,43 +50,49 @@ import { coincide, Grupo, sumar } from './hojas';
           <div class="tabla">
             <table class="tabla-compacta">
               <thead>
+                <!-- Pedido del propietario (06/12/2026): primero lo que puede retirar cuando quiera y lo que no, junto al
+                     nombre, que es lo que se ve sin deslizar en el celular. La apertura va al final y no suma. -->
                 <tr>
-                  <th scope="col">Persona</th><th scope="col" class="num">A la vista</th><th scope="col" class="num">Plazo fijo</th>
-                  <th scope="col" class="num">Ahorro letras</th><th scope="col" class="num">Encaje</th><th scope="col" class="num">Total ahorros</th>
-                  <th scope="col" class="num">Saldo en cuenta</th><th scope="col" class="num">Apertura</th>
+                  <th scope="col">Persona</th><th scope="col" class="num">Disponible</th><th scope="col" class="num">Bloqueado</th>
+                  <th scope="col" class="num">En cuenta</th><th scope="col" class="num">A la vista</th>
+                  <th scope="col" class="num">Plazo fijo</th><th scope="col" class="num">Ahorro letras</th><th scope="col" class="num">Encaje</th>
+                  <th scope="col" class="num aparte">Apertura</th>
                 </tr>
               </thead>
               <tbody>
                 @for (p of visibles(); track p.id) {
                   <tr>
                     <td>{{ p.nombre }} @if (p.socio) { <span class="estado estado-informacion">Socio</span> }</td>
+                    <td class="num"><strong>{{ disponible(p) | currency: 'USD' }}</strong></td>
+                    <td class="num"><strong>{{ bloqueado(p) | currency: 'USD' }}</strong></td>
+                    <td class="num">{{ p.cuenta | currency: 'USD' }}</td>
                     <td class="num">{{ p.ahorrosNormales | currency: 'USD' }}</td>
                     <td class="num">{{ p.plazosFijos | currency: 'USD' }}</td>
                     <td class="num">{{ p.ahorroLetras | currency: 'USD' }}</td>
                     <td class="num">{{ p.encajes | currency: 'USD' }}</td>
-                    <td class="num"><strong>{{ p.totalAhorros | currency: 'USD' }}</strong></td>
-                    <td class="num">{{ p.cuenta | currency: 'USD' }}</td>
-                    <td class="num">{{ p.apertura | currency: 'USD' }}</td>
+                    <td class="num aparte">{{ p.apertura | currency: 'USD' }}</td>
                   </tr>
                 }
               </tbody>
               <tfoot>
                 <tr>
                   <td>Total</td>
+                  <td class="num">{{ sumaDe(disponible) | currency: 'USD' }}</td>
+                  <td class="num">{{ sumaDe(bloqueado) | currency: 'USD' }}</td>
+                  <td class="num">{{ total('cuenta') | currency: 'USD' }}</td>
                   <td class="num">{{ total('ahorrosNormales') | currency: 'USD' }}</td>
                   <td class="num">{{ total('plazosFijos') | currency: 'USD' }}</td>
                   <td class="num">{{ total('ahorroLetras') | currency: 'USD' }}</td>
                   <td class="num">{{ total('encajes') | currency: 'USD' }}</td>
-                  <td class="num">{{ total('totalAhorros') | currency: 'USD' }}</td>
-                  <td class="num">{{ total('cuenta') | currency: 'USD' }}</td>
-                  <td class="num">{{ total('apertura') | currency: 'USD' }}</td>
+                  <td class="num aparte">{{ total('apertura') | currency: 'USD' }}</td>
                 </tr>
               </tfoot>
             </table>
           </div>
           <p class="suave">
-            Total ahorros suma el ahorro a la vista, el plazo fijo, el ahorro de letras de sus créditos y el encaje que aún no se le devuelve.
-            El saldo en cuenta y el depósito de apertura van aparte.
+            <strong>Disponible:</strong> lo que puede retirar cuando quiera, el saldo de su cuenta principal más su ahorro a la vista.
+            <strong>Bloqueado:</strong> lo que vuelve a la persona más adelante, el plazo fijo al terminar su plazo y el ahorro de letras y el encaje al terminar su crédito.
+            La <strong>apertura</strong> es el depósito de la cuenta, que se devuelve al cerrarla: va aparte y no entra en ninguna suma.
           </p>
         </section>
 
@@ -96,43 +102,43 @@ import { coincide, Grupo, sumar } from './hojas';
             <div class="tabla">
               <table class="tabla-compacta">
                 <thead>
+                  <!-- Orden pedido por el propietario (06/12/2026): total, aportes mensuales, caja chica, ganancias y, al
+                       final, el aporte inicial. -->
                   <tr>
-                    <th scope="col">Socio</th><th scope="col" class="num">Aporte inicial</th><th scope="col" class="num">Aportes mensuales</th>
-                    <th scope="col" class="num">Meses</th><th scope="col" class="num">Aportes personales</th><th scope="col" class="num">Compraventas</th>
-                    <th scope="col" class="num">Ganancias netas</th><th scope="col" class="num">Fondo personal</th><th scope="col" class="num">Caja chica</th>
+                    <th scope="col">Socio</th><th scope="col" class="num">Total</th><th scope="col" class="num">Aportes mensuales</th>
+                    <th scope="col" class="num">Caja chica</th><th scope="col" class="num">Ganancias netas</th>
+                    <th scope="col" class="num">Aportes personales</th><th scope="col" class="num">Compraventas</th><th scope="col" class="num">Aporte inicial</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (p of conAportes(); track p.id) {
                     <tr>
                       <td>{{ p.nombre }}</td>
-                      <td class="num">{{ p.aporteInicial | currency: 'USD' }}</td>
+                      <td class="num"><strong>{{ p.fondoPersonal | currency: 'USD' }}</strong></td>
                       <td class="num">{{ p.aportesMensuales | currency: 'USD' }}</td>
-                      <td class="num">{{ p.mesesAportados }}</td>
+                      <td class="num">{{ p.cajaChica | currency: 'USD' }}</td>
+                      <td class="num">{{ p.ganancias | currency: 'USD' }}</td>
                       <td class="num">{{ p.aportesPersonales | currency: 'USD' }}</td>
                       <td class="num">{{ p.compraventas | currency: 'USD' }}</td>
-                      <td class="num">{{ p.ganancias | currency: 'USD' }}</td>
-                      <td class="num"><strong>{{ p.fondoPersonal | currency: 'USD' }}</strong></td>
-                      <td class="num">{{ p.cajaChica | currency: 'USD' }}</td>
+                      <td class="num">{{ p.aporteInicial | currency: 'USD' }}</td>
                     </tr>
                   }
                 </tbody>
                 <tfoot>
                   <tr>
                     <td>Total</td>
-                    <td class="num">{{ total('aporteInicial', conAportes()) | currency: 'USD' }}</td>
+                    <td class="num">{{ total('fondoPersonal', conAportes()) | currency: 'USD' }}</td>
                     <td class="num">{{ total('aportesMensuales', conAportes()) | currency: 'USD' }}</td>
-                    <td class="num">{{ total('mesesAportados', conAportes()) }}</td>
+                    <td class="num">{{ total('cajaChica', conAportes()) | currency: 'USD' }}</td>
+                    <td class="num">{{ total('ganancias', conAportes()) | currency: 'USD' }}</td>
                     <td class="num">{{ total('aportesPersonales', conAportes()) | currency: 'USD' }}</td>
                     <td class="num">{{ total('compraventas', conAportes()) | currency: 'USD' }}</td>
-                    <td class="num">{{ total('ganancias', conAportes()) | currency: 'USD' }}</td>
-                    <td class="num">{{ total('fondoPersonal', conAportes()) | currency: 'USD' }}</td>
-                    <td class="num">{{ total('cajaChica', conAportes()) | currency: 'USD' }}</td>
+                    <td class="num">{{ total('aporteInicial', conAportes()) | currency: 'USD' }}</td>
                   </tr>
                 </tfoot>
               </table>
             </div>
-            <p class="suave">El fondo personal suma los aportes, las compraventas y las ganancias netas de cada socio. La caja chica va aparte.</p>
+            <p class="suave"><strong>Total</strong> es el fondo personal de cada socio: suma los aportes (inicial, mensuales y personales), las compraventas y las ganancias netas. La caja chica va aparte y no entra en el total.</p>
           </section>
         }
       }
@@ -167,5 +173,15 @@ export class AhorrosAportes implements OnInit {
 
   protected total(campo: keyof PersonaAhorros, lista: PersonaAhorros[] = this.visibles()): number {
     return sumar(lista.map((p) => p[campo] as number));
+  }
+
+  /** Lo que puede retirar cuando quiera: su cuenta principal y su ahorro a la vista. */
+  protected readonly disponible = (p: PersonaAhorros): number => sumar([p.cuenta, p.ahorrosNormales]);
+
+  /** Lo que vuelve más adelante: el plazo fijo al vencer; el ahorro de letras y el encaje al terminar el crédito. */
+  protected readonly bloqueado = (p: PersonaAhorros): number => sumar([p.plazosFijos, p.ahorroLetras, p.encajes]);
+
+  protected sumaDe(parte: (p: PersonaAhorros) => number): number {
+    return sumar(this.visibles().map(parte));
   }
 }

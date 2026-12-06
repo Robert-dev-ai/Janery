@@ -3,7 +3,6 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 
-import { AuthService } from '../../core/auth/auth';
 import { ApiService, Credito, DocumentoCredito, Pagina, Solicitante, SolicitudCupo, VotoCredito } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { AREAS_APROBACION, nombreArea, nombreFamilia } from '../../shared/utils/etiquetas';
@@ -12,23 +11,19 @@ import { Paginador } from '../../shared/components/paginador';
 import { DialogoService } from '../../shared/components/dialogo';
 import { descargar } from '../../shared/utils/descarga';
 import { mensajeDeError } from '../../shared/utils/errores';
-import { CreditoExistenteForm } from './credito-existente';
 import { TramiteCredito } from './tramite-credito';
+import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 @Component({
   selector: 'app-admin-creditos',
-  imports: [CreditoExistenteForm, CurrencyPipe, DecimalPipe, Estado, FormsModule, NgTemplateOutlet, Paginador, TramiteCredito],
+  imports: [ModalidadPipe, CurrencyPipe, DecimalPipe, Estado, FormsModule, NgTemplateOutlet, Paginador, TramiteCredito],
   template: `
     <div class="encabezado-pagina">
       <h1>Créditos</h1>
       <div class="acciones">
-        @if (puedeRegistrarExistentes) {
-          <button type="button" class="secundario" (click)="registrandoExistente.set(!registrandoExistente())">{{ registrandoExistente() ? 'Cerrar registro' : '+ Registrar crédito que ya existía' }}</button>
-        }
         <button type="button" (click)="tramitando.set(!tramitando())">{{ tramitando() ? 'Cerrar trámite' : '+ Tramitar un crédito en ventanilla' }}</button>
       </div>
     </div>
-    @if (registrandoExistente()) { <app-credito-existente (registrado)="filtrar('ACTIVO')" /> }
     @if (tramitando()) { <app-tramite-credito (registrado)="cargar(0)" /> }
     <p class="suave">Cada crédito se decide con tres votos: presidencia o vicepresidencia, tesorería y comité de crédito. Se aprueba y desembolsa solo si los tres aprueban; si alguno rechaza, queda rechazado al completarse los votos. Cada persona vota una vez.</p>
     <div class="herramientas">
@@ -106,7 +101,7 @@ import { TramiteCredito } from './tramite-credito';
                 <tr>
                   <td class="codigo">{{ c.codigo }}</td>
                   <td>{{ c.titular }}</td>
-                  <td>{{ familia(c.familia) }} {{ c.modalidad ?? '' }}
+                  <td>{{ familia(c.familia) }} <strong>{{ c.modalidad | modalidad }}</strong>
                     @if (c.existente) { <br /><small class="suave">Anterior a Janery</small> }
                     @if (c.origenEncaje && c.estado === 'SOLICITADO') { <br /><small class="suave">Encaje: {{ origen(c.origenEncaje) }}</small> }
                     @if (c.letrasAtrasadas > 0) { <br /><small class="negativo">{{ c.letrasAtrasadas }} atrasada{{ c.letrasAtrasadas === 1 ? '' : 's' }}@if (c.moraPendiente > 0) { · mora {{ c.moraPendiente | currency: 'USD' }} }</small> }
@@ -159,8 +154,6 @@ export class AdminCreditos implements OnInit {
 
   protected readonly familia = nombreFamilia;
   protected readonly tramitando = signal(false);
-  protected readonly registrandoExistente = signal(false);
-  protected readonly puedeRegistrarExistentes = inject(AuthService).tienePermiso('REGISTRAR_CREDITOS_EXISTENTES');
   protected readonly areas = AREAS_APROBACION;
   protected readonly area = nombreArea;
 

@@ -98,6 +98,17 @@ public class DepositoService {
     private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
     private final Optional<EjecutorPagos> ejecutor;
 
+    /**
+     * Decisión del propietario (06/12/2026): desde su cuenta, la persona deposita o paga solo por transferencia, con su
+     * comprobante. El efectivo se entrega en la ventanilla, donde lo registra el tesorero.
+     */
+    public static void exigirTransferencia(String medio) {
+        if (!"TRANSFERENCIA".equals(medio)) {
+            throw NegocioException.conflicto("EFECTIVO_EN_VENTANILLA",
+                    "En efectivo se paga en la ventanilla de tesorería. Desde su cuenta, deposite o pague por transferencia.");
+        }
+    }
+
     @Transactional
     public Vista solicitar(Long usuarioId, BigDecimal importe, String medio, String referencia, String clave) {
         return solicitar(usuarioId, importe, medio, referencia, clave, false);

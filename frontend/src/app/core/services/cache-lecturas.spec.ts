@@ -101,6 +101,14 @@ describe('cacheInterceptor', () => {
     servidor.expectOne(tesoreria).flush({ saldo: 10 });
   });
 
+  it('la hoja del libro diario también se muestra al instante al volver a ella', () => {
+    const hoja = `${environment.apiBaseUrl}/admin/contabilidad/diario/hoja`;
+    pedir(hoja);
+    servidor.expectOne(hoja).flush({ filas: [] });
+    expect(pedir(hoja)).toEqual([{ filas: [] }]);
+    servidor.expectOne(hoja).flush({ filas: [] });
+  });
+
   it('la ventanilla, las aprobaciones, los formularios y las búsquedas siempre esperan al servidor', () => {
     const casos: [string, Record<string, string>][] = [
       ['/ventanilla/personas/7', {}],

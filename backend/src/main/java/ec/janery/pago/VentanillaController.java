@@ -20,12 +20,15 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import ec.janery.ahorro.AhorroService;
 import ec.janery.common.NegocioException;
 import ec.janery.credito.PagoCreditoService;
 import ec.janery.cuenta.RetiroService;
 import ec.janery.pago.PagoController.DestinoRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -52,6 +55,11 @@ public class VentanillaController {
             @NotNull @Pattern(regexp = "EFECTIVO|TRANSFERENCIA") String medio, @Size(max = 100) String banco,
             @Pattern(regexp = "AHORROS|CORRIENTE") String tipoCuenta, @Size(max = 40) String numeroCuenta,
             @Size(max = 150) String titularCuenta, @Size(max = 100) String referencia) {
+    }
+
+    /** Sin importe ni plazo, un ahorro normal; con ambos, un plazo fijo que sale de su cuenta principal. */
+    public record AperturaAhorroRequest(@NotBlank @Size(max = 100) String nombre,
+            @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe, @Min(1) @Max(600) Integer plazoMeses) {
     }
 
     private final VentanillaService service;
@@ -101,6 +109,17 @@ public class VentanillaController {
                 : null;
         return service.entregar(id(jwt), r.usuarioId(), r.origen(), r.ahorroId(), r.importe(), r.medio(), banco,
                 vacio(r.referencia()) ? null : r.referencia().trim(), clave);
+    }
+
+    @PostMapping("/personas/{usuarioId}/ahorros")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AhorroService.AhorroVista abrirAhorro(@AuthenticationPrincipal Jwt jwt, @PathVariable Long usuarioId,
+            @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 60) String clave, @Valid @RequestBody AperturaAhorroRequest r) {
+        if ((r.importe() == null) != (r.plazoMeses() == null)) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST, "DATOS_PLAZO_FIJO",
+                    "Un plazo fijo necesita importe y plazo; un ahorro normal, ninguno de los dos");
+        }
+        return service.abrirAhorro(id(jwt), usuarioId, r.nombre().trim(), r.importe(), r.plazoMeses(), clave);
     }
 
     private static boolean vacio(String texto) {

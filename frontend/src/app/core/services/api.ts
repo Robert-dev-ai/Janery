@@ -654,7 +654,8 @@ export interface OpcionesPago {
   usuarioId: number;
   nombre: string;
   socio: boolean;
-  creditos: { id: number; codigo: string; familia: string; modalidad: string | null; proximaLetra: number | null; totalPendiente: number }[];
+  /** proximaLetra: lo que falta de la letra en curso; valorLetra: la letra completa, en dólares enteros. */
+  creditos: { id: number; codigo: string; familia: string; modalidad: string | null; proximaLetra: number | null; totalPendiente: number; valorLetra: number | null }[];
   ahorros: { id: number; codigo: string; nombre: string }[];
   aporteMensual: number | null;
   aporteCajaChica: number | null;
@@ -923,6 +924,33 @@ export interface LibroDiario {
   salidasCaja: number;
   /** Dinero en la caja principal hoy. */
   saldoCaja: number;
+}
+
+/** Una operación en una sola fila: la caja y cuánto subió (+) o bajó (−) cada otra línea del balance. */
+export interface FilaHoja {
+  fecha: string;
+  operacionId: number | null;
+  concepto: string;
+  quien: string;
+  entra: number;
+  sale: number;
+  /** Lo que quedó en la caja después de esta operación. */
+  caja: number;
+  cuentas: Record<string, number>;
+}
+
+/** El libro diario del mes como la hoja de Excel de la caja. */
+export interface HojaDiario {
+  periodo: string;
+  columnas: { linea: string; nombre: string }[];
+  cajaInicial: number;
+  saldosIniciales: Record<string, number>;
+  filas: FilaHoja[];
+  entradas: number;
+  salidas: number;
+  movimientosMes: Record<string, number>;
+  cajaFinal: number;
+  saldosFinales: Record<string, number>;
 }
 
 export interface LibroMayor {
@@ -1483,6 +1511,12 @@ export class ApiService {
     return this.http.post<SolicitudRetiro>(`${this.base}/ventanilla/retiros`, retiro, conClave(clave));
   }
 
+  /** Sin importe ni plazo, un ahorro normal; con ambos, un plazo fijo que sale de la cuenta principal de la persona. */
+  abrirAhorroEnVentanilla(usuarioId: number, cuerpo: { nombre: string; importe?: number; plazoMeses?: number },
+    clave: string): Observable<Ahorro> {
+    return this.http.post<Ahorro>(`${this.base}/ventanilla/personas/${usuarioId}/ahorros`, cuerpo, conClave(clave));
+  }
+
   misDepositos(): Observable<SolicitudDeposito[]> {
     return this.http.get<SolicitudDeposito[]>(`${this.base}/cuentas-principales/me/depositos`);
   }
@@ -1549,6 +1583,10 @@ export class ApiService {
 
   evolucionContable(): Observable<MesResultado[]> {
     return this.http.get<MesResultado[]>(`${this.base}/admin/contabilidad/evolucion`);
+  }
+
+  hojaDiario(periodo: string | null): Observable<HojaDiario> {
+    return this.http.get<HojaDiario>(`${this.base}/admin/contabilidad/diario/hoja`, { params: consulta({ periodo }) });
   }
 
   libroDiario(periodo: string | null, pagina: number): Observable<LibroDiario> {

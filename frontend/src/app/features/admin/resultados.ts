@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Observable, of } from 'rxjs';
 
@@ -47,12 +47,16 @@ import { mensajeDeError } from '../../shared/utils/errores';
 
       <form class="tarjeta estrecho mt-4" (ngSubmit)="registrarInicial()">
         <h2>Registrar aporte inicial</h2>
-        <p class="suave">Dinero recibido fuera del sistema. Entra a la caja principal y al fondo personal del socio.</p>
-        <label>Socio
-          <select name="socioInicial" [(ngModel)]="socioInicial">
-            @for (s of socios(); track s.socioId) { <option [ngValue]="s.socioId">{{ s.nombre }}</option> }
-          </select>
-        </label>
+        <p class="suave">Dinero recibido fuera del sistema. Entra a la caja principal y al fondo personal del socio. Es uno solo por socio: lo que aporte después va como aporte personal.</p>
+        @if (sinInicial().length) {
+          <label>Socio
+            <select name="socioInicial" [(ngModel)]="socioInicial">
+              @for (s of sinInicial(); track s.socioId) { <option [ngValue]="s.socioId">{{ s.nombre }}</option> }
+            </select>
+          </label>
+        } @else {
+          <p class="vacio">Todos los socios ya tienen registrado su aporte inicial.</p>
+        }
         <label>Importe (USD) <input type="number" min="0" step="1" name="importeInicial" [(ngModel)]="importeInicial" /></label>
         <label>Forma de pago
           <select name="metodoInicial" [(ngModel)]="metodoInicial">
@@ -185,6 +189,8 @@ export class AdminResultados implements OnInit {
   protected readonly gestiona = inject(AuthService).tienePermiso('GESTIONAR_RESULTADOS');
 
   protected readonly socios = signal<ResumenSocio[]>([]);
+  /** El aporte inicial es uno solo: solo se ofrece a quien aún no lo tiene. */
+  protected readonly sinInicial = computed(() => this.socios().filter((s) => !(s.totalInicial > 0)));
   protected readonly resultados = signal<Pagina<Resultado> | null>(null);
   protected readonly enEspera = signal<ResultadosEnEspera | null>(null);
   protected readonly cierres = signal<CierreAnual[]>([]);
@@ -258,6 +264,7 @@ export class AdminResultados implements OnInit {
       'Aporte inicial registrado.', () => {
         this.claveInicial = crypto.randomUUID();
         this.importeInicial = null;
+        this.socioInicial = null;
       });
   }
 

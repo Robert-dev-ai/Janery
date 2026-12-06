@@ -63,6 +63,7 @@ public class PagoController {
     @ResponseStatus(HttpStatus.CREATED)
     public PagoService.Creado pagar(@AuthenticationPrincipal Jwt jwt, @RequestHeader("Idempotency-Key") @jakarta.validation.constraints.NotBlank @Size(max = 60) String clave,
             @Valid @RequestPart("datos") PagoRequest r, @RequestPart(name = "archivos", required = false) List<MultipartFile> archivos) {
+        ec.janery.cuenta.DepositoService.exigirTransferencia(r.medio());
         // Decisión del propietario (24/11/2026): ya no se pide el número de la transferencia; basta el comprobante.
         boolean sinReferencia = r.referencia() == null || r.referencia().isBlank();
         List<PagoService.Destino> destinos = r.destinos().stream()

@@ -84,11 +84,11 @@ No se crearon `page-header`, `breadcrumb`, `data-table`, `filter-bar` ni `toast`
 | Usuarios y permisos | `/admin/usuarios`, `/admin/roles-permisos` |
 | Socios | `/admin/retiros`, `/admin/resultados`; el alta se hace desde Usuarios |
 | Cuentas, créditos | `/admin/cuentas`, `/admin/creditos` |
-| Depósitos y retiros de dinero | `/admin/solicitudes-deposito`, `/admin/solicitudes-retiro` |
+| Depósitos y retiros de dinero | `/admin/solicitudes/depositos`, `/admin/solicitudes/retiros` (una página con dos pestañas desde el 06/12/2026) |
 | Ahorros, cuotas, encajes, aportes, fondo de reserva, historial de operaciones | Abren su informe con `/admin/reportes?informe=CODIGO` |
 | Balance general e indicadores | `/admin/contabilidad/balance` |
 | Libro diario, libro mayor | `/admin/contabilidad/diario`, `/admin/contabilidad/mayor` |
-| Registro manual | `/admin/contabilidad/registro` |
+| Registro manual | pestaña de `/admin/ventanilla` (`?tramite=registro`); `/admin/contabilidad/registro` redirige ahí |
 | Caja y tesorería, resultados | `/areas/tesoreria`, `/areas/estado-caja` (gráficos), `/areas/caja-chica`, `/admin/resultados` |
 | Informes y exportaciones | `/admin/reportes`, con CSV |
 | Historial crediticio | `/admin/historial-crediticio` |

@@ -187,6 +187,22 @@ public class VentanillaService {
         return retiros.solicitar(usuarioId, importe, medio, banco, clave);
     }
 
+    /**
+     * Abre un ahorro a nombre de la persona, como si lo abriera ella. Decisión del propietario (06/12/2026): en la ventanilla
+     * se hacen todos los trámites. Sin importe, un ahorro normal, que luego se llena cobrando un depósito; con importe y
+     * plazo, un plazo fijo, que sale de su cuenta principal.
+     */
+    @Transactional
+    public AhorroService.AhorroVista abrirAhorro(Long actorId, Long usuarioId, String nombre, BigDecimal importe,
+            Integer plazoMeses, String clave) {
+        AhorroService.AhorroVista a = importe == null
+                ? ahorros.crearNormal(usuarioId, nombre, clave)
+                : ahorros.crearPlazoFijo(usuarioId, nombre, importe, plazoMeses, clave);
+        // La apertura queda a nombre de la persona; aquí, quién la hizo en la ventanilla.
+        auditoria.registrar(actorId, "AHORRO_ABIERTO_VENTANILLA", "AHORRO", "ahorro", a.id(), null, a.tipo(), null);
+        return a;
+    }
+
     /** Entrega dinero en efectivo o por transferencia. Sale de la cuenta principal o directo de un ahorro normal. */
     @Transactional
     public RetiroService.Vista entregar(Long actorId, Long usuarioId, String origen, Long ahorroId, BigDecimal importe,

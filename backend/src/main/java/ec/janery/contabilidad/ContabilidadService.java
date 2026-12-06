@@ -62,6 +62,24 @@ public class ContabilidadService {
             BigDecimal salidasCaja, BigDecimal saldoCaja) {
     }
 
+    /** Una columna de la hoja del diario: una línea del balance distinta de la caja. */
+    public record ColumnaHoja(String linea, String nombre) {
+    }
+
+    /**
+     * Una operación en una sola fila, como en la hoja de Excel de la caja. entra y sale: lo que movió la caja (1.1); caja:
+     * lo que quedó en ella después. cuentas: cuánto subió (positivo) o bajó (negativo) cada otra línea.
+     */
+    public record FilaHoja(Instant fecha, Long operacionId, String concepto, String quien, BigDecimal entra, BigDecimal sale,
+            BigDecimal caja, Map<String, BigDecimal> cuentas) {
+    }
+
+    /** El libro diario de un mes como hoja: saldo inicial, una fila por operación y saldo al cierre de cada línea. */
+    public record HojaDiario(String periodo, List<ColumnaHoja> columnas, BigDecimal cajaInicial, Map<String, BigDecimal> saldosIniciales,
+            List<FilaHoja> filas, BigDecimal entradas, BigDecimal salidas, Map<String, BigDecimal> movimientosMes,
+            BigDecimal cajaFinal, Map<String, BigDecimal> saldosFinales) {
+    }
+
     public record LineaManual(String codigo, String nombre, boolean admiteDisminuir) {
     }
 
@@ -71,6 +89,8 @@ public class ContabilidadService {
 
     private static final ZoneId ZONA = ZoneId.of("America/Guayaquil");
     private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2);
+    /** La caja principal: en la hoja del diario tiene sus propias columnas. */
+    private static final String CAJA = "1.1";
     private static final BigDecimal CIEN = BigDecimal.valueOf(100);
     /**
      * Nombre corto de la persona de la operación de cada fila: «Ana Paz». Null si no es de una persona.
@@ -195,6 +215,96 @@ public class ContabilidadService {
                 .query(BigDecimal.class).single();
         return new Diario(totales.get(0), totales.get(1), new Pagina<>(filas, pagina, tamano, total), caja.get(0), caja.get(1),
                 saldoCaja);
+    }
+
+    /**
+     * Pedido del propietario (06/12/2026): el diario como su hoja de Excel. Cada operación es una fila con la caja (entra,
+     * sale y lo que queda) y una columna por línea del balance que tuvo saldo o movimiento. Las líneas de una misma
+     * operación se suman en su columna. Sin página: un mes cabe entero.
+     */
+    @Transactional(readOnly = true)
+    public HojaDiario hojaDiario(String periodoTexto) {
+        YearMonth periodo = periodo(periodoTexto);
+        Timestamp desde = inicio(periodo);
+        Timestamp hasta = inicio(periodo.plusMonths(1));
+        Map<String, BigDecimal> iniciales = new HashMap<>();
+        jdbc.sql("SELECT linea, SUM(importe) AS total FROM libro_contable WHERE fecha < :desde GROUP BY linea")
+                .param("desde", desde).query(rs -> {
+                    iniciales.put(rs.getString("linea"), rs.getBigDecimal("total"));
+                });
+        record Linea(Instant fecha, Long operacion, String linea, String concepto, BigDecimal importe, String quien) {
+        }
+        List<Linea> lineas = jdbc.sql("""
+                SELECT fecha, operacion_id, linea, concepto, importe, %s AS quien FROM libro_contable
+                WHERE fecha >= :desde AND fecha < :hasta ORDER BY fecha, operacion_id NULLS FIRST, linea
+                """.formatted(QUIEN)).param("desde", desde).param("hasta", hasta)
+                .query((rs, n) -> new Linea(rs.getTimestamp("fecha").toInstant(), rs.getObject("operacion_id", Long.class),
+                        rs.getString("linea"), rs.getString("concepto"), rs.getBigDecimal("importe"), rs.getString("quien")))
+                .list();
+
+        // Las líneas de una operación van juntas; una línea sin operación es una fila por sí sola.
+        Map<Object, List<Linea>> porOperacion = new LinkedHashMap<>();
+        for (int i = 0; i < lineas.size(); i++) {
+            Linea l = lineas.get(i);
+            porOperacion.computeIfAbsent(l.operacion() == null ? "sin-" + i : l.operacion(), k -> new ArrayList<>()).add(l);
+        }
+        BigDecimal caja = iniciales.getOrDefault(CAJA, CERO);
+        BigDecimal cajaInicial = caja;
+        BigDecimal entradas = CERO;
+        BigDecimal salidas = CERO;
+        Map<String, BigDecimal> delMes = new HashMap<>();
+        List<FilaHoja> filas = new ArrayList<>();
+        for (List<Linea> grupo : porOperacion.values()) {
+            BigDecimal entra = CERO;
+            BigDecimal sale = CERO;
+            Map<String, BigDecimal> cuentas = new LinkedHashMap<>();
+            for (Linea l : grupo) {
+                if (CAJA.equals(l.linea())) {
+                    if (l.importe().signum() > 0) {
+                        entra = entra.add(l.importe());
+                    } else {
+                        sale = sale.add(l.importe().negate());
+                    }
+                } else {
+                    cuentas.merge(l.linea(), l.importe(), BigDecimal::add);
+                }
+                delMes.merge(l.linea(), l.importe(), BigDecimal::add);
+            }
+            caja = caja.add(entra).subtract(sale);
+            entradas = entradas.add(entra);
+            salidas = salidas.add(sale);
+            // Lo que describe la fila: la línea de la caja si la movió; si no, la de mayor importe.
+            Linea principal = grupo.stream().filter(l -> CAJA.equals(l.linea())).findFirst()
+                    .orElseGet(() -> grupo.stream().max((a, b) -> a.importe().abs().compareTo(b.importe().abs())).orElseThrow());
+            filas.add(new FilaHoja(grupo.get(0).fecha(), grupo.get(0).operacion(), principal.concepto(),
+                    ec.janery.common.Quien.de(principal.quien(), principal.concepto(), principal.linea()), entra, sale, caja, cuentas));
+        }
+
+        List<ColumnaHoja> columnas = java.util.stream.Stream.concat(iniciales.entrySet().stream()
+                        .filter(e -> e.getValue().signum() != 0).map(Map.Entry::getKey), delMes.keySet().stream())
+                .filter(l -> !CAJA.equals(l)).distinct().sorted(ContabilidadService::compararLineas)
+                .map(l -> new ColumnaHoja(l, nombreLinea(l))).toList();
+        Map<String, BigDecimal> finales = new HashMap<>();
+        columnas.forEach(c -> finales.put(c.linea(),
+                iniciales.getOrDefault(c.linea(), CERO).add(delMes.getOrDefault(c.linea(), CERO))));
+        delMes.remove(CAJA);
+        Map<String, BigDecimal> inicialesCuentas = new HashMap<>(iniciales);
+        inicialesCuentas.remove(CAJA);
+        return new HojaDiario(periodo.toString(), columnas, cajaInicial, inicialesCuentas, filas, entradas, salidas, delMes, caja,
+                finales);
+    }
+
+    /** 1.4 antes que 1.10, y 2.1 después de 1.99: se comparan los números de cada parte. */
+    private static int compararLineas(String a, String b) {
+        String[] x = a.split("\\.");
+        String[] y = b.split("\\.");
+        for (int i = 0; i < Math.min(x.length, y.length); i++) {
+            int c = Integer.compare(Integer.parseInt(x[i]), Integer.parseInt(y[i]));
+            if (c != 0) {
+                return c;
+            }
+        }
+        return Integer.compare(x.length, y.length);
     }
 
     @Transactional(readOnly = true)

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Observable } from 'rxjs';
 
-import { Aporte, ApiService, PeriodoParticipacion, ResumenSocio } from '../../core/services/api';
+import { ApiService, PeriodoParticipacion, ResumenSocio } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils/errores';
 import { PagoMeses } from './pago-meses';
@@ -105,50 +105,26 @@ const TIPOS: Record<string, string> = {
       <p class="cargando" role="status">Cargando…</p>
     }
 
-    <h2>Evolución mensual</h2>
-    @for (p of periodos(); track p.periodo) {
-      <section class="tarjeta">
-        <div class="encabezado-tarjeta">
-          <h3 class="m-0">{{ p.periodo }}</h3>
-          @if (p.rendimiento !== null && p.rendimiento !== 0) {
-            <span class="estado" [class.estado-exito]="p.rendimiento > 0" [class.estado-peligro]="p.rendimiento < 0">{{ p.rendimiento > 0 ? '+' : '' }}{{ p.rendimiento | number: '1.2-2' }} %</span>
-          }
-        </div>
-        <p>Valor al inicio: {{ p.valorInicial | currency: 'USD' }}</p>
-        @if (p.variaciones.length) {
-          <div class="tabla">
-            <table>
-              <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col" class="num">Variación</th></tr></thead>
-              <tbody>
-                @for (v of p.variaciones; track $index) {
-                  <tr>
-                    <td>{{ v.fecha | date: 'mediumDate' : 'UTC' }}</td>
-                    <td>{{ tipo(v.tipo) }}</td>
-                    <td class="num">{{ v.importe > 0 ? '+' : '−' }}{{ abs(v.importe) | currency: 'USD' }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <p class="suave">Sin variaciones.</p>
-        }
-        <p><strong>Valor al cierre: {{ p.valorFinal | currency: 'USD' }}</strong></p>
-      </section>
-    }
-
-    @if (obligatorios().length || personales().length) {
-      <h2>Mis aportes</h2>
-      <div class="importes">
-        <section class="tarjeta">
-          <h3>Mensuales</h3>
-          @for (a of obligatorios(); track a.id) { <p>{{ a.periodo }}: {{ a.importe | currency: 'USD' }}</p> } @empty { <p class="suave">Sin aportes.</p> }
-        </section>
-        <section class="tarjeta">
-          <h3>Personales</h3>
-          @for (a of personales(); track a.id) { <p>{{ a.fecha | date: 'mediumDate' : 'America/Guayaquil' }}: {{ a.importe | currency: 'USD' }}</p> } @empty { <p class="suave">Sin aportes.</p> }
-        </section>
+    <!-- Pedido del propietario (06/12/2026): un solo informe de lo que ha entrado y salido de su fondo, en lugar de una
+         tarjeta por mes con su valor al inicio y al cierre. -->
+    <h2>Historial de su fondo</h2>
+    @if (movimientos().length) {
+      <div class="tabla">
+        <table>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Concepto</th><th scope="col" class="num">Importe</th></tr></thead>
+          <tbody>
+            @for (v of movimientos(); track $index) {
+              <tr>
+                <td>{{ v.fecha | date: 'mediumDate' : 'UTC' }}</td>
+                <td>{{ tipo(v.tipo) }}</td>
+                <td class="num">{{ v.importe > 0 ? '+' : '−' }}{{ abs(v.importe) | currency: 'USD' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
+    } @else if (resumen()) {
+      <p class="vacio">Aún no hay movimientos en su fondo.</p>
     }
   `,
 })
@@ -157,10 +133,11 @@ export class Inversiones implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly resumen = signal<ResumenSocio | null>(null);
-  protected readonly periodos = signal<PeriodoParticipacion[]>([]);
-  private readonly aportes = signal<Aporte[]>([]);
-  protected readonly obligatorios = computed(() => this.aportes().filter((a) => a.tipo === 'OBLIGATORIO'));
-  protected readonly personales = computed(() => this.aportes().filter((a) => a.tipo === 'PERSONAL'));
+  private readonly periodos = signal<PeriodoParticipacion[]>([]);
+  /** Todo lo que entró y salió del fondo, lo más reciente primero. */
+  protected readonly movimientos = computed(() => this.periodos().flatMap((p) => p.variaciones)
+    .map((v, i) => ({ ...v, i }))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.i - a.i));
   protected readonly error = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
   /** Mientras una operación está en curso: evita el doble clic y deja ver que se está procesando. */
@@ -231,11 +208,10 @@ export class Inversiones implements OnInit {
   }
 
   private cargar(): void {
-    forkJoin([this.api.miResumenSocio(), this.api.miParticipacion(), this.api.misAportes()]).subscribe({
-      next: ([resumen, periodos, aportes]) => {
+    forkJoin([this.api.miResumenSocio(), this.api.miParticipacion()]).subscribe({
+      next: ([resumen, periodos]) => {
         this.resumen.set(resumen);
         this.periodos.set(periodos);
-        this.aportes.set(aportes);
       },
       error: (e) => {
         this.enviando.set(false);

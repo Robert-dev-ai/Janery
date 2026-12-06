@@ -8,10 +8,11 @@ import { Estado } from '../../shared/components/estado';
 import { Paginador } from '../../shared/components/paginador';
 import { nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 @Component({
   selector: 'app-historial-crediticio',
-  imports: [CurrencyPipe, DatePipe, Estado, FormsModule, Paginador],
+  imports: [ModalidadPipe, CurrencyPipe, DatePipe, Estado, FormsModule, Paginador],
   template: `
     <h1>Historial crediticio</h1>
     <div class="herramientas">
@@ -63,7 +64,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
             <tbody>
               @for (c of creditos; track c.id) {
                 <tr>
-                  <td>{{ familia(c.familia) }} {{ c.modalidad ?? '' }}</td>
+                  <td>{{ familia(c.familia) }} <strong>{{ c.modalidad | modalidad }}</strong></td>
                   <td><app-estado [valor]="c.estado" /></td>
                   <td class="num">{{ c.importe | currency: 'USD' }}</td>
                   <td class="num">{{ c.capitalPendiente | currency: 'USD' }}</td>

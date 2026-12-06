@@ -123,8 +123,10 @@ class ReportesIntegrationTest {
         assertThat(partes).containsKeys("[Content_Types].xml", "xl/workbook.xml", "xl/styles.xml", "xl/worksheets/sheet7.xml");
         assertThat(partes.get("xl/workbook.xml")).contains("Resumen", "Balance", "Por persona", "Créditos", "Ahorros", "Aportes",
                 "Libro diario");
-        // El depósito entra a la caja: el diario dice qué fue, que es ingreso y cuánto quedó.
-        assertThat(partes.get("xl/worksheets/sheet7.xml")).contains("Depósito a la cuenta", "Ingreso", "Queda en caja", "<v>123.45</v>");
+        // El diario es la hoja de la pantalla: una fila por operación, con la caja y una columna por cuenta. El depósito
+        // entra a la caja y sube los ahorros captados (2.1).
+        assertThat(partes.get("xl/worksheets/sheet7.xml")).contains("Depósito a la cuenta", "Ingresos", "Egresos", "Saldo actual",
+                "Saldo inicial del mes", "Movimiento del mes", "2.1 Ahorros captados", "<v>123.45</v>");
         assertThat(partes.get("xl/worksheets/sheet1.xml")).contains("Caja principal", "Dinero de las personas");
         assertThat(partes.get("xl/worksheets/sheet2.xml")).contains("TOTAL ACTIVOS", "TOTAL PASIVO + CAPITAL");
         assertThat(partes.get("xl/worksheets/sheet3.xml")).contains(p.apellido(), "<v>123.45</v>");

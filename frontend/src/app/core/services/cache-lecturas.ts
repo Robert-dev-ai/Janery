@@ -22,7 +22,7 @@ const CONSULTAS = new RegExp(`^/(${[
   'admin/socios',
   'admin/resultados(/en-espera)?',
   'admin/cierres',
-  'admin/contabilidad/(estado|evolucion|diario|mayor)',
+  'admin/contabilidad/(estado|evolucion|diario(/hoja)?|mayor)',
   'admin/auditoria',
   'admin/personas',
   'admin/historial-crediticio',

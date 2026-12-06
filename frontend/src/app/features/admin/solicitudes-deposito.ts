@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 
@@ -15,7 +15,7 @@ import { Comprobantes } from './comprobantes';
   selector: 'app-solicitudes-deposito',
   imports: [Comprobantes, CurrencyPipe, DatePipe, Estado, FormsModule, Paginador],
   template: `
-    <h1>Depósitos y pagos por confirmar</h1>
+    @if (!incrustado()) { <h1>Depósitos y pagos por confirmar</h1> }
     <p class="suave">Confirme solo cuando el dinero ya se recibió: en ese momento entra a la cuenta de la persona y a la caja principal. En un pago, entra a la cuenta de cada beneficiario y se paga cada cosa de la lista; si una no se puede pagar, no se confirma nada.</p>
     <div class="herramientas">
       <label>Estado
@@ -76,6 +76,9 @@ import { Comprobantes } from './comprobantes';
   `,
 })
 export class SolicitudesDeposito implements OnInit {
+  /** Dentro de otra página (Solicitudes o Ventanilla), sin su propio título. */
+  readonly incrustado = input(false);
+
   private readonly api = inject(ApiService);
   private readonly dialogo = inject(DialogoService);
 

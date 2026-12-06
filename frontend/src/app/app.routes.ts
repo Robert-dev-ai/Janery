@@ -92,10 +92,7 @@ export const routes: Routes = [
               { path: 'ahorros', loadComponent: () => import('./features/socios/ahorros-aportes').then((m) => m.AhorrosAportes) },
               { path: 'balance', loadComponent: () => import('./features/contabilidad/balance').then((m) => m.Balance) },
               { path: 'diario', loadComponent: () => import('./features/contabilidad/libro-diario').then((m) => m.LibroDiarioPagina) },
-              { path: 'tesoreria', loadComponent: () => import('./features/admin/tesoreria').then((m) => m.AreaTesoreria) },
-              { path: 'estado-caja', loadComponent: () => import('./features/admin/estado-caja').then((m) => m.EstadoCaja) },
               { path: 'caja-chica', loadComponent: () => import('./features/admin/caja-chica').then((m) => m.AreaCajaChica) },
-              { path: 'resultados', loadComponent: () => import('./features/admin/resultados').then((m) => m.AdminResultados) },
             ],
           },
         ],
@@ -119,16 +116,16 @@ export const routes: Routes = [
         canActivate: [permisoGuard('GESTIONAR_CUENTAS')],
         loadComponent: () => import('./features/admin/ventanilla').then((m) => m.Ventanilla),
       },
+      // Depósitos y retiros pedidos por las personas, en una sola página desde el 06/12/2026. Las direcciones de antes
+      // siguen funcionando.
       {
-        path: 'admin/solicitudes-deposito',
+        path: 'admin/solicitudes/:tipo',
         canActivate: [permisoGuard('GESTIONAR_CUENTAS')],
-        loadComponent: () => import('./features/admin/solicitudes-deposito').then((m) => m.SolicitudesDeposito),
+        loadComponent: () => import('./features/admin/solicitudes').then((m) => m.Solicitudes),
       },
-      {
-        path: 'admin/solicitudes-retiro',
-        canActivate: [permisoGuard('GESTIONAR_CUENTAS')],
-        loadComponent: () => import('./features/admin/solicitudes-retiro').then((m) => m.SolicitudesRetiro),
-      },
+      { path: 'admin/solicitudes', pathMatch: 'full', redirectTo: 'admin/solicitudes/depositos' },
+      { path: 'admin/solicitudes-deposito', redirectTo: 'admin/solicitudes/depositos' },
+      { path: 'admin/solicitudes-retiro', redirectTo: 'admin/solicitudes/retiros' },
       {
         path: 'admin/personas',
         canActivate: [permisoGuard('ADMIN_USUARIOS')],
@@ -154,11 +151,8 @@ export const routes: Routes = [
         canActivate: [permisoGuard('CONSULTAR_CONTABILIDAD')],
         loadComponent: () => import('./features/contabilidad/libro-mayor').then((m) => m.LibroMayorPagina),
       },
-      {
-        path: 'admin/contabilidad/registro',
-        canActivate: [permisoGuard('REGISTRAR_ASIENTOS')],
-        loadComponent: () => import('./features/contabilidad/registro-manual').then((m) => m.RegistroManual),
-      },
+      // El registro manual es una pestaña de la ventanilla desde el 06/12/2026.
+      { path: 'admin/contabilidad/registro', redirectTo: '/admin/ventanilla?tramite=registro' },
       {
         path: 'admin/cuentas',
         canActivate: [permisoGuard('GESTIONAR_CUENTAS')],
@@ -183,11 +177,6 @@ export const routes: Routes = [
         path: 'admin/parametros',
         canActivate: [permisoGuard('ADMIN_PARAMETROS')],
         loadComponent: () => import('./features/admin/parametros').then((m) => m.AdminParametros),
-      },
-      {
-        path: 'admin/datos-anteriores',
-        canActivate: [permisoGuard('REGISTRAR_CREDITOS_EXISTENTES')],
-        loadComponent: () => import('./features/admin/datos-anteriores').then((m) => m.DatosAnteriores),
       },
       {
         path: 'admin/usuarios',

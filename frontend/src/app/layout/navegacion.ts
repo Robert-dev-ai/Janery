@@ -1,6 +1,6 @@
 import {
-  ArrowLeftRight, Banknote, BanknoteArrowDown, BookOpen, Briefcase, CreditCard, CalendarDays, ChartColumn, ChartPie, FlaskConical, ClipboardList, Coins, Contact, FilePenLine, FileText, HandCoins, History,
-  Landmark, LayoutDashboard, Library, ListChecks, Lock, LucideIconData, PiggyBank, Receipt, Scale, ShieldCheck, SlidersHorizontal,
+  ArrowLeftRight, BanknoteArrowDown, BookOpen, Briefcase, CreditCard, ChartColumn, ChartPie, FlaskConical, ClipboardList, Coins, Contact, FileText, HandCoins, History,
+  Landmark, LayoutDashboard, Library, ListChecks, LucideIconData, PiggyBank, Receipt, Scale, ShieldCheck, SlidersHorizontal,
   TrendingUp, UserCog, UserPlus, Users, Vault, Wallet,
 } from 'lucide-angular';
 
@@ -41,7 +41,6 @@ const ADMIN: GrupoMenu[] = [
     enlaces: [
       { titulo: 'Personas', ruta: '/admin/personas', icono: Contact, visible: conPermiso('ADMIN_USUARIOS') },
       { titulo: 'Usuarios', ruta: '/admin/usuarios', icono: Users, visible: conPermiso('ADMIN_USUARIOS') },
-      { titulo: 'Datos anteriores', ruta: '/admin/datos-anteriores', icono: History, visible: conPermiso('REGISTRAR_CREDITOS_EXISTENTES') },
       { titulo: 'Roles y permisos', ruta: '/admin/roles-permisos', icono: ShieldCheck, visible: conPermiso('ADMIN_USUARIOS') },
       { titulo: 'Socios y retiros', ruta: '/admin/retiros', icono: UserCog, visible: conPermiso('GESTIONAR_RESULTADOS') },
     ],
@@ -51,12 +50,9 @@ const ADMIN: GrupoMenu[] = [
     enlaces: [
       { titulo: 'Ventanilla', ruta: '/admin/ventanilla', icono: HandCoins, visible: conPermiso('GESTIONAR_CUENTAS') },
       { titulo: 'Cuentas', ruta: '/admin/cuentas', icono: Wallet, visible: conPermiso('GESTIONAR_CUENTAS') },
-      { titulo: 'Depósitos y pagos', ruta: '/admin/solicitudes-deposito', icono: BanknoteArrowDown, visible: conPermiso('GESTIONAR_CUENTAS') },
-      { titulo: 'Retiros de dinero', ruta: '/admin/solicitudes-retiro', icono: Banknote, visible: conPermiso('GESTIONAR_CUENTAS') },
-      informe('Ahorros', 'AHORROS', PiggyBank),
+      // Depósitos y retiros juntos; ahorros, cuotas y encajes siguen en Informes (06/12/2026).
+      { titulo: 'Solicitudes', ruta: '/admin/solicitudes', icono: BanknoteArrowDown, visible: conPermiso('GESTIONAR_CUENTAS') },
       { titulo: 'Créditos', ruta: '/admin/creditos', icono: HandCoins, visible: conPermiso('APROBAR_CREDITOS') },
-      informe('Cuotas', 'CUOTAS', CalendarDays),
-      informe('Encajes', 'ENCAJES_LETRAS', Lock),
     ],
   },
   {
@@ -65,7 +61,6 @@ const ADMIN: GrupoMenu[] = [
       { titulo: 'Balance general', ruta: '/admin/contabilidad/balance', icono: Scale, visible: conPermiso('CONSULTAR_CONTABILIDAD') },
       { titulo: 'Libro diario', ruta: '/admin/contabilidad/diario', icono: BookOpen, visible: conPermiso('CONSULTAR_CONTABILIDAD') },
       { titulo: 'Libro mayor', ruta: '/admin/contabilidad/mayor', icono: Library, visible: conPermiso('CONSULTAR_CONTABILIDAD') },
-      { titulo: 'Registro manual', ruta: '/admin/contabilidad/registro', icono: FilePenLine, visible: conPermiso('REGISTRAR_ASIENTOS') },
       { titulo: 'Tesorería', ruta: '/areas/tesoreria', icono: Landmark, visible: conPermiso('CONSULTAR_CAJA') },
       { titulo: 'Estado de caja', ruta: '/areas/estado-caja', icono: ChartPie, visible: conPermiso('CONSULTAR_CAJA') },
       { titulo: 'Caja chica', ruta: '/areas/caja-chica', icono: Receipt, visible: conPermiso('GESTIONAR_CAJA_CHICA') },
@@ -126,10 +121,8 @@ const PORTAL: GrupoMenu[] = [
       { titulo: 'Ahorros y aportes', ruta: '/app/socios/ahorros', icono: PiggyBank, visible: esSocio },
       { titulo: 'Balance general', ruta: '/app/socios/balance', icono: Scale, visible: esSocio },
       { titulo: 'Libro diario', ruta: '/app/socios/diario', icono: BookOpen, visible: esSocio },
-      { titulo: 'Tesorería', ruta: '/app/socios/tesoreria', icono: Landmark, visible: esSocio },
-      { titulo: 'Estado de caja', ruta: '/app/socios/estado-caja', icono: ChartPie, visible: esSocio },
+      // Tesorería, estado de caja y resultados quedan solo en el panel administrativo (06/12/2026).
       { titulo: 'Caja chica', ruta: '/app/socios/caja-chica', icono: Receipt, visible: esSocio },
-      { titulo: 'Resultados', ruta: '/app/socios/resultados', icono: TrendingUp, visible: esSocio },
     ],
   },
   {

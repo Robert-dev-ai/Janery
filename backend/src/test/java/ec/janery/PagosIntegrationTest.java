@@ -146,6 +146,18 @@ class PagosIntegrationTest {
     }
 
     @Test
+    void desdeSuCuentaNoSePagaEnEfectivo() throws Exception {
+        Persona p = persona();
+        byte[] datos = json.writeValueAsBytes(Map.of("destinos",
+                List.of(Map.of("usuarioId", p.usuario(), "tipo", "CUENTA", "importe", 10)), "medio", "EFECTIVO"));
+        // Decisión del propietario (06/12/2026): el efectivo se entrega en la ventanilla, aunque traiga comprobante.
+        mvc.perform(multipart("/api/v1/pagos").file(new MockMultipartFile("datos", "", MediaType.APPLICATION_JSON_VALUE, datos))
+                .file(new MockMultipartFile("archivos", "recibo.pdf", "application/pdf", PDF))
+                .header(HttpHeaders.AUTHORIZATION, bearer(p.token())).header("Idempotency-Key", UUID.randomUUID().toString()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("EFECTIVO_EN_VENTANILLA"));
+    }
+
+    @Test
     void laBusquedaDevuelveSoloElNombre() throws Exception {
         Persona quienPaga = persona();
         hacerSocio(quienPaga);
@@ -186,7 +198,7 @@ class PagosIntegrationTest {
     // --- Apoyo
 
     private ResultActions pagar(Persona p, List<Map<String, Object>> destinos, String clave, boolean conComprobante) throws Exception {
-        byte[] datos = json.writeValueAsBytes(Map.of("destinos", destinos, "medio", "EFECTIVO"));
+        byte[] datos = json.writeValueAsBytes(Map.of("destinos", destinos, "medio", "TRANSFERENCIA"));
         MockMultipartHttpServletRequestBuilder req = multipart("/api/v1/pagos")
                 .file(new MockMultipartFile("datos", "", MediaType.APPLICATION_JSON_VALUE, datos));
         if (conComprobante) {

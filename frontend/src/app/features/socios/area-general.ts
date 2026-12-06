@@ -1,5 +1,5 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ApiService, CreditoDetalle, DetalleFinanciero, MovimientoGeneral, Pagina, PersonaFinanciera, ResumenGeneral } from '../../core/services/api';
@@ -8,11 +8,12 @@ import { Estado } from '../../shared/components/estado';
 import { Paginador } from '../../shared/components/paginador';
 import { nombreConcepto, nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 /** Solo para socios. Muestra a todas las personas sin datos de contacto; el backend también lo exige. */
 @Component({
   selector: 'app-area-general',
-  imports: [CurrencyPipe, DatePipe, Estado, FormsModule, Paginador],
+  imports: [ModalidadPipe, CurrencyPipe, DatePipe, Estado, FormsModule, Paginador],
   template: `
     <h1>Estado general</h1>
     <p class="suave">Área exclusiva de socios: cómo va la caja y lo que hace cada persona en créditos, ahorros y movimientos.</p>
@@ -60,11 +61,14 @@ import { mensajeDeError } from '../../shared/utils/errores';
       }
     }
 
+    <!-- El detalle se abre encima de la lista (06/12/2026): antes quedaba al final y había que bajar a buscarlo. Al
+         cerrarlo, la lista sigue donde estaba. Se cierra con «Cerrar», con Esc o tocando fuera. -->
+    <dialog #ficha class="ficha-modal" aria-labelledby="titulo-ficha" (close)="detalle.set(null)" (click)="cerrarSiFuera($event)">
     @if (detalle(); as x) {
-      <section class="tarjeta ficha-detalle">
+      <section class="ficha-detalle">
         <div class="encabezado-tarjeta">
-          <h2>{{ x.persona.nombre }} · {{ x.persona.cuenta }}</h2>
-          <button type="button" class="secundario" (click)="detalle.set(null)">Cerrar</button>
+          <h2 id="titulo-ficha">{{ x.persona.nombre }} · {{ x.persona.cuenta }}</h2>
+          <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
         </div>
         <h3>Créditos y letras</h3>
         @let creditos = x.creditos;
@@ -74,7 +78,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
             <tbody>
               @for (c of creditos; track c.id) {
                 <tr>
-                  <td>{{ familia(c.familia) }} {{ c.modalidad ?? '' }}</td>
+                  <td>{{ familia(c.familia) }} <strong>{{ c.modalidad | modalidad }}</strong></td>
                   <td><app-estado [valor]="c.estado" /></td>
                   <td class="num">{{ c.importe | currency: 'USD' }}</td>
                   <td class="num">{{ c.capitalPendiente | currency: 'USD' }}</td>
@@ -101,6 +105,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
         }
       </section>
     }
+    </dialog>
 
     <h2 class="mt-4">Movimientos generales</h2>
     @if (movimientos(); as d) {
@@ -129,6 +134,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
 })
 export class AreaGeneral implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly ficha = viewChild.required<ElementRef<HTMLDialogElement>>('ficha');
 
   protected readonly familia = nombreFamilia;
   protected readonly concepto = nombreConcepto;
@@ -169,7 +175,27 @@ export class AreaGeneral implements OnInit {
   }
 
   protected abrir(p: PersonaFinanciera): void {
-    this.api.detalleGeneral(p.id).subscribe({ next: (d) => this.detalle.set(d), error: (e) => this.error.set(mensajeDeError(e)) });
+    this.api.detalleGeneral(p.id).subscribe({
+      next: (d) => {
+        this.detalle.set(d);
+        const modal = this.ficha().nativeElement;
+        if (!modal.open) {
+          modal.showModal();
+        }
+      },
+      error: (e) => this.error.set(mensajeDeError(e)),
+    });
+  }
+
+  protected cerrar(): void {
+    this.ficha().nativeElement.close();
+  }
+
+  /** Un clic en el fondo oscuro (fuera de la ficha) llega al propio dialog: lo cierra. */
+  protected cerrarSiFuera(evento: MouseEvent): void {
+    if (evento.target === this.ficha().nativeElement) {
+      this.cerrar();
+    }
   }
 
   protected pagadas(c: CreditoDetalle): number {

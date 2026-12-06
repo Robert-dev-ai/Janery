@@ -58,9 +58,9 @@ Usa `LayoutPanel` con lateral claro. El menú está en `layout/navegacion.ts`.
 Las rutas de áreas son conceptuales; mostrar solo las áreas autorizadas.
 
 ### Panel administrativo
-Usa `LayoutPanel` con lateral oscuro. El menú agrupa por módulos, muestra solo lo que autoriza cada permiso y solo enlaza pantallas que existen. Quien tiene algún permiso entra aquí al iniciar sesión.
+Usa `LayoutPanel` con lateral oscuro. El menú agrupa por módulos, muestra solo lo que autoriza cada permiso y solo enlaza pantallas que existen. Quien tiene algún permiso entra aquí al iniciar sesión solo si aún no tiene la cuenta activa; con la cuenta activa empieza en `/app/inicio`, como cualquier persona (decisión del propietario, 06/12/2026), y pasa al panel desde el menú.
 - `/admin/panel` indicadores, resumen financiero, gráficos y actividad reciente, según permisos.
-- `/admin/personas`, `/admin/solicitudes-deposito`, `/admin/solicitudes-retiro`, `/admin/historial-crediticio`
+- `/admin/personas`, `/admin/solicitudes/depositos` y `/admin/solicitudes/retiros` (las direcciones antiguas redirigen), `/admin/historial-crediticio`
 - `/admin/contabilidad/balance`, `/diario`, `/mayor`, `/registro`
 - `/admin/parametros` CMS de tasas, importes, límites y vigencias.
 - `/admin/usuarios`
