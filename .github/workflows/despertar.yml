@@ -1,0 +1,30 @@
+# Mantiene despierto el servicio gratuito de Render: lo visita cada 10 minutos (Render lo apaga tras 15 sin visitas).
+# Es el segundo vigilante, junto a cron-job.org: el 05/12/2026 Cloudflare empezó a bloquear a cron-job.org (403) y el
+# servicio quedó dormido horas. A diferencia de cron-job.org (30 s como máximo), aquí se espera lo que tarda en despertar
+# (cerca de 2 minutos). La dirección de estado no consulta la base: Neon sigue suspendiéndose.
+# Repositorio público: Actions no gasta minutos. GitHub puede retrasar las ejecuciones programadas unos minutos.
+name: Despertar Render
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: despertar
+  cancel-in-progress: false
+
+jobs:
+  visitar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Visitar la dirección de estado
+        run: >-
+          curl --fail --silent --show-error
+          --retry 3 --retry-delay 20 --retry-all-errors
+          --max-time 180
+          --output /dev/null --write-out "HTTP %{http_code} en %{time_total} s\n"
+          https://janery.onrender.com/api/v1/public/estado

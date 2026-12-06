@@ -73,6 +73,8 @@ Decisión del propietario (12/11/2026), para unas 20 personas y sin costo: Rende
 
 El plan gratuito de Render apaga el servicio tras 15 minutos sin visitas, y la siguiente visita espera cerca de un minuto. Para evitarlo, una tarea gratuita en [cron-job.org](https://cron-job.org) visita `https://<servicio>.onrender.com/api/v1/public/estado` cada 10 minutos. Las 750 horas gratuitas al mes de Render alcanzan para un servicio encendido todo el mes. Esa dirección no consulta la base: Neon sigue suspendiéndose.
 
+Hay un segundo vigilante, `.github/workflows/despertar.yml`, que hace la misma visita cada 10 minutos desde GitHub Actions. Se agregó el 06/12/2026: desde el 05/12 Cloudflare, delante de Render, respondía a cron-job.org con un desafío anti-bots (403, `cf-mitigated: challenge`); sin visitas, Render apagó el servicio y luego devolvía 503 sin despertarlo. Además, cron-job.org espera 30 s como máximo y despertar el servicio tarda cerca de 2 minutos, así que cada visita con el servicio dormido queda como error; el workflow espera hasta 3 minutos y reintenta. Como el repositorio es público, no gasta minutos de Actions. GitHub puede retrasar las ejecuciones programadas y las desactiva tras 60 días sin actividad en el repositorio. Si falla, aparece en rojo en la pestaña *Actions*; también se puede lanzar a mano desde allí (*Run workflow*).
+
 ### Pasos para publicar (una vez)
 
 1. Antes, lo marcado como necesario en `decisiones-pendientes.md`, en especial separar los datos reales de la rama `development` de Neon y usar una contraseña de base propia.
