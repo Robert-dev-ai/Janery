@@ -42,7 +42,7 @@ public class EstadoCajaExcelService {
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter ARCHIVO = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
-    private static final DateTimeFormatter MES = DateTimeFormatter.ofPattern("MMMM yyyy", new java.util.Locale("es", "EC"));
+    private static final DateTimeFormatter MES = DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.of("es", "EC"));
     private static final BigDecimal CERO = BigDecimal.ZERO;
     private static final Map<String, String> FAMILIAS = Map.of("LETRAS", "Crédito a letras", "EMERGENTE_CLIENTE", "Emergente cliente",
             "EMERGENTE_SOCIO", "Emergente socio", "EMERGENTE_ESTACIONAL", "Emergente estacional");

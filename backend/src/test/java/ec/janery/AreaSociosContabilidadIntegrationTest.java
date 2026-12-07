@@ -422,7 +422,7 @@ class AreaSociosContabilidadIntegrationTest {
             caja = caja.add(f.get("entra").decimalValue()).subtract(f.get("sale").decimalValue());
             assertThat(f.get("caja").decimalValue()).isEqualByComparingTo(caja);
             assertThat(f.get("cuentas").has("1.1")).isFalse();
-            f.get("cuentas").fields().forEachRemaining(c -> mes.merge(c.getKey(), c.getValue().decimalValue(), BigDecimal::add));
+            f.get("cuentas").properties().forEach(c -> mes.merge(c.getKey(), c.getValue().decimalValue(), BigDecimal::add));
         }
         assertThat(hoja.get("cajaFinal").decimalValue()).isEqualByComparingTo(caja);
         assertThat(hoja.get("cajaFinal").decimalValue()).isEqualByComparingTo(linea(estado.get("activoCorriente"), "1.1"));
