@@ -212,6 +212,8 @@ export interface Credito {
   ahorroLetras: number | null;
   titular: string;
   motivoRechazo: string | null;
+  /** Celular del titular, para avisarle por WhatsApp. */
+  telefono: string | null;
   cuotas: (Letra & { pagado: number; diasAtraso: number; mora: number })[];
   cuotasPagadas: number[];
   letrasParaPrecancelar: number;
@@ -536,6 +538,8 @@ export interface SolicitudRetiro {
   resueltaEn: string | null;
   costo: number;
   codigo: string;
+  /** Celular del titular, para enviarle el comprobante por WhatsApp. */
+  telefono: string | null;
 }
 
 export interface SolicitudDeposito {
@@ -553,6 +557,8 @@ export interface SolicitudDeposito {
   comprobantes: number;
   pago: boolean;
   destinos: { descripcion: string; importe: number }[];
+  /** Celular del titular, para enviarle el comprobante por WhatsApp. */
+  telefono: string | null;
 }
 
 
@@ -583,6 +589,8 @@ export interface InteresPrincipal {
 
 /** Ventanilla: el personal ve la cédula y el número de cuenta para reconocer a quien atiende. */
 export interface PersonaVentanilla {
+  /** Con el prefijo del país, para escribirle por WhatsApp. */
+  telefono: string | null;
   usuarioId: number;
   nombre: string;
   identificacion: string;
@@ -862,6 +870,39 @@ export interface HojaDiario {
   movimientosMes: Record<string, number>;
   cajaFinal: number;
   saldosFinales: Record<string, number>;
+}
+
+/** Recordatorios por WhatsApp: letras que vencen pronto o ya vencieron, y aportes mensuales sin pagar. */
+export interface LetraPorRecordar {
+  personaId: number;
+  titular: string;
+  telefono: string | null;
+  codigo: string;
+  familia: string;
+  modalidad: string | null;
+  letra: number;
+  vencimiento: string;
+  valorLetra: number;
+  /** Lo vencido con su mora; si aún no vence, lo que falta de la letra. */
+  debe: number;
+  diasAtraso: number;
+  letrasVencidas: number;
+}
+
+export interface AportePendiente {
+  personaId: number;
+  titular: string;
+  telefono: string | null;
+  meses: string[];
+  total: number;
+}
+
+export interface Recordatorios {
+  hoy: string;
+  diasAntes: number;
+  letras: LetraPorRecordar[];
+  aporteMensual: number;
+  aportes: AportePendiente[];
 }
 
 export interface LibroMayor {
@@ -1494,6 +1535,10 @@ export class ApiService {
 
   evolucionContable(): Observable<MesResultado[]> {
     return this.http.get<MesResultado[]>(`${this.base}/admin/contabilidad/evolucion`);
+  }
+
+  recordatorios(dias: number): Observable<Recordatorios> {
+    return this.http.get<Recordatorios>(`${this.base}/admin/recordatorios`, { params: { dias } });
   }
 
   hojaDiario(periodo: string | null): Observable<HojaDiario> {

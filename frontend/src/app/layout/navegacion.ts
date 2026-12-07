@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, BanknoteArrowDown, BookOpen, Briefcase, CreditCard, ChartColumn, ChartPie, FlaskConical, ClipboardList, Coins, Contact, FileText, HandCoins, History,
+  ArrowLeftRight, BanknoteArrowDown, BellRing, BookOpen, Briefcase, CreditCard, ChartColumn, ChartPie, FlaskConical, ClipboardList, Coins, Contact, FileText, HandCoins, History,
   Landmark, LayoutDashboard, Library, ListChecks, LucideIconData, PiggyBank, Receipt, Scale, ShieldCheck, SlidersHorizontal,
   TrendingUp, UserCog, UserPlus, Users, Vault, Wallet,
 } from 'lucide-angular';
@@ -52,6 +52,8 @@ const ADMIN: GrupoMenu[] = [
       { titulo: 'Cuentas', ruta: '/admin/cuentas', icono: Wallet, visible: conPermiso('GESTIONAR_CUENTAS') },
       // Depósitos y retiros juntos; ahorros, cuotas y encajes siguen en Informes (06/12/2026).
       { titulo: 'Solicitudes', ruta: '/admin/solicitudes', icono: BanknoteArrowDown, visible: conPermiso('GESTIONAR_CUENTAS') },
+      // Letras y aportes para recordar por WhatsApp (06/12/2026).
+      { titulo: 'Recordatorios', ruta: '/admin/recordatorios', icono: BellRing, visible: conPermiso('GESTIONAR_CUENTAS') },
       { titulo: 'Créditos', ruta: '/admin/creditos', icono: HandCoins, visible: conPermiso('APROBAR_CREDITOS') },
     ],
   },

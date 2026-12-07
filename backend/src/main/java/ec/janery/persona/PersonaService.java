@@ -112,6 +112,11 @@ public class PersonaService {
     }
 
     @Transactional(readOnly = true)
+    /** Su celular, con el prefijo del país: para escribirle por WhatsApp. */
+    public String telefono(Long personaId) {
+        return repository.findById(personaId).map(Persona::getTelefono).orElse(null);
+    }
+
     public String nombreCompleto(Long personaId) {
         return repository.findById(personaId).map(p -> ec.janery.common.OrdenPersonas.nombre(p.getNombres(), p.getApellidos())).orElse(null);
     }

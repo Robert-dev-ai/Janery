@@ -5,6 +5,7 @@ import { of, switchMap } from 'rxjs';
 
 import { ApiService, Perfil, PersonaTramite, ProductosCredito, Simulacion } from '../../core/services/api';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { avisoSolicitudCredito, enlaceWhatsapp } from '../../shared/utils/whatsapp';
 import { ElegirModalidad } from '../../shared/components/elegir-modalidad';
 import { FormDatosCredito } from '../configuracion/form-datos-credito';
 
@@ -19,7 +20,13 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
     <section class="seccion seccion-accion">
       <h2 class="seccion-titulo">Tramitar un crédito en ventanilla</h2>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-      @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
+      @if (aviso()) {
+        <p class="exito" role="status">{{ aviso() }}</p>
+        <!-- Aviso por WhatsApp de la solicitud registrada (06/12/2026). -->
+        @if (avisoWhatsapp(); as enlace) {
+          <a class="boton boton-whatsapp" [href]="enlace" target="_blank" rel="noopener">Avisar por WhatsApp</a>
+        }
+      }
 
       @if (!persona()) {
         @if (fija()) { <p class="cargando" role="status">Cargando…</p> } @else {
@@ -106,6 +113,10 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
 export class TramiteCredito {
   /** En la ventanilla, la persona ya está elegida: no se busca ni se cambia aquí. */
   readonly fija = input<PersonaTramite | null>(null);
+  /** Celular de la persona, para avisarle por WhatsApp que se registró su solicitud. */
+  readonly telefono = input<string | null>(null);
+  /** El enlace con el aviso de la última solicitud registrada. */
+  protected readonly avisoWhatsapp = signal<string | null>(null);
   readonly registrado = output<void>();
 
   private readonly api = inject(ApiService);
@@ -203,6 +214,8 @@ export class TramiteCredito {
   private registrar(accion: ReturnType<ApiService['letrasTramite']>, conDocumentos: boolean): void {
     const archivos = this.pdfs;
     const nombre = this.persona()!.nombre;
+    const tipo = this.tipo === 'EMERGENTE' ? (this.persona()!.socio ? 'retiro de su cupo emergente' : 'crédito emergente') : 'crédito a letras';
+    const importe = this.importe ?? 0;
     this.enviando.set(true);
     this.error.set(null);
     accion.pipe(
@@ -216,6 +229,7 @@ export class TramiteCredito {
         if (fija) {
           this.elegir(fija);
         }
+        this.avisoWhatsapp.set(enlaceWhatsapp(this.telefono(), avisoSolicitudCredito(nombre, tipo, importe)));
         this.aviso.set(`Solicitud de ${nombre} registrada. Ahora necesita los votos de presidencia o vicepresidencia, tesorería y comité de crédito.`);
         this.registrado.emit();
       },

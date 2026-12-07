@@ -124,6 +124,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/solicitudes').then((m) => m.Solicitudes),
       },
       { path: 'admin/solicitudes', pathMatch: 'full', redirectTo: 'admin/solicitudes/depositos' },
+      {
+        path: 'admin/recordatorios',
+        canActivate: [permisoGuard('GESTIONAR_CUENTAS')],
+        loadComponent: () => import('./features/admin/recordatorios').then((m) => m.Recordatorios),
+      },
       { path: 'admin/solicitudes-deposito', redirectTo: 'admin/solicitudes/depositos' },
       { path: 'admin/solicitudes-retiro', redirectTo: 'admin/solicitudes/retiros' },
       {

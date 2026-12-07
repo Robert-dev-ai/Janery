@@ -96,7 +96,8 @@ public class RetiroService {
     }
 
     public record Vista(Long id, String numeroCuenta, String titular, BigDecimal importe, String medio, DatosBanco banco,
-            String estado, String motivo, String referencia, Instant fecha, Instant resueltaEn, BigDecimal costo, String codigo) {
+            String estado, String motivo, String referencia, Instant fecha, Instant resueltaEn, BigDecimal costo, String codigo,
+            String telefono) {
     }
 
     private static final String MODULO = "CUENTA";
@@ -270,7 +271,7 @@ public class RetiroService {
         String numero = cuentasRepo.findById(s.getCuentaId()).map(CuentaPrincipal::getNumero).orElse(null);
         return new Vista(s.getId(), numero, personas.nombreCompleto(s.getPersonaId()), s.getImporte(), s.getMedio(), banco,
                 s.getEstado(), s.getMotivo(), s.getReferencia(), s.getCreadoEn(), s.getResueltaEn(), s.getCosto(),
-                ec.janery.common.Codigos.retiro(s.getId()));
+                ec.janery.common.Codigos.retiro(s.getId()), personas.telefono(s.getPersonaId()));
     }
 
     /** Con saldo cero en la cuenta aún puede haber dinero apartado: se resuelve antes de cerrar. */

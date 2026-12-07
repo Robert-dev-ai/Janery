@@ -79,7 +79,7 @@ public class DepositoService {
 
     public record Vista(Long id, String numeroCuenta, String titular, BigDecimal importe, String medio, String referencia,
             String estado, String motivo, Instant fecha, Instant resueltaEn, String codigo, long comprobantes, boolean pago,
-            List<DestinoVista> destinos) {
+            List<DestinoVista> destinos, String telefono) {
     }
 
     public record DestinoVista(String descripcion, BigDecimal importe) {
@@ -284,7 +284,7 @@ public class DepositoService {
         String numero = cuentasRepo.findById(s.getCuentaId()).map(CuentaPrincipal::getNumero).orElse(null);
         return new Vista(s.getId(), numero, personas.nombreCompleto(s.getPersonaId()), s.getImporte(), s.getMedio(), s.getReferencia(),
                 s.getEstado(), s.getMotivo(), s.getCreadoEn(), s.getResueltaEn(), ec.janery.common.Codigos.deposito(s.getId()),
-                cantidadComprobantes, s.isEsPago(), destinos);
+                cantidadComprobantes, s.isEsPago(), destinos, personas.telefono(s.getPersonaId()));
     }
 
     /** Un depósito por confirmar acabaría en una cuenta ya cerrada: se resuelve antes. */

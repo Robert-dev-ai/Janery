@@ -38,7 +38,8 @@ public class VentanillaService {
     public static final String AHORRO = "AHORRO";
 
     /** El personal sí ve la cédula y el número de cuenta: los necesita para reconocer a quien atiende. */
-    public record Persona(Long usuarioId, String nombre, String identificacion, String numeroCuenta, boolean socio) {
+    /** telefono: con el prefijo del país, para escribirle por WhatsApp desde la ventanilla (06/12/2026). */
+    public record Persona(Long usuarioId, String nombre, String identificacion, String numeroCuenta, boolean socio, String telefono) {
     }
 
     public record AhorroSaldo(Long id, String codigo, String nombre, BigDecimal saldo) {
@@ -75,26 +76,28 @@ public class VentanillaService {
         }
         return jdbc.sql("""
                 SELECT p.usuario_id, p.apellidos || ' ' || p.nombres, p.identificacion, c.numero,
-                       EXISTS (SELECT 1 FROM socios s WHERE s.persona_id = p.id AND s.estado = 'ACTIVO')
+                       EXISTS (SELECT 1 FROM socios s WHERE s.persona_id = p.id AND s.estado = 'ACTIVO'), p.telefono
                 FROM personas p JOIN cuentas_principales c ON c.persona_id = p.id AND c.estado = 'ACTIVA'
                 """ + " WHERE " + OrdenPersonas.NOMBRE_BUSCABLE + " LIKE :filtro OR p.identificacion LIKE :inicio"
                 + " OR lower(c.numero) = :exacto ORDER BY " + OrdenPersonas.ORDEN + " LIMIT 15")
                 .param("filtro", "%" + limpio + "%").param("inicio", limpio + "%").param("exacto", limpio)
-                .query((rs, n) -> new Persona(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5)))
+                .query((rs, n) -> new Persona(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5),
+                        rs.getString(6)))
                 .list();
     }
 
     @Transactional(readOnly = true)
     public Ficha ficha(Long usuarioId) {
         PagoService.Opciones opciones = pagos.opcionesVentanilla(usuarioId);
-        record Cuenta(String identificacion, String numero, BigDecimal saldo, Long personaId) {
+        record Cuenta(String identificacion, String numero, BigDecimal saldo, Long personaId, String telefono) {
         }
         Cuenta c = jdbc.sql("""
-                SELECT p.identificacion, c.numero, c.saldo_disponible, p.id
+                SELECT p.identificacion, c.numero, c.saldo_disponible, p.id, p.telefono
                 FROM personas p JOIN cuentas_principales c ON c.persona_id = p.id AND c.estado = 'ACTIVA'
                 WHERE p.usuario_id = :usuario
                 """).param("usuario", usuarioId)
-                .query((rs, n) -> new Cuenta(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), rs.getLong(4))).single();
+                .query((rs, n) -> new Cuenta(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), rs.getLong(4),
+                        rs.getString(5))).single();
         List<AhorroSaldo> normales = jdbc.sql("""
                 SELECT id, nombre, saldo FROM cuentas_ahorro
                 WHERE persona_id = :persona AND tipo = 'NORMAL' AND estado = 'ACTIVA' ORDER BY id DESC
@@ -102,7 +105,7 @@ public class VentanillaService {
                 .query((rs, n) -> new AhorroSaldo(rs.getLong(1), Codigos.ahorro("NORMAL", rs.getLong(1)), rs.getString(2),
                         rs.getBigDecimal(3)))
                 .list();
-        return new Ficha(new Persona(usuarioId, opciones.nombre(), c.identificacion(), c.numero(), opciones.socio()),
+        return new Ficha(new Persona(usuarioId, opciones.nombre(), c.identificacion(), c.numero(), opciones.socio(), c.telefono()),
                 c.saldo(), normales, opciones);
     }
 

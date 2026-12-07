@@ -279,6 +279,8 @@
 
   /* Botones y mensajes */
   .boton { @apply inline-block rounded-lg border border-primario bg-primario px-4 py-2 text-sm font-medium text-white transition duration-150 hover:border-primario-hondo hover:bg-primario-hondo hover:text-white hover:no-underline active:scale-[0.98]; }
+  /* Abre WhatsApp con el mensaje escrito: el verde de WhatsApp, para que se reconozca. */
+  .boton-whatsapp { @apply border-[#1a9e4b] bg-[#1a9e4b] hover:border-[#15803d] hover:bg-[#15803d]; }
   .boton-claro { @apply inline-block rounded-lg border border-borde bg-superficie px-4 py-2 text-sm font-medium text-texto transition duration-150 hover:bg-fondo hover:text-texto hover:no-underline active:scale-[0.98]; }
   button.secundario { @apply border-borde bg-superficie text-texto hover:border-suave hover:bg-fondo disabled:hover:bg-superficie; }
   button.peligro { @apply border-peligro bg-superficie text-peligro hover:border-peligro hover:bg-peligro hover:text-white; }

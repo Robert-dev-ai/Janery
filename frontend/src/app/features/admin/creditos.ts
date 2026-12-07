@@ -12,6 +12,7 @@ import { DialogoService } from '../../shared/components/dialogo';
 import { descargar } from '../../shared/utils/descarga';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { TramiteCredito } from './tramite-credito';
+import { avisoCredito, enlaceWhatsapp } from '../../shared/utils/whatsapp';
 import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 @Component({
@@ -125,6 +126,12 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                     } @else if (c.motivoRechazo) {
                       {{ c.motivoRechazo }}
                     }
+                    <!-- Aviso por WhatsApp de la decisión (06/12/2026): abre el chat con el mensaje escrito. -->
+                    @if ((c.estado === 'ACTIVO' && !c.existente) || c.estado === 'RECHAZADO') {
+                      @if (avisar(c); as enlace) {
+                        <a class="boton boton-whatsapp" [href]="enlace" target="_blank" rel="noopener">{{ c.estado === 'ACTIVO' ? 'Avisar aprobación' : 'Avisar rechazo' }}</a>
+                      }
+                    }
                   </td>
                 </tr>
               }
@@ -222,6 +229,11 @@ export class AdminCreditos implements OnInit {
     if (motivo) {
       this.ejecutar(this.api.rechazarCupo(s.id, motivo));
     }
+  }
+
+  /** El enlace que abre el chat del titular con el aviso de la decisión; null si no tiene celular. */
+  protected avisar(c: Credito): string | null {
+    return enlaceWhatsapp(c.telefono, avisoCredito(c));
   }
 
   protected async aprobar(c: Credito): Promise<void> {

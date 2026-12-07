@@ -66,6 +66,8 @@ class VentanillaIntegrationTest {
         BigDecimal aporte = ficha.get("opciones").get("aporteMensual").decimalValue();
         assertThat(ficha.get("persona").get("identificacion").asText()).isNotBlank();
         assertThat(ficha.get("persona").get("numeroCuenta").asText()).isNotBlank();
+        // El celular, con su prefijo, para enviarle el recibo por WhatsApp desde la ventanilla.
+        assertThat(ficha.get("persona").get("telefono").asText()).isNotBlank();
 
         List<Map<String, Object>> destinos = List.of(
                 Map.of("usuarioId", uno.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", 40),
@@ -217,6 +219,60 @@ class VentanillaIntegrationTest {
         abrirAhorro(uno, presidente(), "{\"nombre\":\"Fijo\",\"importe\":10}", UUID.randomUUID().toString())
                 .andExpect(status().isBadRequest());
         abrirAhorro(uno, uno.token(), "{\"nombre\":\"Mío\"}", UUID.randomUUID().toString()).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void recordatoriosDeLetrasYAportesParaWhatsapp() throws Exception {
+        Persona uno = persona();
+        hacerSocio(uno);
+        long credito = creditoAprobado(uno);
+        String codigo = "CL-" + String.format("%05d", credito);
+
+        // La primera letra vence en un mes: aparece mirando 31 días adelante, no hoy.
+        JsonNode lejos = recordatorios(31);
+        JsonNode letra = null;
+        for (JsonNode l : lejos.get("letras")) {
+            if (codigo.equals(l.get("codigo").asText())) {
+                letra = l;
+            }
+        }
+        assertThat(letra).isNotNull();
+        assertThat(letra.get("letra").asInt()).isEqualTo(1);
+        assertThat(letra.get("diasAtraso").asLong()).isZero();
+        assertThat(letra.get("debe").decimalValue()).isEqualByComparingTo(letra.get("valorLetra").decimalValue());
+        assertThat(letra.get("telefono").asText()).isNotBlank();
+        assertThat(recordatorios(0).get("letras").toString()).doesNotContain(codigo);
+
+        // El aporte del mes del socio recién hecho está pendiente; al cobrarlo, ya no.
+        // Solo cuenta desde que es socio: el socio de hoy debe el mes actual, no los anteriores del año.
+        List<String> pendientes = pendientesDe(uno);
+        assertThat(pendientes).hasSize(1);
+        String mes = pendientes.get(0);
+        cobrar(uno, List.of(Map.of("usuarioId", uno.usuario(), "tipo", "APORTE_OBLIGATORIO", "periodos", List.of(mes))),
+                "EFECTIVO", null, null, UUID.randomUUID().toString(), false).andExpect(status().isCreated());
+        assertThat(pendientesDe(uno)).doesNotContain(mes);
+
+        mvc.perform(get("/api/v1/admin/recordatorios").header(HttpHeaders.AUTHORIZATION, bearer(uno.token())))
+                .andExpect(status().isForbidden());
+    }
+
+    private JsonNode recordatorios(int dias) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/admin/recordatorios").param("dias", String.valueOf(dias))
+                .header(HttpHeaders.AUTHORIZATION, bearer(presidente()))).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+    }
+
+    /** Los meses de aporte pendientes de esa persona, o vacío si no aparece. */
+    private List<String> pendientesDe(Persona p) throws Exception {
+        Long personaId = jdbc.queryForObject("select id from personas where usuario_id = ?", Long.class, p.usuario());
+        for (JsonNode a : recordatorios(7).get("aportes")) {
+            if (a.get("personaId").asLong() == personaId) {
+                List<String> meses = new java.util.ArrayList<>();
+                a.get("meses").forEach(m -> meses.add(m.asText()));
+                return meses;
+            }
+        }
+        return List.of();
     }
 
     @Test

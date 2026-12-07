@@ -13,8 +13,14 @@ import { nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { TramiteCredito } from './tramite-credito';
 import { ElegirConcepto } from '../../shared/components/elegir-concepto';
-import { compartirRecibo } from '../../shared/utils/recibo';
+import { EnviarComprobante } from '../../shared/components/enviar-comprobante';
+import { comprobanteRetiro } from '../../shared/utils/comprobantes';
+import { DatosRecibo } from '../../shared/utils/recibo';
+import { avisoAhorroAbierto, enlaceWhatsapp, estadoDeCuenta, primerNombre, textoRecibo } from '../../shared/utils/whatsapp';
 import { RegistroManual } from '../contabilidad/registro-manual';
+
+/** El último cobro, con lo necesario para su recibo: quién pagó, cómo, cuándo y su celular. */
+type Recibo = CobroVentanilla & { origen: string; pagador: string; forma: string; fecha: Date; telefono: string | null };
 
 type Modo = 'cobrar' | 'entregar' | 'credito' | 'ahorro' | 'registro';
 
@@ -39,7 +45,7 @@ interface Linea {
  */
 @Component({
   selector: 'app-ventanilla',
-  imports: [ElegirConcepto, CurrencyPipe, DecimalPipe, FormsModule, NgTemplateOutlet, RegistroManual, TramiteCredito],
+  imports: [ElegirConcepto, EnviarComprobante, CurrencyPipe, DecimalPipe, FormsModule, NgTemplateOutlet, RegistroManual, TramiteCredito],
   template: `
     <ng-template #desglose let-partes>
       @for (p of partes; track $index) { <small class="suave block">{{ textoParte(p) }}</small> }
@@ -66,6 +72,10 @@ interface Linea {
         <div class="fila-dato"><span>Saldo de la cuenta principal</span><strong class="num">{{ f.saldoCuenta | currency: 'USD' }}</strong></div>
         @for (a of f.ahorros; track a.id) {
           <div class="fila-dato"><span>Ahorro «{{ a.nombre }}» <span class="codigo">{{ a.codigo }}</span></span><strong class="num">{{ a.saldo | currency: 'USD' }}</strong></div>
+        }
+        <!-- Informe por WhatsApp (06/12/2026): su estado de cuenta de hoy, a un clic. -->
+        @if (estadoWhatsapp(f); as enlace) {
+          <a class="boton boton-whatsapp mt-2" [href]="enlace" target="_blank" rel="noopener">Enviar estado de cuenta</a>
         }
       } @else {
         <form class="herramientas" (ngSubmit)="buscar()">
@@ -101,11 +111,8 @@ interface Linea {
             </div>
           }
           <div class="fila-dato"><strong>Total</strong><strong class="num">{{ r.importe | currency: 'USD' }}</strong></div>
-          <div class="acciones">
-            <button type="button" (click)="compartir(r)">Compartir recibo</button>
-            <button type="button" class="secundario" (click)="recibo.set(null)">Nuevo cobro</button>
-          </div>
-          <p class="suave">El recibo es una imagen con el logo de Janery: en el celular se comparte por WhatsApp u otra aplicación; en la computadora se descarga.</p>
+          <app-enviar-comprobante [datos]="datosRecibo(r)" [texto]="textoRecibo(r)" [telefono]="r.telefono" [nombre]="r.pagador || 'quien pagó'" />
+          <button type="button" class="secundario" (click)="recibo.set(null)">Nuevo cobro</button>
         </section>
       } @else {
         @if (ficha(); as f) {
@@ -208,6 +215,8 @@ interface Linea {
           <h2>Entregar dinero a {{ f.persona.nombre }}</h2>
           @if (entregado(); as e) {
             <p class="exito" role="status">Retiro {{ e.codigo }} entregado: {{ e.importe | currency: 'USD' }}{{ e.costo > 0 ? ' más ' + (e.costo | currency: 'USD') + ' de costo de transferencia' : '' }}.</p>
+            @let c = comprobanteRetiro(e);
+            <app-enviar-comprobante [datos]="c.datos" [texto]="c.texto" [telefono]="e.telefono" [nombre]="e.titular" />
           }
           <label>Sale de
             <select name="origenRetiro" [(ngModel)]="origenRetiro">
@@ -243,7 +252,7 @@ interface Linea {
       }
     } @else if (modo() === 'credito') {
       @if (personaCredito(); as p) {
-        <app-tramite-credito [fija]="p" (registrado)="refrescarFichas()" />
+        <app-tramite-credito [fija]="p" [telefono]="ficha()?.persona?.telefono ?? null" (registrado)="refrescarFichas()" />
       } @else {
         <p class="vacio">Busque a la persona que solicita el crédito.</p>
       }
@@ -261,6 +270,9 @@ interface Linea {
                 <button type="button" class="enlace-boton" (click)="depositarEn(a.id)">Depositar en este ahorro ahora</button>
               }
             </div>
+            @if (avisoAhorro(f, a); as enlace) {
+              <a class="boton boton-whatsapp" [href]="enlace" target="_blank" rel="noopener">Avisar por WhatsApp</a>
+            }
           }
           <label>Tipo
             <select name="tipoAhorro" [(ngModel)]="tipoAhorro">
@@ -334,8 +346,9 @@ export class Ventanilla {
   protected readonly pagadorId = signal<number | null>(null);
   /** EFECTIVO, TRANSFERENCIA, CUENTA o AHORRO:<id>. */
   protected readonly origen = signal('EFECTIVO');
-  /** El último cobro, con lo necesario para su recibo: quién pagó, cómo y cuándo. */
-  protected readonly recibo = signal<(CobroVentanilla & { origen: string; pagador: string; forma: string; fecha: Date }) | null>(null);
+  protected readonly recibo = signal<Recibo | null>(null);
+  protected readonly comprobanteRetiro = comprobanteRetiro;
+
   protected readonly entregado = signal<SolicitudRetiro | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly enviando = signal(false);
@@ -516,16 +529,25 @@ export class Ventanilla {
       ? { usuarioId: f.persona.usuarioId, creditoId: c.id, importe: redondear(this.importe + this.yaAgregado()) } : null);
   }
 
-  /** El recibo como imagen con el logo de Janery: se comparte en el celular o se descarga. */
-  protected async compartir(r: CobroVentanilla & { pagador: string; forma: string; fecha: Date }): Promise<void> {
-    try {
-      await compartirRecibo({
-        codigo: r.codigo, fecha: r.fecha, pagador: r.pagador, forma: r.forma, total: r.importe,
-        lineas: r.repartos.map((d) => ({ descripcion: d.descripcion, importe: d.importe, detalles: d.partes.map((p) => this.textoParte(p)) })),
-      });
-    } catch (e) {
-      this.error.set(mensajeDeError(e));
-    }
+  /** Su estado de cuenta por WhatsApp; null si la persona no tiene celular. */
+  protected estadoWhatsapp(f: FichaVentanilla): string | null {
+    return enlaceWhatsapp(f.persona.telefono, estadoDeCuenta(f));
+  }
+
+  /** Aviso por WhatsApp del ahorro recién abierto; null si la persona no tiene celular. */
+  protected avisoAhorro(f: FichaVentanilla, a: Ahorro): string | null {
+    return enlaceWhatsapp(f.persona.telefono, avisoAhorroAbierto(f.persona.nombre, a.nombre, a.codigo, a.tipo === 'PLAZO_FIJO', a.saldo));
+  }
+
+  protected textoRecibo(r: Recibo): string {
+    return textoRecibo(this.datosRecibo(r), primerNombre(r.pagador));
+  }
+
+  protected datosRecibo(r: Recibo): DatosRecibo {
+    return {
+      codigo: r.codigo, fecha: r.fecha, pagador: r.pagador, forma: r.forma, total: r.importe,
+      lineas: r.repartos.map((d) => ({ descripcion: d.descripcion, importe: d.importe, detalles: d.partes.map((p) => this.textoParte(p)) })),
+    };
   }
 
   protected textoParte(p: PartePago): string {
@@ -677,6 +699,7 @@ export class Ventanilla {
         this.claveCobro = crypto.randomUUID();
         this.enviando.set(false);
         this.recibo.set({ ...r, origen: nombreOrigen, pagador: pagador?.nombre ?? '', fecha: new Date(),
+          telefono: this.fichas().get(this.pagadorId()!)?.persona.telefono ?? null,
           forma: origen === 'EFECTIVO' ? 'Efectivo' : origen === 'TRANSFERENCIA' ? 'Transferencia'
             : origen === 'CUENTA' ? 'Saldo de su cuenta principal' : 'Saldo de ' + nombreOrigen });
         this.lineas.set([]);

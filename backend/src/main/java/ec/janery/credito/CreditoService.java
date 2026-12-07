@@ -5,6 +5,7 @@ import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -170,7 +171,8 @@ public class CreditoService {
             String titular, String motivoRechazo, List<CuotaVista> cuotas, List<Integer> cuotasPagadas,
             int letrasParaPrecancelar, boolean precancelable, Instant precanceladoEn, Instant creadoEn, Instant finalizadoEn,
             String origenEncaje, BigDecimal tasaMora, BigDecimal moraPendiente, int letrasAtrasadas, String codigo,
-            List<AprobacionService.Voto> aprobaciones, long documentos, boolean existente, BigDecimal suministros) {
+            List<AprobacionService.Voto> aprobaciones, long documentos, boolean existente, BigDecimal suministros,
+            String telefono) {
     }
 
     public record CuotaVista(int numero, LocalDate vencimiento, BigDecimal capital, BigDecimal ahorroLetras,
@@ -830,7 +832,7 @@ public class CreditoService {
                         && c.getCapitalPendiente().signum() > 0,
                 c.getPrecanceladoEn(), c.getCreadoEn(), c.getFinalizadoEn(), c.getOrigenEncaje(), c.getTasaMora(), mora, atrasadas,
                 ec.janery.common.Codigos.credito(c.getFamilia(), c.getId()), votos, docs, c.isExistente(),
-                c.getPorcentajeSuministros() == null ? null : suministroDe(c));
+                c.getPorcentajeSuministros() == null ? null : suministroDe(c), personas.telefono(c.getPersonaId()));
     }
 
     /**
@@ -839,6 +841,50 @@ public class CreditoService {
      */
     public record Deuda(Long id, Long personaId, String codigo, String familia, String modalidad, BigDecimal proximaLetra,
             BigDecimal totalPendiente, BigDecimal valorLetra) {
+    }
+
+    /**
+     * Una letra que conviene recordar: vence pronto o ya venció. debe: lo vencido hasta hoy con su mora; si aún no vence,
+     * lo que falta de esa letra.
+     */
+    public record LetraPorRecordar(Long personaId, String titular, String telefono, String codigo, String familia,
+            String modalidad, int letra, LocalDate vencimiento, BigDecimal valorLetra, BigDecimal debe, long diasAtraso,
+            int letrasVencidas) {
+    }
+
+    /**
+     * Recordatorios por WhatsApp (06/12/2026): la próxima letra sin pagar de cada crédito activo, si vence dentro de los
+     * próximos días o ya venció. Atrasadas primero, luego por fecha. La mora se calcula igual que al cobrar.
+     */
+    @Transactional(readOnly = true)
+    public List<LetraPorRecordar> letrasPorRecordar(int diasAntes) {
+        LocalDate hoy = hoy();
+        LocalDate hasta = hoy.plusDays(diasAntes);
+        List<Credito> activos = creditos.findByEstadoOrderByIdAsc(ACTIVO).stream().filter(c -> !c.esLinea()).toList();
+        if (activos.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<CuotaCredito>> porCredito = cuotas.findByCreditoIdInOrderByNumero(activos.stream().map(Credito::getId).toList())
+                .stream().collect(java.util.stream.Collectors.groupingBy(CuotaCredito::getCreditoId));
+        personas.precargar(activos.stream().map(Credito::getPersonaId).toList());
+        List<LetraPorRecordar> lista = new ArrayList<>();
+        for (Credito c : activos) {
+            List<CuotaCredito> pendientes = porCredito.getOrDefault(c.getId(), List.of()).stream()
+                    .filter(q -> q.getPagadaEn() == null).toList();
+            if (pendientes.isEmpty() || pendientes.get(0).getVencimiento().isAfter(hasta)) {
+                continue;
+            }
+            CuotaCredito proxima = pendientes.get(0);
+            List<CuotaCredito> vencidas = pendientes.stream().filter(q -> q.getVencimiento().isBefore(hoy)).toList();
+            BigDecimal debe = vencidas.isEmpty() ? proxima.deuda(hoy, c.getTasaMora())
+                    : vencidas.stream().map(q -> q.deuda(hoy, c.getTasaMora())).reduce(BigDecimal.ZERO, BigDecimal::add);
+            lista.add(new LetraPorRecordar(c.getPersonaId(), personas.nombreCompleto(c.getPersonaId()),
+                    personas.telefono(c.getPersonaId()), ec.janery.common.Codigos.credito(c.getFamilia(), c.getId()), c.getFamilia(),
+                    c.getModalidad(), proxima.getNumero(), proxima.getVencimiento(), proxima.getTotal(), debe,
+                    proxima.diasAtraso(hoy), vencidas.size()));
+        }
+        lista.sort(java.util.Comparator.comparing(LetraPorRecordar::vencimiento));
+        return lista;
     }
 
     /**
