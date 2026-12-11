@@ -41,7 +41,8 @@ export function agruparDiario(recientes: FilaHoja[]): { grupos: GrupoDiario[]; r
 }
 
 /**
- * Lo que se movió en una operación que no tocó la caja (de una cuenta a otra): el mayor cambio entre sus cuentas. Cero si
+ * Lo que se movió en una operación que no tocó la caja (de una cuenta a otra): el mayor cambio entre sus cuentas. Se muestra
+ * como ingreso y egreso por el mismo monto, como en la hoja de Excel de la caja. Cero si
  * la caja se movió, porque entonces ya se ve en Ingresos o Egresos.
  */
 export function montoInterno(f: { entra: number; sale: number; cuentas: Record<string, number> }): number {

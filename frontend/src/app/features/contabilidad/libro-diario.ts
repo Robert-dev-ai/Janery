@@ -99,10 +99,12 @@ import { agruparDiario, montoInterno } from './agrupar-diario';
                 @for (c of h.columnas; track c.linea) { <td class="num">{{ cambio(f.cuentas[c.linea]) }}</td> }
               </tr>
             </ng-template>
-            <!-- Ingresos, egresos y saldo. Lo que pasó de una cuenta a otra sin tocar la caja se ve una sola vez, con ⇄. -->
+            <!-- Ingresos, egresos y saldo. Lo que no sacó ni metió dinero a la caja (pagar con el saldo de la cuenta, apartar
+                 un retiro, el interés de los ahorros) entra y sale por el mismo monto, como en la hoja de Excel de la caja. -->
             <ng-template #caja let-f let-saldo="saldo">
               @if (interno(f); as monto) {
-                <td colspan="2" class="num interno" title="Movimiento interno: pasó de una cuenta a otra sin tocar la caja">⇄ {{ monto | number: '1.2-2' }}</td>
+                <td class="num positivo" title="Entra y sale de la caja por el mismo monto: el dinero ya estaba en la caja">{{ monto | number: '1.2-2' }}</td>
+                <td class="num negativo" title="Entra y sale de la caja por el mismo monto: el dinero ya estaba en la caja">{{ monto | number: '1.2-2' }}</td>
               } @else {
                 <td class="num positivo">{{ f.entra ? (f.entra | number: '1.2-2') : '' }}</td>
                 <td class="num negativo">{{ f.sale ? (f.sale | number: '1.2-2') : '' }}</td>
@@ -143,7 +145,6 @@ import { agruparDiario, montoInterno } from './agrupar-diario';
     .hoja-diario .fila-grupo td { background: var(--color-neutro-tenue); }
     .hoja-diario .grupo-boton { font-weight: 600; }
     .hoja-diario .fila-detalle td:first-child { padding-left: 1.75rem; }
-    .hoja-diario .interno { text-align: center; color: var(--color-suave); }
   `,
 })
 export class LibroDiarioPagina implements OnInit {
