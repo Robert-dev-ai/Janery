@@ -25,7 +25,7 @@ export class NieveService {
   }
 
   /** Una ráfaga de copos grandes que caen una sola vez. */
-  rafaga(cantidad = 70): void {
+  rafaga(cantidad = 35): void {
     this.oyente?.(cantidad);
   }
 }
@@ -37,12 +37,12 @@ interface Copo {
   velocidad: number;
   vaiven: number;
   fase: number;
-  /** Los de la ráfaga son copos dibujados y no vuelven a caer. */
+  /** Los de la ráfaga son más grandes y no vuelven a caer. */
   rafaga: boolean;
   giro: number;
 }
 
-const COPOS_DE_FONDO = 36;
+const COPOS_DE_FONDO = 12;
 const MAXIMO = 260;
 
 /** La nieve que cae: un lienzo encima del panel que deja pasar los clics. */
@@ -115,8 +115,8 @@ export class Nieve implements OnInit {
     return {
       x: Math.random() * this.ancho,
       y,
-      radio: rafaga ? 7 + Math.random() * 9 : 1.2 + Math.random() * 2.3,
-      velocidad: rafaga ? 1.2 + Math.random() * 1.6 : 0.35 + Math.random() * 0.75,
+      radio: rafaga ? 7 + Math.random() * 9 : 5 + Math.random() * 5,
+      velocidad: rafaga ? 1.2 + Math.random() * 1.6 : 0.4 + Math.random() * 0.6,
       vaiven: 0.3 + Math.random() * 0.9,
       fase: Math.random() * Math.PI * 2,
       rafaga,
@@ -126,24 +126,18 @@ export class Nieve implements OnInit {
 
   private dibujar(ctx: CanvasRenderingContext2D, dt: number): void {
     ctx.clearRect(0, 0, this.ancho, this.alto);
-    // Blanco con una sombra azulada, para que se vea también sobre el fondo claro.
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
-    ctx.shadowColor = 'rgba(70, 110, 140, 0.45)';
+    // Solo copos de seis brazos, algo transparentes (11/12/2026): blancos con una sombra azulada, para que se vean
+    // también sobre el fondo claro sin tapar lo que hay debajo.
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.shadowColor = 'rgba(70, 110, 140, 0.3)';
     ctx.shadowBlur = 3;
     const quedan: Copo[] = [];
     for (const c of this.copos) {
       c.fase += 0.02 * dt;
       c.y += c.velocidad * dt;
       c.x += Math.sin(c.fase) * c.vaiven * 0.5 * dt;
-      if (c.rafaga) {
-        c.giro += 0.01 * dt;
-        this.cristal(ctx, c);
-      } else {
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.radio, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      c.giro += 0.01 * dt;
+      this.cristal(ctx, c);
       if (c.y - c.radio > this.alto) {
         if (c.rafaga) {
           continue;
