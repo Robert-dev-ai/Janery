@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -6,6 +6,7 @@ import { ApiService, HojaDiario } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { nombreConcepto } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { agruparDiario, montoInterno } from './agrupar-diario';
 
 /**
  * Libro diario como la hoja de Excel de la caja (pedido del propietario, 06/12/2026): saldo inicial del mes, una fila por
@@ -14,7 +15,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
  */
 @Component({
   selector: 'app-libro-diario',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, FormsModule],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, FormsModule, NgTemplateOutlet],
   template: `
     <h1>Libro diario</h1>
     <div class="herramientas">
@@ -63,20 +64,51 @@ import { mensajeDeError } from '../../shared/utils/errores';
               <td class="num corte">{{ h.cajaFinal | number: '1.2-2' }}</td>
               @for (c of h.columnas; track c.linea) { <td class="num">{{ importe(h.saldosFinales[c.linea]) }}</td> }
             </tr>
-            @for (f of recientes(); track $index) {
-              <tr>
+            <!-- Reserva y ganancias de ahorros: una fila cada una, que se despliega al pulsarla (11/12/2026). -->
+            @for (g of agrupado().grupos; track g.clave) {
+              <tr class="fila-grupo">
+                <td>
+                  <button type="button" class="enlace-boton grupo-boton" [attr.aria-expanded]="abiertos().has(g.clave)" (click)="alternar(g.clave)">
+                    <span aria-hidden="true">{{ abiertos().has(g.clave) ? '▾' : '▸' }}</span> {{ g.titulo }}
+                  </button>
+                  <small class="suave">{{ g.filas.length }} {{ g.filas.length === 1 ? 'movimiento' : 'movimientos' }} en el mes · pulse para ver el detalle</small>
+                </td>
+                <ng-container *ngTemplateOutlet="caja; context: { $implicit: g, saldo: null }" />
+                @for (c of h.columnas; track c.linea) { <td class="num">{{ cambio(g.cuentas[c.linea]) }}</td> }
+              </tr>
+              @if (abiertos().has(g.clave)) {
+                @for (f of g.filas; track $index) {
+                  <ng-container *ngTemplateOutlet="fila; context: { $implicit: f, sangria: true }" />
+                }
+              }
+            }
+            @for (f of agrupado().resto; track $index) {
+              <ng-container *ngTemplateOutlet="fila; context: { $implicit: f, sangria: false }" />
+            } @empty {
+              @if (!agrupado().grupos.length) {
+                <tr><td [attr.colspan]="4 + h.columnas.length" class="suave">No hubo movimientos en este mes.</td></tr>
+              }
+            }
+            <ng-template #fila let-f let-sangria="sangria">
+              <tr [class.fila-detalle]="sangria">
                 <td>
                   <span class="detalle">{{ concepto(f.concepto) }}</span>
                   <small class="suave">{{ f.quien }} · {{ f.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</small>
                 </td>
-                <td class="num positivo">{{ f.entra ? (f.entra | number: '1.2-2') : '' }}</td>
-                <td class="num negativo">{{ f.sale ? (f.sale | number: '1.2-2') : '' }}</td>
-                <td class="num corte">{{ f.caja | number: '1.2-2' }}</td>
+                <ng-container *ngTemplateOutlet="caja; context: { $implicit: f, saldo: f.caja }" />
                 @for (c of h.columnas; track c.linea) { <td class="num">{{ cambio(f.cuentas[c.linea]) }}</td> }
               </tr>
-            } @empty {
-              <tr><td [attr.colspan]="4 + h.columnas.length" class="suave">No hubo movimientos en este mes.</td></tr>
-            }
+            </ng-template>
+            <!-- Ingresos, egresos y saldo. Lo que pasó de una cuenta a otra sin tocar la caja se ve una sola vez, con ⇄. -->
+            <ng-template #caja let-f let-saldo="saldo">
+              @if (interno(f); as monto) {
+                <td colspan="2" class="num interno" title="Movimiento interno: pasó de una cuenta a otra sin tocar la caja">⇄ {{ monto | number: '1.2-2' }}</td>
+              } @else {
+                <td class="num positivo">{{ f.entra ? (f.entra | number: '1.2-2') : '' }}</td>
+                <td class="num negativo">{{ f.sale ? (f.sale | number: '1.2-2') : '' }}</td>
+              }
+              <td class="num corte">{{ saldo === null ? '' : (saldo | number: '1.2-2') }}</td>
+            </ng-template>
             <tr class="fila-saldo">
               <td>Saldo inicial del mes</td>
               <td></td>
@@ -108,6 +140,10 @@ import { mensajeDeError } from '../../shared/utils/errores';
     .hoja-diario td small { display: block; }
     .hoja-diario .detalle { font-weight: 600; }
     .hoja-diario .fila-saldo td { font-weight: 600; background: var(--color-primario-tenue); }
+    .hoja-diario .fila-grupo td { background: var(--color-neutro-tenue); }
+    .hoja-diario .grupo-boton { font-weight: 600; }
+    .hoja-diario .fila-detalle td:first-child { padding-left: 1.75rem; }
+    .hoja-diario .interno { text-align: center; color: var(--color-suave); }
   `,
 })
 export class LibroDiarioPagina implements OnInit {
@@ -120,6 +156,10 @@ export class LibroDiarioPagina implements OnInit {
   protected readonly error = signal<string | null>(null);
   /** El servidor las da en orden de fecha, para el saldo; aquí van de la más nueva a la más antigua. */
   protected readonly recientes = computed(() => [...(this.hoja()?.filas ?? [])].reverse());
+  protected readonly agrupado = computed(() => agruparDiario(this.recientes()));
+  /** Los grupos que la persona desplegó; empiezan cerrados. */
+  protected readonly abiertos = signal(new Set<string>());
+  protected readonly interno = montoInterno;
   /** En el mes en curso, el saldo de arriba es el de hoy, no el de un cierre. */
   protected readonly mesActual = computed(() => {
     const ahora = new Date();
@@ -139,6 +179,14 @@ export class LibroDiarioPagina implements OnInit {
     this.periodo.set(periodo);
     this.error.set(null);
     this.cargar();
+  }
+
+  protected alternar(clave: string): void {
+    const nuevos = new Set(this.abiertos());
+    if (!nuevos.delete(clave)) {
+      nuevos.add(clave);
+    }
+    this.abiertos.set(nuevos);
   }
 
   /** Un saldo: vacío si es cero. */
