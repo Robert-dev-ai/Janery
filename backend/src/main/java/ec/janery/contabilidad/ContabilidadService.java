@@ -232,52 +232,39 @@ public class ContabilidadService {
                 .param("desde", desde).query(rs -> {
                     iniciales.put(rs.getString("linea"), rs.getBigDecimal("total"));
                 });
-        record Linea(Instant fecha, Long operacion, String linea, String concepto, BigDecimal importe, String quien) {
-        }
-        List<Linea> lineas = jdbc.sql("""
-                SELECT fecha, operacion_id, linea, concepto, importe, %s AS quien FROM libro_contable
+        List<LineaHoja> lineas = jdbc.sql("""
+                SELECT fecha, operacion_id, linea, concepto, importe, %s AS quien,
+                       (SELECT o.clave_idempotencia FROM operaciones_financieras o WHERE o.id = operacion_id) AS clave,
+                       (SELECT o.importe FROM operaciones_financieras o WHERE o.id = operacion_id) AS importe_operacion
+                FROM libro_contable
                 WHERE fecha >= :desde AND fecha < :hasta ORDER BY fecha, operacion_id NULLS FIRST, linea
                 """.formatted(QUIEN)).param("desde", desde).param("hasta", hasta)
-                .query((rs, n) -> new Linea(rs.getTimestamp("fecha").toInstant(), rs.getObject("operacion_id", Long.class),
-                        rs.getString("linea"), rs.getString("concepto"), rs.getBigDecimal("importe"), rs.getString("quien")))
+                .query((rs, n) -> new LineaHoja(rs.getTimestamp("fecha").toInstant(), rs.getObject("operacion_id", Long.class),
+                        rs.getString("linea"), rs.getString("concepto"), rs.getBigDecimal("importe"), rs.getString("quien"),
+                        rs.getString("clave"), rs.getBigDecimal("importe_operacion")))
                 .list();
+        Map<Long, Long> apartados = new HashMap<>();
+        jdbc.sql("SELECT id, operacion_id FROM solicitudes_retiro WHERE estado = 'ENTREGADA'")
+                .query(rs -> {
+                    apartados.put(rs.getLong("operacion_id"), rs.getLong("id"));
+                });
 
-        // Las líneas de una operación van juntas; una línea sin operación es una fila por sí sola.
-        Map<Object, List<Linea>> porOperacion = new LinkedHashMap<>();
-        for (int i = 0; i < lineas.size(); i++) {
-            Linea l = lineas.get(i);
-            porOperacion.computeIfAbsent(l.operacion() == null ? "sin-" + i : l.operacion(), k -> new ArrayList<>()).add(l);
-        }
+        List<GrupoHoja> grupos = HojaDiarioArmado.agrupar(lineas, apartados);
         BigDecimal caja = iniciales.getOrDefault(CAJA, CERO);
         BigDecimal cajaInicial = caja;
         BigDecimal entradas = CERO;
         BigDecimal salidas = CERO;
         Map<String, BigDecimal> delMes = new HashMap<>();
+        lineas.forEach(l -> delMes.merge(l.linea(), l.importe(), BigDecimal::add));
         List<FilaHoja> filas = new ArrayList<>();
-        for (List<Linea> grupo : porOperacion.values()) {
-            BigDecimal entra = CERO;
-            BigDecimal sale = CERO;
-            Map<String, BigDecimal> cuentas = new LinkedHashMap<>();
-            for (Linea l : grupo) {
-                if (CAJA.equals(l.linea())) {
-                    if (l.importe().signum() > 0) {
-                        entra = entra.add(l.importe());
-                    } else {
-                        sale = sale.add(l.importe().negate());
-                    }
-                } else {
-                    cuentas.merge(l.linea(), l.importe(), BigDecimal::add);
-                }
-                delMes.merge(l.linea(), l.importe(), BigDecimal::add);
-            }
-            caja = caja.add(entra).subtract(sale);
-            entradas = entradas.add(entra);
-            salidas = salidas.add(sale);
-            // Lo que describe la fila: la línea de la caja si la movió; si no, la de mayor importe.
-            Linea principal = grupo.stream().filter(l -> CAJA.equals(l.linea())).findFirst()
-                    .orElseGet(() -> grupo.stream().max((a, b) -> a.importe().abs().compareTo(b.importe().abs())).orElseThrow());
-            filas.add(new FilaHoja(grupo.get(0).fecha(), grupo.get(0).operacion(), principal.concepto(),
-                    ec.janery.common.Quien.de(principal.quien(), principal.concepto(), principal.linea()), entra, sale, caja, cuentas));
+        for (GrupoHoja g : grupos) {
+            caja = caja.add(g.entra).subtract(g.sale);
+            entradas = entradas.add(g.entra);
+            salidas = salidas.add(g.sale);
+            LineaHoja principal = g.principal();
+            filas.add(new FilaHoja(g.fecha, g.operacion, principal.concepto(),
+                    ec.janery.common.Quien.de(principal.quien(), principal.concepto(), principal.linea()), g.entra, g.sale, caja,
+                    g.cuentasSinCeros()));
         }
 
         List<ColumnaHoja> columnas = java.util.stream.Stream.concat(iniciales.entrySet().stream()

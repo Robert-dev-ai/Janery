@@ -195,7 +195,8 @@ public class RetiroService {
             throw NegocioException.conflicto("CAJA_INSUFICIENTE", "La caja principal no tiene dinero suficiente para esta entrega");
         }
         // El banco descuenta su costo de la cuenta de Janery: sale de la caja junto con el importe.
-        Long operacion = cuentas.crearOperacionExterna("RETIRO", s.total(), s.getMedio(), referencia, null, actorId);
+        // La clave enlaza la entrega con su solicitud: el libro diario las muestra en una sola fila.
+        Long operacion = cuentas.crearOperacionExterna("RETIRO", s.total(), s.getMedio(), referencia, "entrega-retiro-" + s.getId(), actorId);
         caja.registrarEnPrincipal(operacion, SALIDA, s.total(), "RETIRO_CUENTA");
         s.setEstado("ENTREGADA");
         s.setReferencia(referencia);
