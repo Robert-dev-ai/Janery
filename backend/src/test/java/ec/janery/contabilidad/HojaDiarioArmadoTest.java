@@ -25,12 +25,12 @@ class HojaDiarioArmadoTest {
                 // Jeaneth entrega 20,00: entra a su cuenta...
                 l(0, 1, "1.1", "DEPOSITO_CUENTA", "20.00", null, "pago-7-persona-3", "20.00"),
                 l(0, 1, "2.1", "DEPOSITO", "20.00", "Jeaneth", "pago-7-persona-3", "20.00"),
-                // ...y de ahí paga la letra (16,25) y el aporte (2,50). Quedan 1,25 en su cuenta.
+                // ...y de ahí paga la letra (16,25) y el aporte de diciembre (2,50), cuya clave lleva el mes. Quedan 1,25.
                 l(1, 2, "2.1", "PAGO_CREDITO", "-16.25", "Jeaneth", "pago-7-1", "16.25"),
                 l(1, 2, "1.4", "PAGO_CAPITAL", "-14.30", "Jeaneth", "pago-7-1", "16.25"),
                 l(1, 2, "4.1", "PAGO_INTERES", "1.95", "Jeaneth", "pago-7-1", "16.25"),
-                l(2, 3, "2.1", "APORTE_OBLIGATORIO", "-2.50", "Jeaneth", "pago-7-2", "2.50"),
-                l(2, 3, "3.2", "APORTE_OBLIGATORIO", "2.50", "Jeaneth", "pago-7-2", "2.50")), Map.of());
+                l(2, 3, "2.1", "APORTE_OBLIGATORIO", "-2.50", "Jeaneth", "pago-7-2:2026-12", "2.50"),
+                l(2, 3, "3.2", "APORTE_OBLIGATORIO", "2.50", "Jeaneth", "pago-7-2:2026-12", "2.50")), Map.of());
 
         assertThat(filas).hasSize(3);
         GrupoHoja deposito = filas.get(0);

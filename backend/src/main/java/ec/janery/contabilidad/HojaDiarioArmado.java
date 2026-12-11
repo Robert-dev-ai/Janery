@@ -93,8 +93,8 @@ final class HojaDiarioArmado {
     static final String CUENTA_PRINCIPAL = "2.1";
     /** Depósito de un cobro a la cuenta de una persona (EjecucionPagos). */
     private static final Pattern DEPOSITO_COBRO = Pattern.compile("^pago-(\\d+)-persona-\\d+$");
-    /** Cada destino del mismo cobro, pagado desde esa cuenta. */
-    private static final Pattern REPARTO_COBRO = Pattern.compile("^pago-(\\d+)-\\d+$");
+    /** Cada destino del mismo cobro, pagado desde esa cuenta. Los aportes añaden el mes: pago-7-2:2026-12. */
+    private static final Pattern REPARTO_COBRO = Pattern.compile("^pago-(\\d+)-\\d+(?::.*)?$");
 
     private HojaDiarioArmado() {
     }
