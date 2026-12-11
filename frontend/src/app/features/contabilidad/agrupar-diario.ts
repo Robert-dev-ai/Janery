@@ -78,3 +78,8 @@ export function tituloFila(concepto: string): string {
 export function explicacionFila(concepto: string): string | null {
   return concepto?.startsWith('MANUAL: ') ? concepto.slice(8) : null;
 }
+
+/** Solo el primer nombre: «Jeaneth De La Cruz» → «Jeaneth». En el diario los nombres van nombre y apellido. */
+export function nombreFila(quien: string | null): string {
+  return quien?.trim().split(/\s+/)[0] ?? '';
+}

@@ -1,5 +1,5 @@
 import { FilaHoja } from '../../core/services/api';
-import { agruparDiario, explicacionFila, montoInterno, tituloFila } from './agrupar-diario';
+import { agruparDiario, explicacionFila, montoInterno, nombreFila, tituloFila } from './agrupar-diario';
 
 const fila = (concepto: string, cambios: Partial<FilaHoja> = {}): FilaHoja => ({
   fecha: '2026-12-10T15:00:00Z', operacionId: 1, concepto, quien: 'Ana', entra: 0, sale: 0, caja: 100, cuentas: {}, ...cambios,
@@ -40,5 +40,13 @@ describe('tituloFila', () => {
     expect(tituloFila('MANUAL: Compra de sillas')).toBe('Registro manual');
     expect(explicacionFila('MANUAL: Compra de sillas')).toBe('Compra de sillas');
     expect(explicacionFila('DEPOSITO_CUENTA')).toBeNull();
+  });
+});
+
+describe('nombreFila', () => {
+  it('deja solo el primer nombre', () => {
+    expect(nombreFila('Jeaneth De La Cruz')).toBe('Jeaneth');
+    expect(nombreFila('Janery')).toBe('Janery');
+    expect(nombreFila(null)).toBe('');
   });
 });

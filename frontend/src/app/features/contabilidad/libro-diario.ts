@@ -5,7 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService, FilaHoja, HojaDiario } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { mensajeDeError } from '../../shared/utils/errores';
-import { agruparDiario, explicacionFila, montoInterno, tituloFila } from './agrupar-diario';
+import { agruparDiario, explicacionFila, montoInterno, nombreFila, tituloFila } from './agrupar-diario';
 
 /**
  * Libro diario como la hoja de Excel de la caja (pedido del propietario, 06/12/2026): saldo inicial del mes, una fila por
@@ -90,12 +90,14 @@ import { agruparDiario, explicacionFila, montoInterno, tituloFila } from './agru
             }
             <ng-template #fila let-f let-sangria="sangria">
               <tr [class.fila-detalle]="sangria">
-                <!-- Para ahorrar espacio, quién, cuándo y la descripción de un registro manual se ven al pulsar la fila. -->
+                <!-- El tipo de movimiento y debajo el nombre, sin apellido. Para ahorrar espacio, la fecha y la descripción de
+                     un registro manual se ven al pulsar la fila (11/12/2026). -->
                 <td>
                   <button type="button" class="enlace-boton fila-boton" [attr.aria-expanded]="vistas().has(f)" (click)="verDetalle(f)">{{ titulo(f.concepto) }}</button>
+                  <small class="suave">{{ nombre(f.quien) }}</small>
                   @if (vistas().has(f)) {
                     @if (explicacion(f.concepto); as e) { <small>{{ e }}</small> }
-                    <small class="suave">{{ f.quien }} · {{ f.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</small>
+                    <small class="suave">{{ f.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</small>
                   }
                 </td>
                 <ng-container *ngTemplateOutlet="caja; context: { $implicit: f, saldo: f.caja }" />
@@ -153,6 +155,7 @@ import { agruparDiario, explicacionFila, montoInterno, tituloFila } from './agru
 export class LibroDiarioPagina implements OnInit {
   protected readonly titulo = tituloFila;
   protected readonly explicacion = explicacionFila;
+  protected readonly nombre = nombreFila;
   private readonly api = inject(ApiService);
   private readonly numero = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
