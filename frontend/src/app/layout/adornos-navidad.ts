@@ -10,20 +10,16 @@ import { esTemporadaNavidad } from './nieve';
   selector: 'app-gorro-navidad',
   template: `
     @if (temporada) {
-      <svg viewBox="0 0 32 26" aria-hidden="true">
-        <!-- Gorro rojo con la punta caída -->
-        <path d="M4 20 C7 9 14 2 22 3 C26 4 29 8 28 13 C25 10 22 10 20 12 C22 15 24 18 25 20 Z" fill="#d62828" />
-        <path d="M12 8 C16 5 20 4 22 3 C17 6 14 12 13 20 L10 20 C10 15 11 11 12 8 Z" fill="#b51f1f" opacity="0.6" />
-        <!-- Borde de piel y pompón -->
-        <rect x="2" y="18.5" width="25" height="6" rx="3" fill="#fff" stroke="#e5e7eb" stroke-width="0.8" />
-        <circle cx="28" cy="14" r="3.4" fill="#fff" stroke="#e5e7eb" stroke-width="0.8" />
-      </svg>
+      <!-- «Santa Hat» de TheresaKnott (Openclipart, dominio público CC0), de freesvg.org/santa-claus-hat-vector. -->
+      <img src="gorro-navidad.png" alt="" />
     }
   `,
   styles: `
-    :host { position: absolute; top: -11px; left: 50%; width: 28px; height: 23px; pointer-events: none;
-      transform: translateX(-50%) rotate(4deg); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)); }
-    svg { display: block; width: 100%; height: 100%; }
+    /* La imagen es cuadrada y el gorro ocupa su mitad de abajo; volteada, la punta cae a la derecha y el borde de piel
+       queda en su tercio izquierdo, que se centra sobre la foto. */
+    :host { position: absolute; top: -18px; left: calc(50% - 12px); width: 36px; height: 36px; pointer-events: none;
+      transform: scaleX(-1) rotate(-6deg); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)); }
+    img { display: block; width: 100%; height: 100%; }
   `,
 })
 export class GorroNavidad {
