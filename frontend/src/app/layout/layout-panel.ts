@@ -14,13 +14,14 @@ import { AnuncioCabecera } from './anuncio-cabecera';
 import { AvisosPendientes } from './avisos-pendientes';
 import { BarraSimulacion } from './barra-simulacion';
 import { MenuConfiguracion } from './menu-configuracion';
+import { AdornoMarca } from './adornos-navidad';
 import { CopoNavidad, Nieve } from './nieve';
 import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
 
 /** Marco del portal del socio y del panel administrativo; la experiencia la indica la ruta. */
 @Component({
   selector: 'app-layout-panel',
-  imports: [AnuncioCabecera, AvisosPendientes, BarraSimulacion, CopoNavidad, Nieve, PieContacto, Visor, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AdornoMarca, AnuncioCabecera, AvisosPendientes, BarraSimulacion, CopoNavidad, Nieve, PieContacto, Visor, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="marco">
       @if (menuAbierto()) {
@@ -30,6 +31,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
         <a class="lateral-marca" [routerLink]="rutaInicio()" [attr.aria-label]="'Janery, inicio del ' + titulo().toLowerCase()" (click)="menuAbierto.set(false)">
           <img src="logo-icono.png" alt="" />
           <span><strong>Janery</strong><small>{{ titulo() }}</small></span>
+          <app-adorno-marca />
         </a>
         <nav [attr.aria-label]="titulo()">
           @if (destinoCambio(); as d) {

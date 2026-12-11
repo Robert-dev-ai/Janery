@@ -114,7 +114,7 @@
   .marco { @apply flex min-h-screen; }
   .lateral { @apply fixed inset-y-0 left-0 z-40 flex w-68 -translate-x-full flex-col overflow-y-auto bg-intenso text-lateral-texto transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0; }
   .lateral.abierto { @apply translate-x-0; }
-  .lateral-marca { @apply flex items-center gap-3 px-5 py-4 text-white hover:text-white hover:no-underline; }
+  .lateral-marca { @apply relative flex items-center gap-3 px-5 py-4 text-white hover:text-white hover:no-underline; }
   .lateral-marca img { @apply size-11 object-contain; }
   .lateral-marca strong { @apply block leading-tight; }
   .lateral-marca small { @apply block text-xs font-normal text-lateral-texto; }
@@ -160,7 +160,7 @@
 
   /* Menús desplegables de la cabecera */
   .ajustes, .avisos { @apply relative block; }
-  button.ajustes-boton { @apply flex rounded-full border-transparent bg-transparent p-1.5 text-suave hover:border-transparent hover:bg-fondo hover:text-texto; }
+  button.ajustes-boton { @apply relative flex rounded-full border-transparent bg-transparent p-1.5 text-suave hover:border-transparent hover:bg-fondo hover:text-texto; }
   .ajustes-menu { @apply absolute top-full right-0 z-20 mt-2 w-64 animate-entrada overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg; }
   .ajustes-correo { @apply m-0 truncate border-b border-borde px-4 py-3 text-sm text-suave; }
   .ajustes-rol { @apply m-0 mt-0.5 text-xs font-semibold text-primario; }

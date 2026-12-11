@@ -4,12 +4,13 @@ import { CircleUser, KeyRound, LogOut, LucideAngularModule, MonitorSmartphone, M
 
 import { AuthService } from '../core/auth/auth';
 import { FotoPerfilService } from '../core/services/foto-perfil';
+import { GorroNavidad } from './adornos-navidad';
 import { TemaService } from '../core/services/tema';
 import { rolDe } from '../shared/utils/etiquetas';
 
 @Component({
   selector: 'app-menu-configuracion',
-  imports: [LucideAngularModule, RouterLink],
+  imports: [GorroNavidad, LucideAngularModule, RouterLink],
   host: { class: 'ajustes' },
   template: `
     <button
@@ -27,6 +28,7 @@ import { rolDe } from '../shared/utils/etiquetas';
       } @else {
         <lucide-icon [img]="iconos.CircleUser" [size]="26" aria-hidden="true" />
       }
+      <app-gorro-navidad />
     </button>
     @if (abierto()) {
       <div class="ajustes-menu" role="menu" aria-label="Configuración">
