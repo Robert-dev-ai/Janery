@@ -137,11 +137,13 @@
   .lateral-claro .lateral-enlace.activo { @apply bg-primario-tenue text-primario-hondo; }
 
   button.velo { @apply fixed inset-0 z-30 rounded-none border-0 bg-black/40 p-0 hover:bg-black/40 active:scale-100 lg:hidden; }
-  .principal { @apply flex min-w-0 flex-1 flex-col; }
+  /* clip: nada de la cabecera o de una pantalla debe dejar mover la página de lado en el celular (11/12/2026). */
+  .principal { @apply flex min-w-0 flex-1 flex-col overflow-x-clip; }
   .cabecera { @apply sticky top-0 z-20 flex items-center gap-2 border-b border-borde bg-superficie px-4 py-2.5 sm:gap-3 sm:px-6; }
   .cabecera-acciones { @apply ml-auto flex items-center gap-1 sm:gap-3; }
   /* Cambio entre portal y panel: siempre a la vista; en celular solo con su icono, y también arriba del menú. */
-  .cambio-experiencia { @apply inline-flex items-center gap-1.5 rounded-lg border border-primario/50 bg-primario-tenue px-2 py-1.5 text-sm font-medium text-primario-hondo hover:bg-primario hover:text-white hover:no-underline sm:px-3; }
+  /* En el celular se cambia de panel desde el menú lateral (.cambio-movil): aquí no cabe junto al copo y la campana. */
+  .cambio-experiencia { @apply hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-primario/50 bg-primario-tenue px-2 py-1.5 text-sm font-medium text-primario-hondo hover:bg-primario hover:text-white hover:no-underline sm:px-3; }
   .oscuro .cambio-experiencia { @apply text-texto; }
   .cambio-movil { @apply mb-2 border-b border-current/15 pb-3 lg:hidden; }
   .cambio-movil .lateral-enlace { @apply border border-current/25; }
