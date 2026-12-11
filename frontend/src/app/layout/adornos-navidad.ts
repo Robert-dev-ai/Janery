@@ -22,7 +22,7 @@ import { esTemporadaNavidad } from './nieve';
   `,
   styles: `
     :host { position: absolute; top: -11px; left: 50%; width: 28px; height: 23px; pointer-events: none;
-      transform: translateX(-58%) rotate(-14deg); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)); }
+      transform: translateX(-50%) rotate(4deg); filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)); }
     svg { display: block; width: 100%; height: 100%; }
   `,
 })
