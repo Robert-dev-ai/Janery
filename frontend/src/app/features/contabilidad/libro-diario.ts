@@ -2,11 +2,10 @@ import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { ApiService, HojaDiario } from '../../core/services/api';
+import { ApiService, FilaHoja, HojaDiario } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
-import { nombreConcepto } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
-import { agruparDiario, montoInterno } from './agrupar-diario';
+import { agruparDiario, explicacionFila, montoInterno, tituloFila } from './agrupar-diario';
 
 /**
  * Libro diario como la hoja de Excel de la caja (pedido del propietario, 06/12/2026): saldo inicial del mes, una fila por
@@ -64,14 +63,14 @@ import { agruparDiario, montoInterno } from './agrupar-diario';
               <td class="num corte">{{ h.cajaFinal | number: '1.2-2' }}</td>
               @for (c of h.columnas; track c.linea) { <td class="num">{{ importe(h.saldosFinales[c.linea]) }}</td> }
             </tr>
-            <!-- Reserva y ganancias de ahorros: una fila cada una, que se despliega al pulsarla (11/12/2026). -->
+            <!-- Reserva y pago de intereses: una fila cada una, que se despliega al pulsarla (11/12/2026). -->
             @for (g of agrupado().grupos; track g.clave) {
               <tr class="fila-grupo">
                 <td>
-                  <button type="button" class="enlace-boton grupo-boton" [attr.aria-expanded]="abiertos().has(g.clave)" (click)="alternar(g.clave)">
-                    <span aria-hidden="true">{{ abiertos().has(g.clave) ? '▾' : '▸' }}</span> {{ g.titulo }}
+                  <button type="button" class="enlace-boton grupo-boton" [attr.aria-expanded]="abiertos().has(g.clave)"
+                    [title]="g.filas.length + (g.filas.length === 1 ? ' movimiento' : ' movimientos') + ' en el mes'" (click)="alternar(g.clave)">
+                    <span aria-hidden="true">{{ abiertos().has(g.clave) ? '▾' : '▸' }}</span> {{ g.titulo }} ({{ g.filas.length }})
                   </button>
-                  <small class="suave">{{ g.filas.length }} {{ g.filas.length === 1 ? 'movimiento' : 'movimientos' }} en el mes · pulse para ver el detalle</small>
                 </td>
                 <ng-container *ngTemplateOutlet="caja; context: { $implicit: g, saldo: null }" />
                 @for (c of h.columnas; track c.linea) { <td class="num">{{ cambio(g.cuentas[c.linea]) }}</td> }
@@ -91,9 +90,13 @@ import { agruparDiario, montoInterno } from './agrupar-diario';
             }
             <ng-template #fila let-f let-sangria="sangria">
               <tr [class.fila-detalle]="sangria">
+                <!-- Para ahorrar espacio, quién, cuándo y la descripción de un registro manual se ven al pulsar la fila. -->
                 <td>
-                  <span class="detalle">{{ concepto(f.concepto) }}</span>
-                  <small class="suave">{{ f.quien }} · {{ f.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</small>
+                  <button type="button" class="enlace-boton fila-boton" [attr.aria-expanded]="vistas().has(f)" (click)="verDetalle(f)">{{ titulo(f.concepto) }}</button>
+                  @if (vistas().has(f)) {
+                    @if (explicacion(f.concepto); as e) { <small>{{ e }}</small> }
+                    <small class="suave">{{ f.quien }} · {{ f.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</small>
+                  }
                 </td>
                 <ng-container *ngTemplateOutlet="caja; context: { $implicit: f, saldo: f.caja }" />
                 @for (c of h.columnas; track c.linea) { <td class="num">{{ cambio(f.cuentas[c.linea]) }}</td> }
@@ -140,7 +143,7 @@ import { agruparDiario, montoInterno } from './agrupar-diario';
     /* Divide lo que entró o salió del saldo que quedó en la caja. */
     .hoja-diario .corte { border-left: 2px solid var(--color-borde); }
     .hoja-diario td small { display: block; }
-    .hoja-diario .detalle { font-weight: 600; }
+    .hoja-diario .fila-boton { font-weight: 600; color: inherit; text-align: left; }
     .hoja-diario .fila-saldo td { font-weight: 600; background: var(--color-primario-tenue); }
     .hoja-diario .fila-grupo td { background: var(--color-neutro-tenue); }
     .hoja-diario .grupo-boton { font-weight: 600; }
@@ -148,7 +151,8 @@ import { agruparDiario, montoInterno } from './agrupar-diario';
   `,
 })
 export class LibroDiarioPagina implements OnInit {
-  protected readonly concepto = nombreConcepto;
+  protected readonly titulo = tituloFila;
+  protected readonly explicacion = explicacionFila;
   private readonly api = inject(ApiService);
   private readonly numero = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -161,6 +165,8 @@ export class LibroDiarioPagina implements OnInit {
   /** Los grupos que la persona desplegó; empiezan cerrados. */
   protected readonly abiertos = signal(new Set<string>());
   protected readonly interno = montoInterno;
+  /** Las filas cuyo detalle (quién y cuándo) se pidió ver. */
+  protected readonly vistas = signal(new Set<FilaHoja>());
   /** En el mes en curso, el saldo de arriba es el de hoy, no el de un cierre. */
   protected readonly mesActual = computed(() => {
     const ahora = new Date();
@@ -180,6 +186,14 @@ export class LibroDiarioPagina implements OnInit {
     this.periodo.set(periodo);
     this.error.set(null);
     this.cargar();
+  }
+
+  protected verDetalle(f: FilaHoja): void {
+    const nuevas = new Set(this.vistas());
+    if (!nuevas.delete(f)) {
+      nuevas.add(f);
+    }
+    this.vistas.set(nuevas);
   }
 
   protected alternar(clave: string): void {

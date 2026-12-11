@@ -1,7 +1,8 @@
 import { FilaHoja } from '../../core/services/api';
+import { nombreConcepto } from '../../shared/utils/etiquetas';
 
 /**
- * El libro diario más compacto (pedido del propietario, 11/12/2026): el fondo de reserva y las ganancias de los ahorros
+ * El libro diario más compacto (pedido del propietario, 11/12/2026): el fondo de reserva y el interés pagado a los ahorros
  * llegan a ocupar muchas filas, así que van juntos al inicio, cada uno en una fila que se despliega al pulsarla.
  */
 export interface GrupoDiario {
@@ -16,7 +17,8 @@ export interface GrupoDiario {
 
 const GRUPOS: { clave: string; titulo: string; conceptos: string[] }[] = [
   { clave: 'reserva', titulo: 'Fondo de reserva', conceptos: ['RESERVA', 'RESERVA_DE_GANANCIA', 'TRASPASO_A_RESERVA'] },
-  { clave: 'ganancias', titulo: 'Ganancias de ahorros', conceptos: ['INTERES', 'INTERES_AHORRO', 'INTERES_PRINCIPAL'] },
+  // Lo que la caja paga de interés a los ahorros y a la cuenta principal: no es ganancia de la caja.
+  { clave: 'intereses', titulo: 'Pago de intereses', conceptos: ['INTERES', 'INTERES_AHORRO', 'INTERES_PRINCIPAL'] },
 ];
 
 /** Recibe las filas de la más nueva a la más antigua; las agrupadas salen del resto. */
@@ -54,4 +56,25 @@ export function montoInterno(f: { entra: number; sale: number; cuentas: Record<s
 
 function redondear(valor: number): number {
   return Math.round(valor * 100) / 100;
+}
+
+/**
+ * Nombre corto de la fila en el diario. Lo que entra o sale de la cuenta principal dice «cta. principal», para no
+ * confundirlo con los ahorros; un registro manual dice solo eso y su descripción se ve al pulsar la fila.
+ */
+const TITULOS: Record<string, string> = {
+  DEPOSITO_CUENTA: 'Depósito cta. principal',
+  RETIRO_CUENTA: 'Retiro cta. principal',
+};
+
+export function tituloFila(concepto: string): string {
+  if (concepto?.startsWith('MANUAL: ')) {
+    return 'Registro manual';
+  }
+  return TITULOS[concepto] ?? nombreConcepto(concepto);
+}
+
+/** Lo que el nombre corto deja fuera: la descripción del registro manual. */
+export function explicacionFila(concepto: string): string | null {
+  return concepto?.startsWith('MANUAL: ') ? concepto.slice(8) : null;
 }
