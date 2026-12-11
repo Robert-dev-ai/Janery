@@ -140,7 +140,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
             <tbody>
               @for (x of r.contenido; track x.id) {
                 <tr>
-                  <td>{{ x.fecha | date: 'mediumDate' : 'UTC' }}</td>
+                  <td>{{ x.fecha | date: 'dd/MM/yyyy' : 'UTC' }}</td>
                   <td>{{ x.concepto }}</td>
                   <td class="num">{{ x.tipo === 'PERDIDA' ? '−' : '+' }}{{ x.importe | currency: 'USD' }}</td>
                   <td class="num">{{ x.reserva | currency: 'USD' }}</td>

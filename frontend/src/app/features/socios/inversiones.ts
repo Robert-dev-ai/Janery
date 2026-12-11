@@ -115,7 +115,7 @@ const TIPOS: Record<string, string> = {
           <tbody>
             @for (v of movimientos(); track $index) {
               <tr>
-                <td>{{ v.fecha | date: 'mediumDate' : 'UTC' }}</td>
+                <td>{{ v.fecha | date: 'dd/MM/yyyy' : 'UTC' }}</td>
                 <td>{{ tipo(v.tipo) }}</td>
                 <td class="num">{{ v.importe > 0 ? '+' : '−' }}{{ abs(v.importe) | currency: 'USD' }}</td>
               </tr>

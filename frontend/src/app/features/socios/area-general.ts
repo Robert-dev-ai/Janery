@@ -99,7 +99,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
         }
         <h3 class="mt-4">Últimos movimientos</h3>
         @for (m of x.movimientos; track m.id) {
-          <div class="fila-dato"><span>{{ concepto(m.concepto) }} <span class="suave">{{ m.fecha | date: 'short' : 'America/Guayaquil' }}</span></span><strong class="num">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</strong></div>
+          <div class="fila-dato"><span>{{ concepto(m.concepto) }} <span class="suave">{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</span></span><strong class="num">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</strong></div>
         } @empty {
           <p class="suave">Sin movimientos.</p>
         }
@@ -118,7 +118,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <tbody>
               @for (m of d.contenido; track m.id) {
                 <tr>
-                  <td>{{ m.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                  <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                   <td>{{ m.persona }}</td>
                   <td>{{ concepto(m.concepto) }}</td>
                   <td class="num">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</td>

@@ -163,7 +163,7 @@ interface Linea {
       @for (s of lista; track s.id) {
         <section class="tarjeta">
           <div class="encabezado-tarjeta">
-            <p class="m-0"><span class="codigo">{{ s.codigo }}</span> · {{ s.fecha | date: 'short' : 'America/Guayaquil' }} · {{ s.medio === 'EFECTIVO' ? 'Efectivo' : 'Transferencia' }}</p>
+            <p class="m-0"><span class="codigo">{{ s.codigo }}</span> · {{ s.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }} · {{ s.medio === 'EFECTIVO' ? 'Efectivo' : 'Transferencia' }}</p>
             <app-estado [valor]="s.estado" />
           </div>
           @for (d of s.destinos; track $index) {

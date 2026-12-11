@@ -48,7 +48,7 @@ const LINEAS = [
             <tbody>
               @for (f of d.movimientos.contenido; track $index) {
                 <tr>
-                  <td>{{ f.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                  <td>{{ f.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                   <td>{{ concepto(f.concepto) }}</td>
                   <td>{{ f.quien }}</td>
                   <td class="num positivo">{{ f.sube ? '+' + (f.sube | currency: 'USD') : '' }}</td>

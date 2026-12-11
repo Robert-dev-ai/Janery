@@ -73,12 +73,12 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <h2>{{ familia(c.familia) }} {{ c.modalidad | modalidad }} <span class="codigo">{{ c.codigo }}</span></h2>
             <app-estado [valor]="c.estado" />
           </div>
-          <p>Solicitud de {{ c.importe | currency: 'USD' }}@if (c.plazoMeses) { a {{ c.plazoMeses }} {{ c.plazoMeses === 1 ? 'letra' : 'letras' }} }, enviada el {{ c.creadoEn | date: 'mediumDate' : 'America/Guayaquil' }}.</p>
+          <p>Solicitud de {{ c.importe | currency: 'USD' }}@if (c.plazoMeses) { a {{ c.plazoMeses }} {{ c.plazoMeses === 1 ? 'letra' : 'letras' }} }, enviada el {{ c.creadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}.</p>
           @if (c.origenEncaje) { <p class="suave"><strong>Encaje:</strong> {{ origen(c.origenEncaje) }}.</p> }
           <ng-container *ngTemplateOutlet="votos; context: { $implicit: c.aprobaciones }" />
           @if (exigeFirmada(c)) {
             @if (c.documentos === 0) {
-              <p class="alerta-atraso mt-3">Falta su solicitud firmada en PDF: sin ella no se puede aprobar.</p>
+              <p class="alerta-atraso mt-3">Falta al menos un documento PDF: sin él no se puede aprobar.</p>
             }
             <app-documentos-credito [creditoId]="c.id" />
           }
@@ -90,7 +90,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <h2>Retiro de cupo emergente <span class="codigo">{{ s.codigo }}</span></h2>
             <app-estado [valor]="s.estado" />
           </div>
-          <p>{{ s.importe | currency: 'USD' }}, pedido el {{ s.creadoEn | date: 'mediumDate' : 'America/Guayaquil' }}.</p>
+          <p>{{ s.importe | currency: 'USD' }}, pedido el {{ s.creadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}.</p>
           <ng-container *ngTemplateOutlet="votos; context: { $implicit: s.aprobaciones }" />
         </section>
       }
@@ -197,7 +197,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
               @if (origenEncaje === 'CREDITO') {
                 <p class="suave"><strong>Descontado del crédito:</strong> recibirá {{ s.importe - s.encaje - s.suministros | currency: 'USD' }} en su cuenta.</p>
               }
-              <label>{{ p.perfil === 'CLIENTE' ? 'Solicitud firmada en PDF (obligatoria)' : 'Documentos en PDF (opcional)' }}, puede elegir varios
+              <label>{{ p.perfil === 'CLIENTE' ? 'Solicitud firmada en PDF (obligatoria)' : 'Documentos en PDF (puede subirlos después, pero sin al menos uno no se aprueba)' }}, puede elegir varios
                 <input type="file" accept="application/pdf,.pdf" multiple (change)="elegirDocumentos($event)" />
               </label>
               @if (documentos.length) { <p class="suave">{{ documentos.length }} {{ documentos.length === 1 ? 'documento elegido' : 'documentos elegidos' }}.</p> }
@@ -222,8 +222,8 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                     @if (c.motivoRechazo) { <br /><small class="suave">{{ c.motivoRechazo }}</small> }
                     @if (c.precanceladoEn) { <br /><small class="suave">Pagado por adelantado</small> }
                   </td>
-                  <td>{{ c.creadoEn | date: 'mediumDate' : 'America/Guayaquil' }}</td>
-                  <td>{{ c.finalizadoEn ? (c.finalizadoEn | date: 'mediumDate' : 'America/Guayaquil') : '—' }}</td>
+                  <td>{{ c.creadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}</td>
+                  <td>{{ c.finalizadoEn ? (c.finalizadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil') : '—' }}</td>
                   <td class="num">{{ c.importe | currency: 'USD' }}</td>
                   <td class="num">{{ c.plazoMeses ?? '—' }}</td>
                   <td class="num">{{ c.totalPendiente | currency: 'USD' }}</td>
@@ -288,7 +288,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                 @for (l of c.cuotas; track l.numero) {
                   <tr>
                     <td>{{ l.numero }}</td>
-                    <td>{{ l.vencimiento | date: 'mediumDate' : 'UTC' }}</td>
+                    <td>{{ l.vencimiento | date: 'dd/MM/yyyy' : 'UTC' }}</td>
                     <td class="num">{{ l.capital | currency: 'USD' }}</td>
                     <td class="num">{{ l.interes | currency: 'USD' }}</td>
                     <td class="num">{{ l.fondoDesgravamen | currency: 'USD' }}</td>
@@ -419,9 +419,9 @@ export class Creditos implements OnInit {
     return lista?.find((v) => v.area === area);
   }
 
-  /** Decisión del propietario: los clientes suben su solicitud firmada en PDF. */
+  /** Decisión del propietario: sin al menos un PDF no se aprueba, sea cliente o socio (11/12/2026). */
   protected exigeFirmada(c: Credito): boolean {
-    return c.perfil === 'CLIENTE' && (c.familia === 'LETRAS' || c.familia === 'EMERGENTE_CLIENTE');
+    return c.familia === 'LETRAS' || c.familia === 'EMERGENTE_CLIENTE';
   }
 
   protected esCupo(c: Credito): boolean {

@@ -99,7 +99,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
                   <option value="CREDITO">Descontado del crédito</option>
                 </select>
               </label>
-              <label>{{ persona()!.socio ? 'Documentos en PDF (opcional)' : 'Solicitud firmada en PDF (obligatoria)' }}
+              <label>{{ persona()!.socio ? 'Documentos en PDF (puede subirlos después, pero sin al menos uno no se aprueba)' : 'Solicitud firmada en PDF (obligatoria)' }}
                 <input type="file" accept="application/pdf,.pdf" multiple (change)="elegirPdf($event)" />
               </label>
               <button type="button" [disabled]="!origen || enviando() || (!persona()!.socio && !pdfs.length)" (click)="letras()">Registrar solicitud</button>

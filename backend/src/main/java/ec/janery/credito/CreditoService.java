@@ -364,12 +364,14 @@ public class CreditoService {
         return resultado;
     }
 
-    /** Decisión del propietario: el cliente sube su solicitud firmada en PDF; sin ella no se aprueba. */
+    /**
+     * Decisión del propietario: sin al menos un PDF no se aprueba. Desde el 11/12/2026 también a los socios, que pueden pedir sin
+     * él y subirlo mientras la solicitud espera; el cliente lo sigue adjuntando al pedir.
+     */
     private void exigirSolicitudFirmada(Credito c) {
-        boolean exige = exigirFirmada && CLIENTE.equals(c.getPerfil())
-                && (LETRAS.equals(c.getFamilia()) || EMERGENTE_CLIENTE.equals(c.getFamilia()));
+        boolean exige = exigirFirmada && (LETRAS.equals(c.getFamilia()) || EMERGENTE_CLIENTE.equals(c.getFamilia()));
         if (exige && documentos.countByCreditoId(c.getId()) == 0) {
-            throw NegocioException.conflicto("SOLICITUD_FIRMADA_REQUERIDA", "Falta la solicitud firmada en PDF del cliente");
+            throw NegocioException.conflicto("SOLICITUD_FIRMADA_REQUERIDA", "Falta al menos un documento PDF de la solicitud");
         }
     }
 

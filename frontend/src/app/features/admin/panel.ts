@@ -112,7 +112,7 @@ const ESTADOS_CUENTA = [
               <tbody>
                 @for (e of lista; track e.id) {
                   <tr>
-                    <td>{{ e.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                    <td>{{ e.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                     <td>{{ e.accion }}</td>
                     <td>{{ e.modulo }}</td>
                   </tr>

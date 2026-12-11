@@ -1,4 +1,5 @@
 import { SolicitudDeposito, SolicitudRetiro } from '../../core/services/api';
+import { fechaHora } from './fechas';
 import { DatosRecibo } from './recibo';
 import { primerNombre } from './whatsapp';
 
@@ -14,7 +15,7 @@ export interface Comprobante {
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
-const cuando = (fecha: Date) => fecha.toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guayaquil' });
+const cuando = fechaHora;
 
 /** Dinero entregado a la persona: en efectivo o por transferencia a su banco. */
 export function comprobanteRetiro(r: SolicitudRetiro): Comprobante {

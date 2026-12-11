@@ -1,3 +1,4 @@
+import { fechaCorta } from './fechas';
 import { DatosRecibo } from './recibo';
 
 /**
@@ -117,7 +118,7 @@ export function estadoDeCuenta(f: {
   ahorros: { nombre: string; saldo: number }[];
   opciones: { creditos: { codigo: string; proximaLetra: number | null; valorLetra: number | null; totalPendiente: number }[] };
 }): string {
-  const hoy = new Date().toLocaleDateString('es-EC', { dateStyle: 'medium', timeZone: 'America/Guayaquil' });
+  const hoy = fechaCorta(new Date());
   const ahorros = f.ahorros.map((a) => `• Ahorro «${a.nombre}»: ${USD.format(a.saldo)}`);
   const creditos = f.opciones.creditos.map((c) => `• Crédito ${c.codigo}: debe ${USD.format(c.totalPendiente)}`
     + (c.proximaLetra ? `; próxima letra ${USD.format(c.proximaLetra)}` : ''));

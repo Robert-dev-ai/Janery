@@ -63,7 +63,7 @@ import { avisoRechazo, enlaceWhatsapp } from '../../shared/utils/whatsapp';
               @for (s of d.contenido; track s.id) {
                 <tr>
                   <td class="codigo">{{ s.codigo }}</td>
-                  <td>{{ s.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                  <td>{{ s.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                   <td>{{ s.titular }}</td>
                   <td>{{ s.numeroCuenta }}</td>
                   <td class="num">{{ s.importe | currency: 'USD' }}@if (s.costo) { <br /><small class="suave">+ {{ s.costo | currency: 'USD' }} de transferencia</small> }</td>

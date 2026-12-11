@@ -33,7 +33,7 @@ const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
       <!-- Decisión del propietario: la cuenta principal gana interés como un ahorro normal, sin pasar el dinero a un ahorro.
            Desde el 06/12/2026 va en una sola línea, debajo de Depositar y Retirar. -->
       <p class="linea-interes"
-        [title]="'Interés de su cuenta principal, ' + i.tasaAnual + ' % anual. Corre cada día sobre su saldo; lo de este mes se libera el ' + (i.proximaLiberacion | date: 'dd/MM' : 'UTC') + '.'">
+        [title]="'Interés de su cuenta principal, ' + i.tasaAnual + ' % anual. Corre cada día sobre su saldo; lo de este mes se libera el ' + (i.proximaLiberacion | date: 'dd/MM/yyyy' : 'UTC') + '.'">
         <span>Interés {{ i.tasaAnual }} %:</span>
         <span><strong>{{ i.acumulado | currency: 'USD' }}</strong> este mes</span>
         <span aria-hidden="true">·</span>
@@ -114,7 +114,7 @@ const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
             <div>
               <span>{{ concepto(m.concepto) }}</span>
               @if (m.detalle) { <p class="suave">{{ m.detalle }}</p> }
-              <p class="suave">{{ m.fecha | date: 'short' : 'America/Guayaquil' }}</p>
+              <p class="suave">{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</p>
             </div>
             <strong class="num" [class.positivo]="m.sentido !== 'SALIDA'">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</strong>
           </div>

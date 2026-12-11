@@ -1299,6 +1299,18 @@ export class ApiService {
     return this.http.get(`${this.base}/admin/creditos/${creditoId}/documentos/${documentoId}`, { responseType: 'blob' });
   }
 
+  quitarDocumentoCreditoAdmin(creditoId: number, documentoId: number): Observable<DocumentoCredito[]> {
+    return this.http.delete<DocumentoCredito[]>(`${this.base}/admin/creditos/${creditoId}/documentos/${documentoId}`);
+  }
+
+  miDocumentoCredito(creditoId: number, documentoId: number): Observable<Blob> {
+    return this.http.get(`${this.base}/creditos/${creditoId}/documentos/${documentoId}`, { responseType: 'blob' });
+  }
+
+  quitarMiDocumentoCredito(creditoId: number, documentoId: number): Observable<DocumentoCredito[]> {
+    return this.http.delete<DocumentoCredito[]>(`${this.base}/creditos/${creditoId}/documentos/${documentoId}`);
+  }
+
   misSolicitudesCupo(): Observable<SolicitudCupo[]> {
     return this.http.get<SolicitudCupo[]>(`${this.base}/creditos/emergentes/disposiciones/me`);
   }

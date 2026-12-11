@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,17 +39,41 @@ public class DocumentoCreditoController {
         return service.misDocumentos(Long.valueOf(jwt.getSubject()), creditoId);
     }
 
+    @GetMapping("/creditos/{creditoId}/documentos/{documentoId}")
+    public ResponseEntity<byte[]> miDocumento(@AuthenticationPrincipal Jwt jwt, @PathVariable Long creditoId, @PathVariable Long documentoId) {
+        return pdf(service.miDocumento(Long.valueOf(jwt.getSubject()), creditoId, documentoId));
+    }
+
+    @DeleteMapping("/creditos/{creditoId}/documentos/{documentoId}")
+    public List<DocumentoCreditoService.DocumentoVista> quitar(@AuthenticationPrincipal Jwt jwt, @PathVariable Long creditoId,
+            @PathVariable Long documentoId) {
+        return service.quitar(Long.valueOf(jwt.getSubject()), creditoId, documentoId);
+    }
+
+    @DeleteMapping("/admin/creditos/{creditoId}/documentos/{documentoId}")
+    @PreAuthorize("hasAuthority('SCOPE_APROBAR_CREDITOS')")
+    public List<DocumentoCreditoService.DocumentoVista> quitarPorPersonal(@AuthenticationPrincipal Jwt jwt, @PathVariable Long creditoId,
+            @PathVariable Long documentoId) {
+        return service.quitarPorPersonal(Long.valueOf(jwt.getSubject()), creditoId, documentoId);
+    }
+
     @GetMapping("/admin/creditos/{creditoId}/documentos")
     @PreAuthorize("hasAuthority('SCOPE_APROBAR_CREDITOS')")
     public List<DocumentoCreditoService.DocumentoVista> listar(@PathVariable Long creditoId) {
         return service.listar(creditoId);
     }
 
-    /** Siempre como descarga: el navegador no debe abrir dentro de la aplicación algo subido por otra persona. */
     @GetMapping("/admin/creditos/{creditoId}/documentos/{documentoId}")
     @PreAuthorize("hasAuthority('SCOPE_APROBAR_CREDITOS')")
     public ResponseEntity<byte[]> descargar(@PathVariable Long creditoId, @PathVariable Long documentoId) {
-        DocumentoCreditoService.Descarga d = service.descargar(creditoId, documentoId);
+        return pdf(service.descargar(creditoId, documentoId));
+    }
+
+    /**
+     * Siempre como descarga: el navegador no debe abrir por su cuenta algo subido por otra persona. La aplicación lo pide con
+     * su token y lo muestra en su visor como PDF, con el tipo fijado por ella.
+     */
+    private static ResponseEntity<byte[]> pdf(DocumentoCreditoService.Descarga d) {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()

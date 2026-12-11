@@ -75,7 +75,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
               @for (s of lista; track s.id) {
                 <tr>
                   <td class="codigo">{{ s.codigo }}</td>
-                  <td>{{ s.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                  <td>{{ s.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                   <td class="num">{{ s.importe | currency: 'USD' }}</td>
                   <td class="num">{{ s.costo ? (s.costo | currency: 'USD') : '—' }}</td>
                   <td>{{ s.medio === 'EFECTIVO' ? 'Efectivo' : 'Banco: ' + s.banco?.banco }}</td>

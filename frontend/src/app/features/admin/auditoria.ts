@@ -19,7 +19,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
           <tbody>
             @for (e of d.contenido; track e.id) {
               <tr>
-                <td>{{ e.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                <td>{{ e.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                 <td>{{ e.quien ?? 'Sistema' }}@if (e.cargos) { <br /><small class="suave">{{ e.cargos }}</small> }</td>
                 <td>{{ e.descripcion }}</td>
                 <td>{{ e.afectado || '—' }}</td>

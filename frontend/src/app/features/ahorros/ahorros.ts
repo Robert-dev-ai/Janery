@@ -54,7 +54,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             </div>
             <p class="importe">{{ a.saldo | currency: 'USD' }}</p>
             <div class="importes">
-              <div>Interés de este mes (se libera el {{ a.proximaLiberacion | date: 'dd/MM' : 'UTC' }})<p class="importe">{{ a.interesAcumulado | currency: 'USD' }}</p></div>
+              <div>Interés de este mes (se libera el {{ a.proximaLiberacion | date: 'dd/MM/yyyy' : 'UTC' }})<p class="importe">{{ a.interesAcumulado | currency: 'USD' }}</p></div>
               <div>Interés liberado, para retirar<p class="importe">{{ a.interesDisponible | currency: 'USD' }}</p></div>
             </div>
             <button type="button" class="secundario" [disabled]="enviando() || a.interesDisponible <= 0" (click)="retirarInteres(a)">
@@ -101,7 +101,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
               }
             </div>
             <p class="importe">{{ a.saldo | currency: 'USD' }}</p>
-            <p class="suave">A {{ a.plazoMeses }} meses, al {{ a.tasaAnual | number: '1.0-4' }} % anual. Termina el {{ a.venceEn | date: 'mediumDate' : 'UTC' }}.</p>
+            <p class="suave">A {{ a.plazoMeses }} meses, al {{ a.tasaAnual | number: '1.0-4' }} % anual. Termina el {{ a.venceEn | date: 'dd/MM/yyyy' : 'UTC' }}.</p>
             <div class="importes">
               <div>Interés a recibir<p class="importe">{{ a.interesAlVencimiento | currency: 'USD' }}</p></div>
               <div>Total al terminar<p class="importe">{{ a.saldo + (a.interesAlVencimiento ?? 0) | currency: 'USD' }}</p></div>

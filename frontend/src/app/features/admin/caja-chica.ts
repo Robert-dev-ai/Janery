@@ -82,7 +82,7 @@ const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'O
             <tbody>
               @for (m of d.movimientos.contenido; track m.id) {
                 <tr>
-                  <td>{{ m.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                  <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                   <td>{{ concepto(m.concepto) }}</td>
                   <td>{{ m.quien }}</td>
                   <td>{{ m.detalle }}</td>

@@ -26,7 +26,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
             <tbody>
               @for (m of d.contenido; track m.id) {
                 <tr>
-                  <td>{{ m.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                  <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                   <td>{{ concepto(m.concepto) }}@if (m.detalle) { <br /><span class="suave">{{ m.detalle }}</span> }</td>
                   <td class="num">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</td>
                   <td class="num">{{ m.saldoResultante | currency: 'USD' }}</td>

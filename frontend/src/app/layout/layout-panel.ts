@@ -8,17 +8,19 @@ import { environment } from '../../environments/environment';
 import { AuthService } from '../core/auth/auth';
 import { TiempoRealService } from '../core/services/tiempo-real';
 import { PieContacto } from '../shared/components/pie-contacto';
+import { Visor } from '../shared/components/visor';
 import { WhatsappFlotante } from '../shared/components/whatsapp-flotante';
 import { AnuncioCabecera } from './anuncio-cabecera';
 import { AvisosPendientes } from './avisos-pendientes';
 import { BarraSimulacion } from './barra-simulacion';
 import { MenuConfiguracion } from './menu-configuracion';
+import { CopoNavidad, Nieve } from './nieve';
 import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
 
 /** Marco del portal del socio y del panel administrativo; la experiencia la indica la ruta. */
 @Component({
   selector: 'app-layout-panel',
-  imports: [AnuncioCabecera, AvisosPendientes, BarraSimulacion, PieContacto, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AnuncioCabecera, AvisosPendientes, BarraSimulacion, CopoNavidad, Nieve, PieContacto, Visor, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="marco">
       @if (menuAbierto()) {
@@ -70,6 +72,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
                 <lucide-icon [img]="iconos.ArrowLeftRight" [size]="16" aria-hidden="true" /> <span class="hidden sm:inline">{{ d.titulo }}</span>
               </a>
             }
+            <app-copo-navidad />
             <app-avisos-pendientes [gestion]="esAdmin" />
             <app-menu-configuracion />
           </div>
@@ -77,6 +80,8 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
         <main class="contenido"><router-outlet /></main>
         <app-pie-contacto class="pie-panel" />
         <app-whatsapp-flotante />
+        <app-visor />
+        <app-nieve />
       </div>
     </div>
   `,

@@ -9,7 +9,7 @@ import { AREAS_APROBACION, nombreArea, nombreFamilia } from '../../shared/utils/
 import { Estado } from '../../shared/components/estado';
 import { Paginador } from '../../shared/components/paginador';
 import { DialogoService } from '../../shared/components/dialogo';
-import { descargar } from '../../shared/utils/descarga';
+import { VisorService } from '../../shared/components/visor-servicio';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { TramiteCredito } from './tramite-credito';
 import { avisoCredito, enlaceWhatsapp } from '../../shared/utils/whatsapp';
@@ -83,9 +83,20 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
         </dl>
         <h3>Documentos</h3>
         @for (d of documentos(); track d.id) {
-          <button type="button" class="secundario mr-2 mb-2" (click)="descargarDocumento(d)">{{ d.nombre }}</button>
+          <span class="inline-flex items-center gap-1 mr-2 mb-2">
+            <button type="button" class="secundario" (click)="verDocumento(d)">📄 {{ d.nombre }}</button>
+            @if (vistoPendiente) {
+              <button type="button" class="enlace-boton negativo" [attr.aria-label]="'Quitar ' + d.nombre" (click)="quitarDocumento(d)">Quitar</button>
+            }
+          </span>
         } @empty {
-          <p class="suave">No subió documentos.</p>
+          <p class="suave">Aún no hay documentos.</p>
+        }
+        @if (vistoPendiente) {
+          <label>Agregar documentos en PDF (hasta 10 MB cada uno)
+            <input type="file" accept="application/pdf,.pdf" multiple [disabled]="subiendo()" (change)="subirDocumentos($event)" />
+          </label>
+          @if (subiendo()) { <p class="cargando" role="status">Subiendo…</p> }
         }
       </section>
     }
@@ -111,7 +122,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                   <td><app-estado [valor]="c.estado" />
                     @if (c.estado === 'SOLICITADO') {
                       <ng-container *ngTemplateOutlet="votos; context: { $implicit: c.aprobaciones }" />
-                      @if (c.perfil === 'CLIENTE' && (c.familia === 'LETRAS' || c.familia === 'EMERGENTE_CLIENTE') && !c.documentos) { <small class="negativo">Sin solicitud firmada</small> }
+                      @if ((c.familia === 'LETRAS' || c.familia === 'EMERGENTE_CLIENTE') && !c.documentos) { <small class="negativo">Sin documentos</small> }
                     }
                   </td>
                   <td class="num">{{ c.importe | currency: 'USD' }}</td>
@@ -179,6 +190,9 @@ export class AdminCreditos implements OnInit {
   protected readonly cupos = signal<SolicitudCupo[]>([]);
   protected readonly documentos = signal<DocumentoCredito[]>([]);
   private creditoVisto: number | null = null;
+  protected vistoPendiente = false;
+  protected readonly subiendo = signal(false);
+  private readonly visor = inject(VisorService);
 
   constructor() {
     alCambiar(() => this.cargar(this.datos()?.pagina ?? 0));
@@ -203,15 +217,47 @@ export class AdminCreditos implements OnInit {
 
   protected verSolicitante(c: Credito): void {
     this.creditoVisto = c.id;
+    this.vistoPendiente = c.estado === 'SOLICITADO';
     this.api.solicitante(c.id).subscribe({ next: (s) => this.solicitante.set(s), error: (e) => this.error.set(mensajeDeError(e)) });
     this.api.documentosCreditoAdmin(c.id).subscribe({ next: (d) => this.documentos.set(d), error: (e) => this.error.set(mensajeDeError(e)) });
   }
 
-  protected descargarDocumento(d: DocumentoCredito): void {
-    this.api.descargarDocumentoCredito(this.creditoVisto!, d.id).subscribe({
-      next: (archivo) => descargar(archivo, d.nombre),
-      error: (e) => this.error.set(mensajeDeError(e)),
+  protected verDocumento(d: DocumentoCredito): void {
+    this.visor.abrir(d.nombre, this.api.descargarDocumentoCredito(this.creditoVisto!, d.id), 'pdf');
+  }
+
+  /** Mientras la solicitud espera, el personal completa o reemplaza los documentos (11/12/2026). */
+  protected subirDocumentos(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    const archivos = Array.from(campo.files ?? []);
+    if (!archivos.length) {
+      return;
+    }
+    this.subiendo.set(true);
+    this.api.documentosTramite(this.creditoVisto!, archivos).subscribe({
+      next: (d) => this.listoDocumentos(d, campo),
+      error: (e) => {
+        this.error.set(mensajeDeError(e));
+        this.listoDocumentos(null, campo);
+      },
     });
+  }
+
+  protected async quitarDocumento(d: DocumentoCredito): Promise<void> {
+    if (await this.dialogo.confirmar(`¿Quitar «${d.nombre}» de la solicitud?`, 'Quitar', true)) {
+      this.api.quitarDocumentoCreditoAdmin(this.creditoVisto!, d.id).subscribe({
+        next: (lista) => this.documentos.set(lista),
+        error: (e) => this.error.set(mensajeDeError(e)),
+      });
+    }
+  }
+
+  private listoDocumentos(lista: DocumentoCredito[] | null, campo: HTMLInputElement): void {
+    if (lista) {
+      this.documentos.set(lista);
+    }
+    this.subiendo.set(false);
+    campo.value = '';
   }
 
   protected origen(codigo: string): string {

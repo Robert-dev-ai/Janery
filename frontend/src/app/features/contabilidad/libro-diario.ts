@@ -67,7 +67,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
               <tr>
                 <td>
                   <span class="detalle">{{ concepto(f.concepto) }}</span>
-                  <small class="suave">{{ f.quien }} · {{ f.fecha | date: 'dd/MM HH:mm' : 'America/Guayaquil' }}</small>
+                  <small class="suave">{{ f.quien }} · {{ f.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</small>
                 </td>
                 <td class="num positivo">{{ f.entra ? (f.entra | number: '1.2-2') : '' }}</td>
                 <td class="num negativo">{{ f.sale ? (f.sale | number: '1.2-2') : '' }}</td>

@@ -62,7 +62,7 @@ import { tituloDeRuta } from '../../layout/navegacion';
               <thead><tr><th scope="col">Día</th><th scope="col" class="num">Visitas</th><th scope="col" class="num">Personas</th></tr></thead>
               <tbody>
                 @for (x of d.dias; track x.dia) {
-                  <tr><td>{{ x.dia | date: 'EEE dd/MM/yyyy' }}</td><td class="num">{{ x.visitas }}</td><td class="num">{{ x.personas }}</td></tr>
+                  <tr><td>{{ x.dia | date: 'dd/MM/yyyy' }}</td><td class="num">{{ x.visitas }}</td><td class="num">{{ x.personas }}</td></tr>
                 }
               </tbody>
             </table>

@@ -1,7 +1,7 @@
 import { Component, inject, input, OnInit, signal } from '@angular/core';
 
 import { ApiService, Comprobante } from '../../core/services/api';
-import { descargar } from '../../shared/utils/descarga';
+import { VisorService } from '../../shared/components/visor-servicio';
 import { mensajeDeError } from '../../shared/utils/errores';
 
 /** Comprobantes de un pago, para revisarlos antes de confirmar que el dinero llegó. */
@@ -21,6 +21,7 @@ export class Comprobantes implements OnInit {
   readonly referenciaId = input.required<number>();
 
   private readonly api = inject(ApiService);
+  private readonly visor = inject(VisorService);
   protected readonly lista = signal<Comprobante[]>([]);
   protected readonly cargado = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -36,6 +37,6 @@ export class Comprobantes implements OnInit {
   }
 
   protected bajar(c: Comprobante): void {
-    this.api.descargarComprobante(c.id).subscribe({ next: (b) => descargar(b, c.nombre), error: (e) => this.error.set(mensajeDeError(e)) });
+    this.visor.abrir(c.nombre, this.api.descargarComprobante(c.id));
   }
 }

@@ -65,7 +65,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
             <tbody>
               @for (m of d.movimientos.contenido; track m.id) {
                 <tr>
-                  <td>{{ m.fecha | date: 'short' : 'America/Guayaquil' }}</td>
+                  <td>{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                   <td>{{ concepto(m.concepto) }}</td>
                   <td>{{ m.quien }}</td>
                   <td class="num">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</td>

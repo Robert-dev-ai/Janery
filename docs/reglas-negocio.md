@@ -328,6 +328,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Retiros a banco:** Banco Pichincha y Banco Guayaquil sin costo. Otro banco o cooperativa cuesta USD 0,41 (`COSTO_TRANSFERENCIA_OTROS`), lo que cobra el banco.
 - **Aprobación de créditos:** la deciden tres áreas: presidencia o vicepresidencia, tesorería y comité de crédito.
 - **Solicitud firmada:** los clientes suben en PDF la solicitud firmada del crédito a letras y del emergente.
+- **Documentos para aprobar (actualizado el 11/12/2026 por decisión del propietario):** sin al menos un PDF no se aprueba ningún crédito a letras ni emergente de cliente, sea cliente o socio. El cliente lo adjunta al pedir; el socio puede pedir sin él. Mientras la solicitud espera, quien la pidió y el personal suben, ven y quitan documentos para reemplazarlos; una vez decidida, la persona ya no los cambia.
 - **Ahorro letras:** cada letra ahorra al menos USD 0,50, aunque la suma dé un dólar exacto.
 - **Ahorros:** se les pone nombre (propuesto y editable) y se pueden eliminar tras pasar todo su dinero a la cuenta principal.
 - **Aportes:** el aporte mensual y la caja chica se pueden pagar por varios meses, hasta todo el año.

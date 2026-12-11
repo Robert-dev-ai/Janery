@@ -29,7 +29,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 
-/** Documentos PDF de una solicitud de crédito. Aún no condicionan la aprobación: se guardan para el análisis futuro. */
+/**
+ * Documentos PDF de una solicitud de crédito. Sin al menos uno no se aprueba (decisión del propietario, 11/12/2026). Mientras
+ * la solicitud espera, quien la pidió los sube, los ve y los quita para reemplazarlos; una vez decidida ya no los cambia.
+ */
 @Service
 @RequiredArgsConstructor
 public class DocumentoCreditoService {
@@ -84,7 +87,45 @@ public class DocumentoCreditoService {
     /** Todo o nada: si un archivo no es válido, no se guarda ninguno. */
     @Transactional
     public List<DocumentoVista> subir(Long usuarioId, Long creditoId, List<MultipartFile> archivos) {
-        return guardar(usuarioId, propio(usuarioId, creditoId), archivos);
+        Credito c = propio(usuarioId, creditoId);
+        exigirPendiente(c);
+        return guardar(usuarioId, c, archivos);
+    }
+
+    /** Para reemplazar uno mal subido: se quita y se sube el correcto. Solo mientras la solicitud espera. */
+    @Transactional
+    public List<DocumentoVista> quitar(Long usuarioId, Long creditoId, Long documentoId) {
+        Credito c = propio(usuarioId, creditoId);
+        exigirPendiente(c);
+        return borrar(usuarioId, c, documentoId);
+    }
+
+    @Transactional
+    public List<DocumentoVista> quitarPorPersonal(Long actorId, Long creditoId, Long documentoId) {
+        Credito c = creditos.findById(creditoId).orElseThrow(() -> NegocioException.noEncontrado("Crédito no encontrado"));
+        exigirPendiente(c);
+        return borrar(actorId, c, documentoId);
+    }
+
+    /** Quien pidió el crédito ve sus propios documentos. */
+    @Transactional(readOnly = true)
+    public Descarga miDocumento(Long usuarioId, Long creditoId, Long documentoId) {
+        propio(usuarioId, creditoId);
+        return descargar(creditoId, documentoId);
+    }
+
+    private List<DocumentoVista> borrar(Long usuarioId, Credito c, Long documentoId) {
+        DocumentoCredito d = documentos.findById(documentoId).filter(x -> x.getCreditoId().equals(c.getId()))
+                .orElseThrow(() -> NegocioException.noEncontrado("Documento no encontrado"));
+        documentos.delete(d);
+        auditoria.registrar(usuarioId, "QUITAR_DOCUMENTO_CREDITO", "CREDITO", "credito", c.getId(), d.getNombre(), null, null);
+        return documentos.delCredito(c.getId());
+    }
+
+    private static void exigirPendiente(Credito c) {
+        if (!"SOLICITADO".equals(c.getEstado())) {
+            throw NegocioException.conflicto("ESTADO_INVALIDO", "La solicitud ya fue decidida: sus documentos ya no se pueden cambiar");
+        }
     }
 
     /** Tesorería sube la solicitud firmada que la persona entregó en papel. */

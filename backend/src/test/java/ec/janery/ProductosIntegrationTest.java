@@ -1,6 +1,7 @@
 package ec.janery;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -670,6 +671,24 @@ class ProductosIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, bearer(presidente())))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
         assertThat(bajado).isEqualTo(pdf);
+
+        // Quien lo pidió ve el suyo y quita uno para reemplazarlo; otra persona no.
+        long primero = lista.get(0).get("id").asLong();
+        assertThat(mvc.perform(get(ruta + "/" + primero).header(HttpHeaders.AUTHORIZATION, bearer(p.token())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).isEqualTo(pdf);
+        mvc.perform(delete(ruta + "/" + primero).header(HttpHeaders.AUTHORIZATION, bearer(persona().token()))).andExpect(status().isNotFound());
+        mvc.perform(delete(ruta + "/" + primero).header(HttpHeaders.AUTHORIZATION, bearer(p.token())))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].nombre").value("cedula.pdf"));
+
+        // Decidida la solicitud, ya no se cambian.
+        aprobar(credito);
+        long segundo = lista.get(1).get("id").asLong();
+        mvc.perform(delete(ruta + "/" + segundo).header(HttpHeaders.AUTHORIZATION, bearer(p.token())))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ESTADO_INVALIDO"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(ruta)
+                .file(new org.springframework.mock.web.MockMultipartFile("archivos", "tarde.pdf", "application/pdf", pdf))
+                .header(HttpHeaders.AUTHORIZATION, bearer(p.token())))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("ESTADO_INVALIDO"));
     }
 
     /** Con la fecha de la aplicación: la de la base de datos está en UTC y de noche ya es el día siguiente. */

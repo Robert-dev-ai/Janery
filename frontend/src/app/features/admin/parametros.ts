@@ -155,8 +155,8 @@ function ordenar(a: Parametro, b: Parametro): number {
               <tbody>
                 @for (x of h; track $index) {
                   <tr>
-                    <td>{{ x.fecha | date: 'short' : 'America/Guayaquil' }}</td>
-                    <td>{{ x.vigenteDesde | date: 'short' : 'America/Guayaquil' }}</td>
+                    <td>{{ x.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
+                    <td>{{ x.vigenteDesde | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</td>
                     <td class="num">{{ x.valorAnterior ?? '—' }}</td>
                     <td class="num">{{ x.valorNuevo }}</td>
                     <td>{{ x.motivo }}</td>
@@ -233,10 +233,10 @@ function ordenar(a: Parametro, b: Parametro): number {
               <tr>
                 <td>{{ p.nombre }}<br /><small class="suave">{{ p.descripcion }}</small></td>
                 <td class="num"><strong>{{ p.vigente ? (p.vigente.valor | number: '1.0-6') : 'Sin valor' }}</strong> {{ unidad(p.unidad) }}</td>
-                <td>{{ p.vigente?.vigenteDesde | date: 'shortDate' : 'America/Guayaquil' }}</td>
+                <td>{{ p.vigente?.vigenteDesde | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}</td>
                 <td>
                   @if (p.programado; as f) {
-                    {{ f.valor | number: '1.0-6' }} desde {{ f.vigenteDesde | date: 'short' : 'America/Guayaquil' }}
+                    {{ f.valor | number: '1.0-6' }} desde {{ f.vigenteDesde | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}
                   }
                 </td>
                 <td class="acciones">

@@ -1,3 +1,4 @@
+import { fechaHora } from './fechas';
 /**
  * Comprobantes con el logo de Janery (recibos de pago, retiros, depósitos), para enviar por WhatsApp o guardar (pedido del
  * propietario, 06/12/2026). Se dibujan en el navegador y se entregan como PDF: no pasan por el servidor ni se guardan.
@@ -105,7 +106,7 @@ export async function dibujarRecibo(d: DatosRecibo, tipo: 'image/png' | 'image/j
   if (d.codigo) {
     ctx.fillText(`N.º ${d.codigo}`, ANCHO - MARGEN, y + 62);
   }
-  ctx.fillText(d.fecha.toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Guayaquil' }),
+  ctx.fillText(fechaHora(d.fecha),
     ANCHO - MARGEN, y + 86);
 
   y = 170;
@@ -221,7 +222,7 @@ function medidasJpeg(b: Uint8Array): { ancho: number; alto: number } {
   throw new Error('No se pudo leer el comprobante');
 }
 
-function nombreArchivo(d: DatosRecibo): string {
+export function nombreArchivo(d: DatosRecibo): string {
   const tipo = (d.titulo ?? 'Recibo de pago').toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').trim().replace(/ +/g, '-');
   return `${tipo}-janery-${d.codigo ?? d.fecha.getTime()}.pdf`;
 }
@@ -232,11 +233,6 @@ function descargar(archivo: Blob, nombre: string): void {
   enlace.download = nombre;
   enlace.click();
   setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
-}
-
-/** Descarga el comprobante en PDF. */
-export async function descargarComprobante(d: DatosRecibo): Promise<void> {
-  descargar(await reciboPdf(d), nombreArchivo(d));
 }
 
 /**

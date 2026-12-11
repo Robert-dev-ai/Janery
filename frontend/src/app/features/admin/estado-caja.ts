@@ -6,7 +6,7 @@ import { ApiService, DuenoDinero, EstadoCajaRespuesta } from '../../core/service
 import { alCambiar } from '../../core/services/tiempo-real';
 import { GraficoCircular, PorcionGrafico } from '../../shared/components/grafico-circular';
 import { GraficoColumnas, GrupoColumnas } from '../../shared/components/grafico-columnas';
-import { descargar } from '../../shared/utils/descarga';
+import { VisorService } from '../../shared/components/visor-servicio';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { nombreConcepto } from '../../shared/utils/etiquetas';
 
@@ -37,9 +37,7 @@ function etiquetaConcepto(codigo: string): string {
       <h1>Estado de caja</h1>
       @if (puedeDescargar) {
         <div class="acciones">
-          <button type="button" class="secundario" [disabled]="descargando()" (click)="descargarExcel()">
-            {{ descargando() ? 'Preparando Excel…' : 'Descargar en Excel' }}
-          </button>
+          <button type="button" class="secundario" (click)="verExcel()">Ver en Excel</button>
         </div>
       }
     </div>
@@ -139,12 +137,12 @@ function etiquetaConcepto(codigo: string): string {
 })
 export class EstadoCaja implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly visor = inject(VisorService);
 
   protected readonly datos = signal<EstadoCajaRespuesta | null>(null);
   protected readonly error = signal<string | null>(null);
   /** Presidencia y Tesorería: los socios ven la pantalla, pero el Excel con el detalle de cada persona es solo para quien maneja la caja. */
   protected readonly puedeDescargar = inject(AuthService).tienePermiso('CONSULTAR_CAJA');
-  protected readonly descargando = signal(false);
 
   protected readonly saldos = computed<PorcionGrafico[]>(() => (this.datos()?.caja.saldos ?? []).map((s) => ({
     etiqueta: CAJAS[s.codigo] ?? s.codigo, valor: s.saldo, texto: USD.format(s.saldo),
@@ -190,19 +188,9 @@ export class EstadoCaja implements OnInit {
   }
 
   /** Foto de la caja en el momento de pulsar: resumen, balance, personas, créditos, ahorros, aportes y libro diario. */
-  protected descargarExcel(): void {
-    this.descargando.set(true);
-    this.error.set(null);
-    this.api.estadoCajaExcel().subscribe({
-      next: (archivo) => {
-        this.descargando.set(false);
-        descargar(archivo, `estado_de_caja_${marcaDeTiempo(new Date())}.xlsx`);
-      },
-      error: () => {
-        this.descargando.set(false);
-        this.error.set('No se pudo preparar el Excel. Intente de nuevo.');
-      },
-    });
+  protected verExcel(): void {
+    // Se ve aquí mismo, por hojas; el visor tiene el botón para descargarlo.
+    this.visor.abrir(`estado_de_caja_${marcaDeTiempo(new Date())}.xlsx`, this.api.estadoCajaExcel(), 'excel');
   }
 
   protected totalDe(porciones: PorcionGrafico[]): string {

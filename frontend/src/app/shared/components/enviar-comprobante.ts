@@ -1,7 +1,8 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 
 import { mensajeDeError } from '../utils/errores';
-import { DatosRecibo, descargarComprobante, enviarComprobante } from '../utils/recibo';
+import { DatosRecibo, enviarComprobante, nombreArchivo, reciboPdf } from '../utils/recibo';
+import { VisorService } from './visor-servicio';
 import { enlaceWhatsapp } from '../utils/whatsapp';
 
 /**
@@ -13,7 +14,7 @@ import { enlaceWhatsapp } from '../utils/whatsapp';
   template: `
     <div class="acciones">
       <button type="button" class="boton-whatsapp" [disabled]="ocupado()" (click)="enviar()">Enviar por WhatsApp</button>
-      <button type="button" class="secundario" [disabled]="ocupado()" (click)="descargar()">Descargar PDF</button>
+      <button type="button" class="secundario" [disabled]="ocupado()" (click)="ver()">Ver PDF</button>
     </div>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     <p class="suave">
@@ -41,8 +42,11 @@ export class EnviarComprobante {
     await this.hacer(() => enviarComprobante(this.datos(), this.texto(), this.enlace()));
   }
 
-  protected async descargar(): Promise<void> {
-    await this.hacer(() => descargarComprobante(this.datos()));
+  private readonly visor = inject(VisorService);
+
+  /** Se ve aquí mismo; el visor tiene el botón para descargarlo. */
+  protected ver(): void {
+    this.visor.abrir(nombreArchivo(this.datos()), reciboPdf(this.datos()), 'pdf');
   }
 
   private async hacer(accion: () => Promise<void>): Promise<void> {
