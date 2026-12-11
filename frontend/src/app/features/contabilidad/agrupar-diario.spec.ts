@@ -15,7 +15,7 @@ describe('agruparDiario', () => {
       fila('DEPOSITO', { entra: 5 }),
     ]);
     expect(resto.map((f) => f.concepto)).toEqual(['PAGO_INTERES', 'DEPOSITO']);
-    expect(grupos.map((g) => g.titulo)).toEqual(['Fondo de reserva', 'Pago de intereses']);
+    expect(grupos.map((g) => g.titulo)).toEqual(['Fondo reserva', 'Pago interés']);
     const ganancias = grupos[1];
     expect(ganancias.filas.length).toBe(2);
     expect(ganancias.cuentas).toEqual({ '2.1': 0.1, '5.1': 0.3, '2.2': 0.2 });

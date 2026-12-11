@@ -16,9 +16,9 @@ export interface GrupoDiario {
 }
 
 const GRUPOS: { clave: string; titulo: string; conceptos: string[] }[] = [
-  { clave: 'reserva', titulo: 'Fondo de reserva', conceptos: ['RESERVA', 'RESERVA_DE_GANANCIA', 'TRASPASO_A_RESERVA'] },
+  { clave: 'reserva', titulo: 'Fondo reserva', conceptos: ['RESERVA', 'RESERVA_DE_GANANCIA', 'TRASPASO_A_RESERVA'] },
   // Lo que la caja paga de interés a los ahorros y a la cuenta principal: no es ganancia de la caja.
-  { clave: 'intereses', titulo: 'Pago de intereses', conceptos: ['INTERES', 'INTERES_AHORRO', 'INTERES_PRINCIPAL'] },
+  { clave: 'intereses', titulo: 'Pago interés', conceptos: ['INTERES', 'INTERES_AHORRO', 'INTERES_PRINCIPAL'] },
 ];
 
 /** Recibe las filas de la más nueva a la más antigua; las agrupadas salen del resto. */
