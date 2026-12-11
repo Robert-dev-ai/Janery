@@ -95,15 +95,13 @@ final class HojaDiarioArmado {
     private static final Pattern DEPOSITO_COBRO = Pattern.compile("^pago-(\\d+)-persona-\\d+$");
     /** Cada destino del mismo cobro, pagado desde esa cuenta. */
     private static final Pattern REPARTO_COBRO = Pattern.compile("^pago-(\\d+)-\\d+$");
-    /** La entrega de un retiro (RetiroService.confirmarEntrega). */
-    private static final Pattern ENTREGA_RETIRO = Pattern.compile("^entrega-retiro-(\\d+)$");
 
     private HojaDiarioArmado() {
     }
 
     /**
      * @param lineas    del mes, en orden de fecha
-     * @param apartados operación del apartado de cada retiro entregado → id de su solicitud
+     * @param apartados operación del apartado de cada retiro entregado → operación de su entrega
      */
     static List<GrupoHoja> agrupar(List<LineaHoja> lineas, Map<Long, Long> apartados) {
         // Las líneas de una operación van juntas; una línea sin operación es una fila por sí sola.
@@ -124,14 +122,13 @@ final class HojaDiarioArmado {
     private static void unirRetiros(List<GrupoHoja> grupos, Map<Long, Long> apartados) {
         Map<Long, GrupoHoja> entregas = new HashMap<>();
         for (GrupoHoja g : grupos) {
-            Matcher m = g.clave == null ? null : ENTREGA_RETIRO.matcher(g.clave);
-            if (m != null && m.matches()) {
-                entregas.put(Long.valueOf(m.group(1)), g);
+            if (g.operacion != null) {
+                entregas.put(g.operacion, g);
             }
         }
         grupos.removeIf(g -> {
-            Long solicitud = g.operacion == null ? null : apartados.get(g.operacion);
-            GrupoHoja entrega = solicitud == null ? null : entregas.get(solicitud);
+            Long operacionEntrega = g.operacion == null ? null : apartados.get(g.operacion);
+            GrupoHoja entrega = operacionEntrega == null ? null : entregas.get(operacionEntrega);
             if (entrega == null) {
                 return false;
             }

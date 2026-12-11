@@ -126,10 +126,10 @@ export class Nieve implements OnInit {
 
   private dibujar(ctx: CanvasRenderingContext2D, dt: number): void {
     ctx.clearRect(0, 0, this.ancho, this.alto);
-    // Solo copos de seis brazos, algo transparentes (11/12/2026): blancos con una sombra azulada, para que se vean
-    // también sobre el fondo claro sin tapar lo que hay debajo.
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-    ctx.shadowColor = 'rgba(70, 110, 140, 0.3)';
+    // Solo copos de seis brazos, algo transparentes y azules (11/12/2026), del color del copo de la cabecera, para que
+    // se vean sobre el fondo claro sin tapar lo que hay debajo.
+    ctx.strokeStyle = 'rgba(91, 155, 213, 0.6)';
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.5)';
     ctx.shadowBlur = 3;
     const quedan: Copo[] = [];
     for (const c of this.copos) {

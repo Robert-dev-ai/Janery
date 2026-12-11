@@ -64,8 +64,8 @@ class HojaDiarioArmadoTest {
                 // Al pedirlo se aparta (operación 10); al entregarse sale de la caja (operación 11).
                 l(0, 10, "2.1", "RETIRO_SOLICITADO", "-70.00", "Lesly", null, "70.00"),
                 l(0, 10, "2.1", "RETIRO_APARTADO", "70.00", "Lesly", null, "70.00"),
-                l(5, 11, "1.1", "RETIRO_CUENTA", "-70.00", null, "entrega-retiro-4", "70.00"),
-                l(5, 10, "2.1", "RETIRO_RESUELTO", "-70.00", "Lesly", null, "70.00")), Map.of(10L, 4L));
+                l(5, 11, "1.1", "RETIRO_CUENTA", "-70.00", null, null, "70.00"),
+                l(5, 10, "2.1", "RETIRO_RESUELTO", "-70.00", "Lesly", null, "70.00")), Map.of(10L, 11L));
 
         assertThat(filas).singleElement().satisfies(f -> {
             assertThat(f.sale).isEqualByComparingTo("70.00");

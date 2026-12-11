@@ -243,10 +243,25 @@ public class ContabilidadService {
                         rs.getString("linea"), rs.getString("concepto"), rs.getBigDecimal("importe"), rs.getString("quien"),
                         rs.getString("clave"), rs.getBigDecimal("importe_operacion")))
                 .list();
+        // Cada retiro entregado en el mes: la operación que apartó el dinero → la que lo sacó de la caja. Las entregas nuevas
+        // llevan la clave 'entrega-retiro-<id>'; las anteriores se reconocen por la salida del mismo importe en los
+        // segundos en que se resolvió, solo si es una sola. Se lee, no se escribe nada.
         Map<Long, Long> apartados = new HashMap<>();
-        jdbc.sql("SELECT id, operacion_id FROM solicitudes_retiro WHERE estado = 'ENTREGADA'")
+        jdbc.sql("""
+                SELECT s.operacion_id AS apartado, COALESCE(
+                    (SELECT o.id FROM operaciones_financieras o WHERE o.clave_idempotencia = 'entrega-retiro-' || s.id),
+                    (SELECT min(o.id) FROM operaciones_financieras o
+                     WHERE o.tipo = 'RETIRO' AND o.clave_idempotencia IS NULL AND o.importe = s.importe + s.costo
+                       AND abs(extract(epoch FROM (o.creado_en - s.resuelta_en))) < 5
+                     HAVING count(*) = 1)) AS entrega
+                FROM solicitudes_retiro s
+                WHERE s.estado = 'ENTREGADA' AND s.resuelta_en >= :desde AND s.resuelta_en < :hasta
+                """).param("desde", desde).param("hasta", hasta)
                 .query(rs -> {
-                    apartados.put(rs.getLong("operacion_id"), rs.getLong("id"));
+                    long entrega = rs.getLong("entrega");
+                    if (!rs.wasNull()) {
+                        apartados.put(rs.getLong("apartado"), entrega);
+                    }
                 });
 
         List<GrupoHoja> grupos = HojaDiarioArmado.agrupar(lineas, apartados);
