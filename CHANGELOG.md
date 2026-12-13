@@ -6,6 +6,8 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.18.0] - 2026-12-13
+
 ### Nuevo
 
 - Cartera de créditos: la tabla de emergentes muestra cuándo se entregó el dinero (cada retiro, en los cupos) y el
@@ -76,7 +78,8 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 - Primera versión completa: acceso, comprobantes, aprobación conjunta y simulador.
 
-[Sin publicar]: https://github.com/Robert-dev-ai/Janery/compare/v0.17.0...HEAD
+[Sin publicar]: https://github.com/Robert-dev-ai/Janery/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/Robert-dev-ai/Janery/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/Robert-dev-ai/Janery/compare/v0.16.1...v0.17.0
 [0.16.1]: https://github.com/Robert-dev-ai/Janery/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/Robert-dev-ai/Janery/compare/v0.15.3...v0.16.0
