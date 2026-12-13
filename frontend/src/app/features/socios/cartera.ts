@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -26,7 +26,7 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
 /** Solo para socios: todas las personas con todos sus créditos activos y lo que deben. El backend también lo exige. */
 @Component({
   selector: 'app-cartera',
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, DatePipe, FormsModule],
   template: `
     <h1>Cartera de créditos</h1>
     <p class="suave">Área exclusiva de socios: cada persona con todos sus créditos activos y lo que debe hoy.</p>
@@ -157,6 +157,7 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
                     <tr>
                       <th scope="col">Persona</th><th scope="col" class="num">Prestado</th><th scope="col" class="num">Saldo actual</th>
                       <th scope="col" class="num">Interés y F.D. por pagar</th><th scope="col" class="num">Total deuda</th>
+                      <th scope="col">Entregado el</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -167,6 +168,12 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
                         <td class="num">{{ f.credito.saldoActual | currency: 'USD' }}</td>
                         <td class="num">{{ f.credito.cargosPorPagar | currency: 'USD' }}</td>
                         <td class="num"><strong>{{ f.credito.totalDeuda | currency: 'USD' }}</strong></td>
+                        <td>
+                          @for (e of f.credito.entregas; track $index) {
+                            <div>{{ e.fecha | date: 'dd/MM/yyyy' : 'UTC' }}@if (f.credito.entregas.length > 1) { <span class="suave"> · {{ e.importe | currency: 'USD' }}</span> }</div>
+                          } @empty { — }
+                          @if (f.credito.vence) { <div class="suave">vence {{ f.credito.vence | date: 'dd/MM/yyyy' : 'UTC' }}</div> }
+                        </td>
                       </tr>
                     }
                   </tbody>
@@ -177,6 +184,7 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
                       <td class="num">{{ suma(t, 'saldoActual') | currency: 'USD' }}</td>
                       <td class="num">{{ suma(t, 'cargosPorPagar') | currency: 'USD' }}</td>
                       <td class="num">{{ suma(t, 'totalDeuda') | currency: 'USD' }}</td>
+                      <td></td>
                     </tr>
                   </tfoot>
                 </table>

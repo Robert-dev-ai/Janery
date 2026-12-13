@@ -682,6 +682,10 @@ export interface CreditoCartera {
   ahorroLetras: number | null;
   encaje: number | null;
   totalDeuda: number;
+  /** Cuándo y cuánto dinero recibió: una vez, o cada retiro en los cupos. */
+  entregas: { fecha: string; importe: number }[];
+  /** Día del pago del emergente de cliente. */
+  vence: string | null;
 }
 
 export interface PersonaCartera {

@@ -309,6 +309,10 @@ class AreaSociosContabilidadIntegrationTest {
         assertThat(c.get("letras").asInt()).isEqualTo(6);
         assertThat(c.get("saldoActual").decimalValue()).isLessThan(new BigDecimal("300.00"));
         assertThat(c.get("letra").decimalValue().signum()).isPositive();
+        assertThat(c.get("entregas")).hasSize(1);
+        assertThat(c.get("entregas").get(0).get("importe").decimalValue()).isEqualByComparingTo("300.00");
+        assertThat(c.get("entregas").get(0).get("fecha").asText()).matches("\\d{4}-\\d{2}-\\d{2}");
+        assertThat(c.get("vence").isNull()).isTrue();
         assertThat(deudor.get("totalDeuda").decimalValue()).isEqualByComparingTo(c.get("totalDeuda").decimalValue());
 
         JsonNode ahorros = json.readTree(mvc.perform(get("/api/v1/socios/general/ahorros").header(HttpHeaders.AUTHORIZATION, socioAuth))

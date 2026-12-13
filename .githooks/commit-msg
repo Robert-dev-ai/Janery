@@ -1,0 +1,30 @@
+#!/bin/sh
+# Rechaza los mensajes que no siguen Conventional Commits: ver docs/commits-y-versiones.md.
+# Se activa con: git config core.hooksPath .githooks
+
+titulo=$(grep -v '^#' "$1" | head -n 1)
+
+case "$titulo" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) exit 0 ;;
+esac
+
+tipos='feat|fix|perf|refactor|style|test|docs|build|ci|chore|revert'
+if ! printf '%s\n' "$titulo" | grep -Eq "^($tipos)(\([a-z0-9-]+\))?!?: [^ ].*[^.]$"; then
+  echo "El mensaje no sigue la convención: <tipo>(<alcance>): <descripción>" >&2
+  echo "  Tipos: feat, fix, perf, refactor, style, test, docs, build, ci, chore, revert" >&2
+  echo "  Ejemplo: feat(cartera): fecha de entrega de los emergentes" >&2
+  echo "  Recibido: $titulo" >&2
+  echo "  Guía: docs/commits-y-versiones.md" >&2
+  exit 1
+fi
+
+largo=$(printf '%s' "$titulo" | wc -m)
+if [ "$largo" -gt 100 ]; then
+  echo "La primera línea tiene $largo caracteres; el máximo es 100." >&2
+  exit 1
+fi
+
+if [ "$(sed -n '2p' "$1")" != "" ] && [ "$(sed -n '2p' "$1" | cut -c1)" != "#" ]; then
+  echo "Deja una línea en blanco entre el título y el cuerpo." >&2
+  exit 1
+fi

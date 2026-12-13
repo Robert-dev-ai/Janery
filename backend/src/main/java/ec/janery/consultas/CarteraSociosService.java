@@ -1,6 +1,7 @@
 package ec.janery.consultas;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -26,13 +27,18 @@ public class CarteraSociosService {
     /**
      * Un crédito activo. En los créditos a letras, la letra es la próxima por pagar, con su desglose; en los emergentes
      * (cupo) no hay letra y lo que corre es el interés y el desgravamen. cargosPorPagar es ese interés y desgravamen en
-     * los emergentes, y la mora en los créditos a letras.
+     * los emergentes, y la mora en los créditos a letras. entregas es cuándo y cuánto dinero recibió la persona: una sola
+     * en los créditos con fecha de inicio (a letras y emergente de cliente) y cada retiro en los cupos. vence es el día
+     * del pago del emergente de cliente.
      */
     public record CreditoCartera(Long id, String codigo, String familia, String modalidad, boolean existente,
             BigDecimal saldoInicial, BigDecimal saldoActual, Integer plazoMeses, BigDecimal letra, BigDecimal letraCapital,
             BigDecimal letraInteres, BigDecimal letraDesgravamen, BigDecimal letraAhorro, BigDecimal cargosPorPagar,
             int letrasPagadas, int letras, int letrasAtrasadas, BigDecimal ahorroLetras, BigDecimal encaje,
-            BigDecimal totalDeuda) {
+            BigDecimal totalDeuda, List<Entrega> entregas, LocalDate vence) {
+    }
+
+    public record Entrega(LocalDate fecha, BigDecimal importe) {
     }
 
     public record PersonaCartera(Long id, String nombre, boolean socio, List<CreditoCartera> creditos,
@@ -59,12 +65,13 @@ public class CarteraSociosService {
         if (porPersona.isEmpty()) {
             return List.of();
         }
+        Map<Long, List<Entrega>> entregas = entregas(porPersona.values().stream().flatMap(List::stream).map(CreditoVista::id).toList());
         return jdbc.sql("""
                 SELECT p.id, p.apellidos || ' ' || p.nombres AS nombre,
                        EXISTS (SELECT 1 FROM socios s WHERE s.persona_id = p.id AND s.estado = 'ACTIVO') AS socio
                 FROM personas p WHERE p.id IN (:ids)
                 """ + " ORDER BY " + OrdenPersonas.ORDEN).param("ids", porPersona.keySet()).query((rs, n) -> {
-            List<CreditoCartera> lista = porPersona.get(rs.getLong("id")).stream().map(CarteraSociosService::fila).toList();
+            List<CreditoCartera> lista = porPersona.get(rs.getLong("id")).stream().map(c -> fila(c, entregas.getOrDefault(c.id(), List.of()))).toList();
             return new PersonaCartera(rs.getLong("id"), rs.getString("nombre"), rs.getBoolean("socio"), lista,
                     suma(lista.stream().map(CreditoCartera::saldoActual).toList()),
                     suma(lista.stream().map(CreditoCartera::cargosPorPagar).toList()),
@@ -122,7 +129,27 @@ public class CarteraSociosService {
         }).list();
     }
 
-    private static CreditoCartera fila(CreditoVista c) {
+    /**
+     * Los cupos reciben dinero en cada retiro aprobado; los demás, una vez, en su fecha de inicio, que en los créditos
+     * anteriores a Janery es la que se registró y no el día en que se cargaron.
+     */
+    private Map<Long, List<Entrega>> entregas(List<Long> ids) {
+        Map<Long, List<Entrega>> resultado = new java.util.HashMap<>();
+        jdbc.sql("""
+                SELECT c.id, c.fecha_inicio AS fecha, c.importe FROM creditos c
+                WHERE c.id IN (:ids) AND c.familia NOT IN ('EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL') AND c.fecha_inicio IS NOT NULL
+                UNION ALL
+                SELECT d.credito_id, CAST(d.creado_en AT TIME ZONE 'America/Guayaquil' AS date), d.importe
+                FROM desembolsos_credito d JOIN creditos c ON c.id = d.credito_id
+                WHERE d.credito_id IN (:ids) AND c.familia IN ('EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL')
+                ORDER BY 2, 1
+                """).param("ids", ids).query((rs, n) -> new Object[] { rs.getLong(1),
+                        new Entrega(rs.getObject(2, LocalDate.class), rs.getBigDecimal(3)) }).list()
+                .forEach(f -> resultado.computeIfAbsent((Long) f[0], k -> new java.util.ArrayList<>()).add((Entrega) f[1]));
+        return resultado;
+    }
+
+    private static CreditoCartera fila(CreditoVista c, List<Entrega> entregas) {
         boolean linea = c.cuotas().isEmpty();
         CuotaVista proxima = c.cuotas().stream().filter(q -> !c.cuotasPagadas().contains(q.numero())).findFirst().orElse(null);
         BigDecimal cargos = linea ? c.interes().add(c.desgravamen()) : c.moraPendiente();
@@ -130,7 +157,8 @@ public class CarteraSociosService {
                 c.plazoMeses(), proxima == null ? null : proxima.total(), proxima == null ? null : proxima.capital(),
                 proxima == null ? null : proxima.interes(), proxima == null ? null : proxima.fondoDesgravamen(),
                 proxima == null ? null : proxima.ahorroLetras(), cargos, c.cuotasPagadas().size(), c.cuotas().size(),
-                c.letrasAtrasadas(), c.ahorroLetras(), c.encajeDevuelto() ? null : c.encaje(), c.totalPendiente());
+                c.letrasAtrasadas(), c.ahorroLetras(), c.encajeDevuelto() ? null : c.encaje(), c.totalPendiente(),
+                entregas, "EMERGENTE_CLIENTE".equals(c.familia()) && proxima != null ? proxima.vencimiento() : null);
     }
 
     private static BigDecimal suma(List<BigDecimal> importes) {
