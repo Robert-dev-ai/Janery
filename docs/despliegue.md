@@ -87,6 +87,8 @@ Los planes gratuitos cambian: confirmar las condiciones vigentes de Render, Neon
 
 ## 9. Versión de la aplicación
 
+Desde el 13/12/2026 la versión sigue Semantic Versioning y los commits Conventional Commits: el tipo de los commits decide qué número sube. Guía completa: [commits-y-versiones.md](commits-y-versiones.md).
+
 Decisión del propietario (29/11/2026): **cada push a `main` o publicación en producción sube la versión**, la que se ve al final de la página. Render publica cada push a `main`, así que la versión se cambia antes, en la misma rama. Si un push lleva varios commits, sube una sola vez. Los push a otras ramas no la cambian.
 
 ### Qué número subir
@@ -95,8 +97,8 @@ El formato es `MAYOR.MENOR.PARCHE`. Si un push trae cambios de varios tipos, man
 
 | Cambio | Qué sube | Ejemplo |
 |---|---|---|
-| Algo nuevo para las personas: pantalla, función o regla de negocio | MENOR, y PARCHE vuelve a 0 | 0.15.1 → 0.16.0 |
-| Corrección, rendimiento, pruebas, configuración o documentación | PARCHE | 0.15.1 → 0.15.2 |
+| Algo nuevo para las personas: pantalla, función o regla de negocio (commits `feat`) | MENOR, y PARCHE vuelve a 0 | 0.15.1 → 0.16.0 |
+| Corrección, rendimiento, pruebas, configuración o documentación (`fix`, `perf`, `test`, `docs`…) | PARCHE | 0.15.1 → 0.15.2 |
 | Cambio de etapa, como la 1.0.0: solo lo decide el propietario | MAYOR, y los demás vuelven a 0 | 0.15.1 → 1.0.0 |
 
 Cada número se compara entero: después de 0.9.0 sigue 0.10.0. Nunca se repite ni se baja una versión; si se revierte un cambio, el push que lo revierte también la sube.
@@ -111,7 +113,8 @@ Cada número se compara entero: después de 0.9.0 sigue 0.10.0. Nunca se repite 
    cd frontend; npm version 0.16.0 --no-git-tag-version   # con el número que corresponda
    ```
 
-4. Incluir los tres archivos en el push.
-5. Cuando Render termine de publicar, comprobar que el pie muestra la versión nueva.
+4. Pasar «Sin publicar» de `CHANGELOG.md` a la versión nueva, con la fecha.
+5. Commit `chore(release): X.Y.Z` con los cuatro archivos y etiqueta anotada `vX.Y.Z` en él; subir la etiqueta junto con `main` ([commits-y-versiones.md](commits-y-versiones.md), sección 3).
+6. Cuando Render termine de publicar, comprobar que el pie muestra la versión nueva.
 
 El 29/11/2026 se pasó de 0.2.0 a 0.15.1: se aplicó esta regla a cada cambio integrado en `main` desde la 0.2.0 y a las mejoras de rendimiento por publicar. Las versiones intermedias no se publicaron con su número.

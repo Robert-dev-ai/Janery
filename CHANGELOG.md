@@ -1,0 +1,86 @@
+# Registro de cambios
+
+Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
+[Semantic Versioning](https://semver.org/lang/es/); la regla para elegir el número está en
+[docs/commits-y-versiones.md](docs/commits-y-versiones.md).
+
+## [Sin publicar]
+
+### Nuevo
+
+- Cartera de créditos: la tabla de emergentes muestra cuándo se entregó el dinero (cada retiro, en los cupos) y el
+  vencimiento del emergente de cliente.
+- Nieve de Navidad, gorrito sobre la foto de perfil y acebo junto a la marca del panel.
+- Visor de documentos en la misma pestaña y documentos de crédito.
+
+### Cambiado
+
+- Libro diario como lo lleva el propietario: cada cobro es lo que se pagó y cada retiro una fila; lo que no mueve la
+  caja entra y sale por el mismo monto; reserva y ganancias plegadas; quién y cuándo, al pulsar.
+- Fechas en formato dd/MM/yyyy.
+
+### Corregido
+
+- Libro diario: los aportes de un cobro también cuentan como ingreso.
+- Celular: la cabecera ya no ensancha la página.
+
+## [0.17.0] - 2026-12-11
+
+### Nuevo
+
+- WhatsApp a un clic: comprobantes en PDF, avisos, recordatorios y estado de cuenta.
+
+### Corregido
+
+- Sin avisos de métodos obsoletos en el backend.
+
+## [0.16.1] - 2026-12-06
+
+### Cambiado
+
+- Se quitan las rutas de datos anteriores; Pagar muestra el total por pagar.
+
+## [0.16.0] - 2026-12-06
+
+### Nuevo
+
+- Ventanilla con todos los trámites, libro diario como hoja y menú más simple.
+
+## [0.15.3] - 2026-12-06
+
+### Corregido
+
+- GitHub visita el servidor cada 10 minutos para que no se duerma.
+
+## [0.15.2] - 2026-11-29
+
+### Corregido
+
+- El logo lleva al inicio del panel y la rueda del ratón ya no cambia importes.
+
+## [0.15.1] - 2026-11-29
+
+### Nuevo
+
+- Estado de caja descargable en Excel para Presidencia y Tesorería, con el libro diario del mes.
+- La ventanilla muestra en qué se va cada pago.
+
+### Cambiado
+
+- Pantallas más rápidas.
+- El emergente cobra primero sus cargos.
+
+## [0.2.0] - 2026-11-02
+
+### Nuevo
+
+- Primera versión completa: acceso, comprobantes, aprobación conjunta y simulador.
+
+[Sin publicar]: https://github.com/Robert-dev-ai/Janery/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Robert-dev-ai/Janery/compare/v0.16.1...v0.17.0
+[0.16.1]: https://github.com/Robert-dev-ai/Janery/compare/v0.16.0...v0.16.1
+[0.16.0]: https://github.com/Robert-dev-ai/Janery/compare/v0.15.3...v0.16.0
+[0.15.3]: https://github.com/Robert-dev-ai/Janery/compare/v0.15.2...v0.15.3
+[0.15.2]: https://github.com/Robert-dev-ai/Janery/compare/v0.15.1...v0.15.2
+[0.15.1]: https://github.com/Robert-dev-ai/Janery/compare/v0.2.0...v0.15.1
+[0.2.0]: https://github.com/Robert-dev-ai/Janery/releases/tag/v0.2.0

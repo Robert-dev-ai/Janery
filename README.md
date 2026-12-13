@@ -59,6 +59,7 @@ Leer todos los documentos de `docs/` antes de programar:
 - Toda operación financiera y cambio administrativo relevante debe tener historial.
 - La autorización se aplica en backend, no solo ocultando botones.
 - Subir la versión de la aplicación en cada push a `main` o publicación en producción: [docs/despliegue.md](docs/despliegue.md), sección 9.
+- Commits con Conventional Commits y versiones con Semantic Versioning, etiquetas `vX.Y.Z` y [CHANGELOG.md](CHANGELOG.md): [docs/commits-y-versiones.md](docs/commits-y-versiones.md). En cada clon: `git config core.hooksPath .githooks`.
 - Trabajar por fases, presentar avances y probar antes de declarar terminada una función.
 
 ## Tecnologías acordadas
