@@ -75,6 +75,8 @@ El plan gratuito de Render apaga el servicio tras 15 minutos sin visitas, y la s
 
 Hay un segundo vigilante, `.github/workflows/despertar.yml`, que hace la misma visita cada 10 minutos desde GitHub Actions. Se agregó el 06/12/2026: desde el 05/12 Cloudflare, delante de Render, respondía a cron-job.org con un desafío anti-bots (403, `cf-mitigated: challenge`); sin visitas, Render apagó el servicio y luego devolvía 503 sin despertarlo. Además, cron-job.org espera 30 s como máximo y despertar el servicio tarda cerca de 2 minutos, así que cada visita con el servicio dormido queda como error; el workflow espera hasta 3 minutos y reintenta. Como el repositorio es público, no gasta minutos de Actions. GitHub puede retrasar las ejecuciones programadas y las desactiva tras 60 días sin actividad en el repositorio. Si falla, aparece en rojo en la pestaña *Actions*; también se puede lanzar a mano desde allí (*Run workflow*).
 
+Desde el 14/12/2026 la propia aplicación se mantiene despierta (`MantenerDespierto`): visita su dirección pública cada 5 minutos. GitHub ejecutaba el workflow unas 2 veces al día en lugar de cada 10 minutos, y esa mañana el servicio amaneció dormido. Se activa sola en Render, que define `RENDER_EXTERNAL_URL`; no corre en local ni en el simulador. Si una visita falla, queda un aviso en los logs. No puede despertar un servicio ya apagado: para eso siguen cron-job.org y el workflow. Encendido todo el mes gasta unas 744 de las 750 horas gratuitas, que se comparten entre los servicios gratuitos de la misma cuenta.
+
 ### Pasos para publicar (una vez)
 
 1. Antes, lo marcado como necesario en `decisiones-pendientes.md`, en especial separar los datos reales de la rama `development` de Neon y usar una contraseña de base propia.

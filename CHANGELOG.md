@@ -6,6 +6,10 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+### Corregido
+
+- El servicio de Render ya no se duerme por falta de visitas: la aplicación visita su propia dirección cada 5 minutos.
+
 ## [0.18.0] - 2026-12-13
 
 ### Nuevo
