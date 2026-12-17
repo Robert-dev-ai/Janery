@@ -111,5 +111,25 @@ Propuesto, pendiente de aprobar:
 Orden propuesto: cuenta propia e historial; interruptor de ganancias; cierre mensual con bloqueo y aviso; informe mensual;
 uso de la reserva en el cierre anual.
 
+## 10. Automatizar mensajes y notificaciones (conversado el 16/12/2026, sin decidir)
+
+Hoy los mensajes de WhatsApp se envían a un clic: Janery abre el chat con el texto escrito y quien atiende pulsa enviar
+(decisión del 06/12/2026: sin envío automático ni servicio de pago). Nada de lo siguiente está implementado.
+
+Opciones vistas:
+
+- **API oficial de WhatsApp (Meta Cloud API):** la única forma de escribirle por WhatsApp a cualquier socio de forma
+  automática y sin riesgo. Cobra centavos por mensaje, necesita plantillas aprobadas por Meta (recordatorios, recibos,
+  avisos de crédito) y una cuenta de empresa verificada. Se llamaría desde el backend con una tarea programada; n8n no
+  hace falta, porque los límites y el costo los pone WhatsApp y no la herramienta. Cambia la decisión de no pagar.
+- **Bot de Telegram:** oficial, gratis y sin riesgo de bloqueo. Sirve para los avisos a quien atiende (solicitudes
+  nuevas, pagos, resumen diario) y, de forma opcional, para los socios que lo acepten: cada uno pulsa «Iniciar» una vez
+  desde un botón en Janery que vincula su cuenta. Los demás siguen con WhatsApp a un clic.
+- **Descartadas:** APIs no oficiales de WhatsApp (Evolution, WAHA, Baileys), porque WhatsApp puede bloquear el número;
+  CallMeBot, porque solo envía a quien lo activó y un tercero vería los saldos.
+
+Propuesta: Telegram para los avisos internos y como canal opcional de los socios, sin tocar el WhatsApp a un clic.
+Pendiente que el propietario decida si se agrega Telegram y si se aprueba el gasto de la API oficial de Meta.
+
 ## 8. Nota de alcance
 El cierre de cuenta, admisión/salida de socios y aplicación de ahorro letras/encaje a última cuota deben mantenerse simples en primera versión. No desarrollar flujos complejos anticipadamente.
