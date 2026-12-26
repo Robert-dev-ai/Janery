@@ -62,6 +62,10 @@ public class VentanillaController {
             @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe, @Min(1) @Max(600) Integer plazoMeses) {
     }
 
+    /** mes: el que se agrega, 2 o 3. */
+    public record MesEmergenteRequest(@NotNull @Min(2) @Max(3) Integer mes) {
+    }
+
     private final VentanillaService service;
 
     @GetMapping("/personas")
@@ -83,6 +87,14 @@ public class VentanillaController {
                     "Indique un importe mayor que cero, con hasta dos decimales");
         }
         return service.desglosar(usuarioId, creditoId, importe.setScale(2));
+    }
+
+    /** Un mes más de un emergente de cliente: suma su interés y desgravamen a lo que debe. */
+    @PostMapping("/personas/{usuarioId}/creditos/{creditoId}/meses")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void agregarMes(@AuthenticationPrincipal Jwt jwt, @PathVariable Long usuarioId, @PathVariable Long creditoId,
+            @Valid @RequestBody MesEmergenteRequest r) {
+        service.agregarMesEmergente(id(jwt), usuarioId, creditoId, r.mes());
     }
 
     /** Multiparte: «datos» con el cobro en JSON y «archivos» con el comprobante, obligatorio solo en transferencia. */

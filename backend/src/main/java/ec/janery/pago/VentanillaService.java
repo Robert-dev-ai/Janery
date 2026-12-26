@@ -115,6 +115,12 @@ public class VentanillaService {
         return pagosCredito.desglosar(usuarioId, creditoId, importe);
     }
 
+    /** Agrega el mes siguiente a un emergente de cliente, para cobrar su interés. No cobra nada todavía. */
+    @Transactional
+    public void agregarMesEmergente(Long actorId, Long usuarioId, Long creditoId, int mes) {
+        pagosCredito.agregarMesEmergente(actorId, usuarioId, creditoId, mes);
+    }
+
     /**
      * Cobra todo de una vez. Con dinero, a nombre de quien lo entregó, y puede incluir lo de otras personas. Con el saldo
      * de la cuenta o de un ahorro, solo lo de esa misma persona: no se pasa dinero de una cuenta a otra.

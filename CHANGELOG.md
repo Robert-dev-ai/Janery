@@ -6,6 +6,11 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+### Corregido
+
+- Ventanilla: el emergente de cliente puede durar hasta 3 meses y se puede cobrar el interés de cada uno.
+- Cartera de créditos: los emergentes de cliente muestran su interés y desgravamen por pagar, no solo la mora.
+
 ## [0.18.1] - 2026-12-14
 
 ### Corregido

@@ -134,6 +134,12 @@ interface Linea {
               } @else if (concepto()) {
                 <label>Importe (USD) <input type="number" min="0" step="any" name="importe" placeholder="0" [(ngModel)]="importe" (ngModelChange)="consultarDesglose()" /></label>
                 @if (creditoElegido(); as c) {
+                  @if (c.mesSiguiente && c.cargoMes) {
+                    <p class="suave">El mes {{ c.mesSiguiente - 1 }} de este emergente ya terminó. Si la persona sigue otro mes, agréguelo para cobrar su interés.</p>
+                    <button type="button" class="secundario" [disabled]="enviando()" (click)="agregarMes(c.id, c.mesSiguiente, c.cargoMes)">
+                      Agregar mes {{ c.mesSiguiente }} ({{ c.cargoMes | currency: 'USD' }})
+                    </button>
+                  }
                   @if (vistaPrevia(); as partes) {
                     <div role="status">
                       <strong>{{ yaAgregado() ? 'Junto con lo ya agregado a este crédito, se reparte así:' : 'Este pago se reparte así:' }}</strong>
@@ -517,6 +523,39 @@ export class Ventanilla {
     this.meses.set(new Set());
     this.importe = this.creditoElegido()?.proximaLetra ?? null;
     this.consultarDesglose();
+  }
+
+  /** El mes queda en el crédito aunque no se cobre ahora; por eso se confirma. Deja listo el importe de ese mes. */
+  protected async agregarMes(creditoId: number, mes: number, cargo: number): Promise<void> {
+    const f = this.ficha();
+    if (!f || !await this.dialogo.confirmar(
+      `¿Agregar el mes ${mes} al emergente de ${f.persona.nombre}? Su deuda sube ${cargo.toFixed(2)} USD de interés y desgravamen. No se puede deshacer.`,
+      'Agregar mes')) {
+      return;
+    }
+    const usuarioId = f.persona.usuarioId;
+    this.error.set(null);
+    this.enviando.set(true);
+    this.api.agregarMesEmergente(usuarioId, creditoId, mes).pipe(
+      switchMap(() => this.api.fichaVentanilla(usuarioId)),
+    ).subscribe({
+      next: (nueva) => {
+        this.enviando.set(false);
+        this.guardarFicha(nueva);
+        if (this.ficha()?.persona.usuarioId === usuarioId) {
+          this.ficha.set(nueva);
+          if (this.creditoElegido()?.id === creditoId) {
+            this.importe = cargo;
+            this.consultarDesglose();
+          }
+        }
+      },
+      error: (e) => {
+        this.enviando.set(false);
+        this.error.set(mensajeDeError(e));
+        this.refrescarFichas();
+      },
+    });
   }
 
   /** Pregunta al servidor en qué se irá el pago: es el mismo cálculo con el que se cobra. */

@@ -194,7 +194,7 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
         }
         <p class="suave">
           En los créditos a letras, el desglose es el de la próxima letra por pagar y el total de la deuda suma todas las letras que faltan,
-          con su interés, fondo de desgravamen (F.D.), ahorro y mora. En los emergentes, la deuda es el saldo más el interés y el F.D. corridos hasta hoy.
+          con su interés, fondo de desgravamen (F.D.), ahorro y mora. En los emergentes, la deuda es el saldo más el interés y el F.D. por pagar, con la mora en los de clientes.
         </p>
       }
     }

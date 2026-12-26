@@ -67,6 +67,7 @@ public final class HistorialSql {
         ACCIONES.put("CREDITO_RECHAZADO", "Rechazó el crédito de");
         ACCIONES.put("CREDITO_DESEMBOLSADO", "Desembolsó el crédito de");
         ACCIONES.put("CREDITO_PAGO", "Pagó su crédito");
+        ACCIONES.put("EMERGENTE_MES_AGREGADO", "Agregó un mes al emergente de");
         ACCIONES.put("CREDITO_PRECANCELADO", "Pagó todo su crédito por adelantado");
         ACCIONES.put("CREDITO_FINALIZADO", "Terminó de pagar su crédito");
         ACCIONES.put("CUPO_SOLICITADO", "Pidió dinero de su cupo emergente");

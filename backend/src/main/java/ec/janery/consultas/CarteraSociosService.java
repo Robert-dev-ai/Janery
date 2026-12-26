@@ -27,7 +27,7 @@ public class CarteraSociosService {
     /**
      * Un crédito activo. En los créditos a letras, la letra es la próxima por pagar, con su desglose; en los emergentes
      * (cupo) no hay letra y lo que corre es el interés y el desgravamen. cargosPorPagar es ese interés y desgravamen en
-     * los emergentes, y la mora en los créditos a letras. entregas es cuándo y cuánto dinero recibió la persona: una sola
+     * los emergentes (con su mora en el de cliente), y la mora en los créditos a letras. entregas es cuándo y cuánto dinero recibió la persona: una sola
      * en los créditos con fecha de inicio (a letras y emergente de cliente) y cada retiro en los cupos. vence es el día
      * del pago del emergente de cliente.
      */
@@ -152,7 +152,9 @@ public class CarteraSociosService {
     private static CreditoCartera fila(CreditoVista c, List<Entrega> entregas) {
         boolean linea = c.cuotas().isEmpty();
         CuotaVista proxima = c.cuotas().stream().filter(q -> !c.cuotasPagadas().contains(q.numero())).findFirst().orElse(null);
-        BigDecimal cargos = linea ? c.interes().add(c.desgravamen()) : c.moraPendiente();
+        // El emergente de cliente tiene cuota, pero su columna es la de los emergentes: interés, desgravamen y mora.
+        BigDecimal cargos = linea ? c.interes().add(c.desgravamen())
+                : "EMERGENTE_CLIENTE".equals(c.familia()) ? c.totalPendiente().subtract(c.capitalPendiente()) : c.moraPendiente();
         return new CreditoCartera(c.id(), c.codigo(), c.familia(), c.modalidad(), c.existente(), c.importe(), c.capitalPendiente(),
                 c.plazoMeses(), proxima == null ? null : proxima.total(), proxima == null ? null : proxima.capital(),
                 proxima == null ? null : proxima.interes(), proxima == null ? null : proxima.fondoDesgravamen(),

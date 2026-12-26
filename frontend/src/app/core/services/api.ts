@@ -572,7 +572,9 @@ export interface OpcionesPago {
   nombre: string;
   socio: boolean;
   /** proximaLetra: lo que falta de la letra en curso; valorLetra: la letra completa, en dólares enteros. */
-  creditos: { id: number; codigo: string; familia: string; modalidad: string | null; proximaLetra: number | null; totalPendiente: number; valorLetra: number | null }[];
+  /** mesSiguiente y cargoMes: el mes que ya se puede agregar a un emergente de cliente y su costo; null si no. */
+  creditos: { id: number; codigo: string; familia: string; modalidad: string | null; proximaLetra: number | null; totalPendiente: number; valorLetra: number | null;
+    mesSiguiente: number | null; cargoMes: number | null }[];
   ahorros: { id: number; codigo: string; nombre: string }[];
   aporteMensual: number | null;
   aporteCajaChica: number | null;
@@ -1464,6 +1466,11 @@ export class ApiService {
   desglosarPago(usuarioId: number, creditoId: number, importe: number): Observable<PartePago[]> {
     return this.http.get<PartePago[]>(`${this.base}/ventanilla/personas/${usuarioId}/creditos/${creditoId}/desglose`,
       { params: { importe } });
+  }
+
+  /** Suma a un emergente de cliente el interés y el desgravamen de otro mes. No cobra nada. */
+  agregarMesEmergente(usuarioId: number, creditoId: number, mes: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/ventanilla/personas/${usuarioId}/creditos/${creditoId}/meses`, { mes });
   }
 
   /** Se aplica al momento. El comprobante es opcional: el tesorero recibe el pago en persona. */

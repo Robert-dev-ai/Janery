@@ -47,7 +47,7 @@ No inventar tasas, fórmulas, plazos, periodicidad ni reglas de mora.
 
 1. Límite general indicado: USD 300, configurable.
 2. El cliente puede obtenerlo una vez al mes.
-3. Debe pagarlo al mes siguiente.
+3. Dura 1, 2 o 3 meses (decisión del propietario, 26/12/2026; antes, uno solo) y cada mes lleva su interés y su desgravamen: ver sección 10.
 4. Tasas indicadas para clientes:
    - Interés: 3,5 % mensual.
    - Fondo de desgravamen: 0,25 % mensual.
@@ -166,6 +166,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Encaje:** porcentaje del importe, cobrado al aprobar según lo elegido al solicitar (sección 15).
 - **Tasas de un crédito a letras:** quedan fijadas al solicitarlo.
 - **Emergente de cliente:** interés y desgravamen de un mes sobre el importe, en una sola cuota que vence un mes después de aprobarse. Un pago parcial cubre primero el interés, luego el desgravamen y después el capital (definido por el propietario el 29/11/2026); la mora, al final. Se aprueba antes de desembolsar (sección 15).
+- **Meses 2 y 3 del emergente de cliente (definido por el propietario el 26/12/2026):** puede durar hasta 3 meses, y cada mes se cobra interés y desgravamen. La ventanilla agrega el mes siguiente cuando terminó el anterior y aún se debe capital; no se agrega solo. Criterios del desarrollo, pendientes de confirmación: el cargo se calcula sobre el capital que aún debe, con las tasas del crédito, y el vencimiento pasa al final del mes agregado, desde donde corre la mora.
 - **Cupo de socio:** interés y desgravamen diarios simples sobre el capital utilizado. Cada pago cubre primero cargos y luego capital. No tiene fecha de vencimiento. Cada disposición actualiza la tasa a la vigente.
 - **Promociones:** usan solo la tasa de 0,05 % diario, sin desgravamen. El máximo cuenta todo lo retirado en la promoción, aunque se haya pagado.
 - **Perfil:** quien es socio usa las condiciones de socio; el resto, las de cliente.

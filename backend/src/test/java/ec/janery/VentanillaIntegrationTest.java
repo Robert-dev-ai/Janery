@@ -404,7 +404,92 @@ class VentanillaIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, bearer(p.token()))).andExpect(status().isForbidden());
     }
 
+    /** El emergente de cliente dura hasta 3 meses y cada uno cobra su interés, aunque ya se pagara el anterior. */
+    @Test
+    void elEmergenteDeClienteCobraElInteresDeCadaMesHastaTres() throws Exception {
+        Persona p = persona();
+        String r = mvc.perform(post("/api/v1/creditos/emergentes/solicitudes").header("Idempotency-Key", UUID.randomUUID().toString())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(p.token())).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"importe\":100.00}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long id = json.readTree(r).get("id").asLong();
+        mvc.perform(post("/api/v1/admin/creditos/" + id + "/aprobar").header(HttpHeaders.AUTHORIZATION, bearer(presidente())))
+                .andExpect(status().isNoContent());
+        cobrarCredito(p, id, "3.75");
+        // El primer mes no terminó: no se ofrece otro ni se admite.
+        assertThat(opcionCredito(p).get("mesSiguiente").isNull()).isTrue();
+        agregarMes(p, id, 2, presidente()).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("MES_NO_DISPONIBLE"));
+
+        // Va por el tercer mes: recibió el dinero hace dos meses y unos días.
+        java.time.LocalDate inicio = java.time.LocalDate.now(java.time.ZoneId.of("America/Guayaquil")).minusMonths(2).minusDays(5);
+        jdbc.update("update creditos set fecha_inicio = ? where id = ?", inicio, id);
+        jdbc.update("update cuotas_credito set vencimiento = ? where credito_id = ?", inicio.plusMonths(1), id);
+        assertThat(opcionCredito(p).get("mesSiguiente").asInt()).isEqualTo(2);
+        assertThat(opcionCredito(p).get("cargoMes").decimalValue()).isEqualByComparingTo("3.75");
+
+        agregarMes(p, id, 2, p.token()).andExpect(status().isForbidden());
+        agregarMes(persona(), id, 2, presidente()).andExpect(status().isNotFound());
+        agregarMes(p, id, 3, presidente()).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("MES_INVALIDO"));
+        agregarMes(p, id, 2, presidente()).andExpect(status().isNoContent());
+        // Repetirlo no agrega otro mes.
+        agregarMes(p, id, 2, presidente()).andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("MES_INVALIDO"));
+        JsonNode partes = cobrarCredito(p, id, "3.75");
+        assertThat(partes.get("interes").decimalValue()).isEqualByComparingTo("3.50");
+        assertThat(partes.get("desgravamen").decimalValue()).isEqualByComparingTo("0.25");
+        assertThat(partes.get("capital").decimalValue()).isEqualByComparingTo("0");
+
+        // El tercero se cobra sobre lo que aún debe: abonó 40 y quedan 60.
+        cobrarCredito(p, id, "40");
+        agregarMes(p, id, 3, presidente()).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("select vencimiento from cuotas_credito where credito_id = ?", java.time.LocalDate.class, id))
+                .isEqualTo(inicio.plusMonths(3));
+        // 60 + 2,10 + 0,15; aún no vence, así que no hay mora.
+        assertThat(opcionCredito(p).get("totalPendiente").decimalValue()).isEqualByComparingTo("62.25");
+        assertThat(cargosEnCartera(id)).isEqualByComparingTo("2.25");
+
+        // No hay cuarto mes, aunque también haya vencido.
+        jdbc.update("update cuotas_credito set vencimiento = ? where credito_id = ?", inicio, id);
+        assertThat(opcionCredito(p).get("mesSiguiente").isNull()).isTrue();
+        agregarMes(p, id, 4, presidente()).andExpect(status().isBadRequest());
+        jdbc.update("update cuotas_credito set vencimiento = ? where credito_id = ?", inicio.plusMonths(3), id);
+
+        cobrarCredito(p, id, "62.25");
+        assertThat(jdbc.queryForObject("select estado from creditos where id = ?", String.class, id)).isEqualTo("FINALIZADO");
+    }
+
     // --- Apoyo
+
+    private ResultActions agregarMes(Persona p, long credito, int mes, String token) throws Exception {
+        return mvc.perform(post("/api/v1/ventanilla/personas/" + p.usuario() + "/creditos/" + credito + "/meses")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token)).contentType(MediaType.APPLICATION_JSON).content("{\"mes\":" + mes + "}"));
+    }
+
+    private JsonNode opcionCredito(Persona p) throws Exception {
+        return ficha(p).get("opciones").get("creditos").get(0);
+    }
+
+    /** Cobra en efectivo y devuelve en qué se fue el pago. */
+    private JsonNode cobrarCredito(Persona p, long credito, String importe) throws Exception {
+        return json.readTree(cobrar(p, List.of(Map.of("usuarioId", p.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito,
+                "importe", new BigDecimal(importe))), "EFECTIVO", null, null, UUID.randomUUID().toString(), false)
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString())
+                .get("repartos").get(0).get("partes").get(0);
+    }
+
+    private BigDecimal cargosEnCartera(long credito) throws Exception {
+        Persona socio = persona();
+        hacerSocio(socio);
+        JsonNode cartera = json.readTree(mvc.perform(get("/api/v1/socios/general/cartera")
+                .header(HttpHeaders.AUTHORIZATION, bearer(login(socio.correo(), "Clave-Segura-1"))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        for (JsonNode persona : cartera) {
+            for (JsonNode c : persona.get("creditos")) {
+                if (c.get("id").asLong() == credito) {
+                    return c.get("cargosPorPagar").decimalValue();
+                }
+            }
+        }
+        throw new AssertionError("El crédito no está en la cartera");
+    }
 
     private ResultActions desglose(Persona p, long credito, String importe) throws Exception {
         return mvc.perform(get("/api/v1/ventanilla/personas/" + p.usuario() + "/creditos/" + credito + "/desglose")

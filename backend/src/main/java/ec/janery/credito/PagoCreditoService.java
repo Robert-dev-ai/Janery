@@ -154,6 +154,38 @@ public class PagoCreditoService {
         return operacion;
     }
 
+    /**
+     * Decisión del propietario (26/12/2026): un emergente de cliente dura 1, 2 o 3 meses y cada mes lleva su interés y su
+     * desgravamen. Agrega el siguiente, para poder cobrarlo. mes es el que se quiere agregar: si dos personas lo piden a
+     * la vez, el segundo intento no agrega otro.
+     */
+    @Transactional
+    public void agregarMesEmergente(Long actorId, Long usuarioId, Long creditoId, int mes) {
+        Long personaId = personaDe(usuarioId);
+        creditos.findById(creditoId).filter(x -> x.getPersonaId().equals(personaId))
+                .orElseThrow(() -> NegocioException.noEncontrado("Crédito no encontrado"));
+        cuentas.cuentaActivaBloqueada(personaId);
+        Credito c = bloquear(creditoId);
+        if (!ACTIVO.equals(c.getEstado()) || !cargosPrimero(c)) {
+            throw NegocioException.conflicto("ESTADO_INVALIDO", "Solo se agrega un mes a un emergente de cliente sin terminar");
+        }
+        if (mes != c.getPlazoMeses() + 1) {
+            throw NegocioException.conflicto("MES_INVALIDO", "Este emergente ya va por el mes " + c.getPlazoMeses());
+        }
+        CuotaCredito cuota = cuotas.findByCreditoIdOrderByNumero(c.getId()).get(0);
+        if (!c.admiteOtroMes(cuota, hoy())) {
+            throw NegocioException.conflicto("MES_NO_DISPONIBLE", "Solo se agrega un mes, hasta " + Credito.MESES_EMERGENTE
+                    + " en total, cuando terminó el anterior y aún se debe capital");
+        }
+        BigDecimal interes = c.interesDeUnMes();
+        BigDecimal desgravamen = c.desgravamenDeUnMes();
+        // Desde la fecha de inicio, para que un crédito del día 31 no pierda días al pasar por un mes corto.
+        cuota.agregarMes(interes, desgravamen, c.getFechaInicio().plusMonths(mes));
+        c.setPlazoMeses(mes);
+        auditoria.registrar(actorId, "EMERGENTE_MES_AGREGADO", MODULO, "credito", c.getId(), String.valueOf(mes - 1),
+                String.valueOf(mes), "interés " + interes.toPlainString() + ", desgravamen " + desgravamen.toPlainString());
+    }
+
     /** En qué se iría un pago hecho hoy, sin cobrar nada. Usa los mismos cálculos que el cobro. */
     @Transactional(readOnly = true)
     public List<Parte> desglosar(Long usuarioId, Long creditoId, BigDecimal importe) {

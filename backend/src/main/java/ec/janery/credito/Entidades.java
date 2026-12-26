@@ -63,6 +63,24 @@ final class Entidades {
             return "EMERGENTE_SOCIO".equals(familia) || "EMERGENTE_ESTACIONAL".equals(familia);
         }
 
+        /** Decisión del propietario (26/12/2026): el emergente de cliente dura 1, 2 o 3 meses. */
+        static final int MESES_EMERGENTE = 3;
+
+        /** Solo cuando terminó el mes en curso y todavía debe capital: así no se cobra un mes que no empezó. */
+        boolean admiteOtroMes(CuotaCredito cuota, LocalDate hoy) {
+            return "EMERGENTE_CLIENTE".equals(familia) && "ACTIVO".equals(estado) && plazoMeses < MESES_EMERGENTE
+                    && capitalPendiente.signum() > 0 && !hoy.isBefore(cuota.getVencimiento());
+        }
+
+        /** Interés de otro mes de un emergente de cliente: su misma tasa, sobre el capital que aún debe. */
+        BigDecimal interesDeUnMes() {
+            return CalculadoraCredito.porcentaje(capitalPendiente, tasaInteres);
+        }
+
+        BigDecimal desgravamenDeUnMes() {
+            return CalculadoraCredito.porcentaje(capitalPendiente, tasaDesgravamen);
+        }
+
         /** Interés de una línea hasta hoy, con lo aún no guardado. Sin redondear: se redondea al mostrar o cobrar. */
         BigDecimal interesHasta(LocalDate hoy) {
             return interesAcumulado.add(CalculadoraCredito.devengo(capitalPendiente, tasaInteres, diasSinDevengar(hoy)));
@@ -151,6 +169,14 @@ final class Entidades {
 
         BigDecimal pendiente() {
             return total.subtract(pagado());
+        }
+
+        /** Otro mes de un emergente de cliente: suma sus cargos y vence al terminar ese mes. */
+        void agregarMes(BigDecimal masInteres, BigDecimal masDesgravamen, LocalDate nuevoVencimiento) {
+            interes = interes.add(masInteres);
+            fondoDesgravamen = fondoDesgravamen.add(masDesgravamen);
+            total = total.add(masInteres).add(masDesgravamen);
+            vencimiento = nuevoVencimiento;
         }
 
         /** Días de atraso: corren desde el vencimiento hasta que se paga lo que no es mora. */

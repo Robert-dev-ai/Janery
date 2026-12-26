@@ -840,9 +840,10 @@ public class CreditoService {
     /**
      * Lo que se puede pagar de un crédito activo: lo que falta de la próxima letra (con su mora) y el total. valorLetra:
      * la letra completa, siempre en dólares enteros; si se adelantó parte, proximaLetra es menor (06/12/2026).
+     * mesSiguiente y cargoMes: el mes que ya se le puede agregar a un emergente de cliente y lo que costaría; null si no.
      */
     public record Deuda(Long id, Long personaId, String codigo, String familia, String modalidad, BigDecimal proximaLetra,
-            BigDecimal totalPendiente, BigDecimal valorLetra) {
+            BigDecimal totalPendiente, BigDecimal valorLetra, Integer mesSiguiente, BigDecimal cargoMes) {
     }
 
     /**
@@ -907,14 +908,16 @@ public class CreditoService {
             if (c.esLinea()) {
                 BigDecimal total = c.interesHasta(hoy).setScale(2, RoundingMode.HALF_UP)
                         .add(c.desgravamenHasta(hoy).setScale(2, RoundingMode.HALF_UP)).add(c.getCapitalPendiente());
-                return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), null, total, null);
+                return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), null, total, null, null, null);
             }
             List<CuotaCredito> pendientes = porCredito.getOrDefault(c.getId(), List.of()).stream()
                     .filter(q -> q.getPagadaEn() == null).toList();
             BigDecimal total = pendientes.stream().map(q -> q.deuda(hoy, c.getTasaMora())).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
             BigDecimal proxima = pendientes.isEmpty() ? null : pendientes.get(0).deuda(hoy, c.getTasaMora());
             BigDecimal valor = pendientes.isEmpty() ? null : pendientes.get(0).getTotal();
-            return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), proxima, total, valor);
+            boolean otroMes = !pendientes.isEmpty() && c.admiteOtroMes(pendientes.get(0), hoy);
+            return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), proxima, total, valor,
+                    otroMes ? c.getPlazoMeses() + 1 : null, otroMes ? c.interesDeUnMes().add(c.desgravamenDeUnMes()) : null);
         }).toList();
     }
 
