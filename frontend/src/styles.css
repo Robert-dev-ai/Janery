@@ -142,8 +142,7 @@
   .cabecera { @apply sticky top-0 z-20 flex items-center gap-2 border-b border-borde bg-superficie px-4 py-2.5 sm:gap-3 sm:px-6; }
   .cabecera-acciones { @apply ml-auto flex items-center gap-1 sm:gap-3; }
   /* Cambio entre portal y panel: siempre a la vista; en celular solo con su icono, y también arriba del menú. */
-  /* En el celular se cambia de panel desde el menú lateral (.cambio-movil): aquí no cabe junto al copo y la campana. */
-  .cambio-experiencia { @apply hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-primario/50 bg-primario-tenue px-2 py-1.5 text-sm font-medium text-primario-hondo hover:bg-primario hover:text-white hover:no-underline sm:px-3; }
+  .cambio-experiencia { @apply inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-primario/50 bg-primario-tenue px-2 py-1.5 text-sm font-medium text-primario-hondo hover:bg-primario hover:text-white hover:no-underline sm:px-3; }
   .oscuro .cambio-experiencia { @apply text-texto; }
   .cambio-movil { @apply mb-2 border-b border-current/15 pb-3 lg:hidden; }
   .cambio-movil .lateral-enlace { @apply border border-current/25; }
