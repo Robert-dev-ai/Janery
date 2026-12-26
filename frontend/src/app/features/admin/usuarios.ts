@@ -68,7 +68,7 @@ import { CrearCuentaForm } from './crear-cuenta';
                   <button type="button" class="enlace-boton" (click)="corregirCorreo(u)">Corregir correo</button>
                   @if (u.nombres) {
                     @if (editandoTelefono() === u.id) {
-                      <form class="mt-2 flex flex-col gap-1" (ngSubmit)="guardarTelefono(u)">
+                      <form class="mt-2 flex min-w-64 flex-col gap-1" (ngSubmit)="guardarTelefono(u)">
                         <app-campo-telefono name="telefono" [etiqueta]="'Teléfono de ' + quien(u)" [(ngModel)]="telefono" />
                         <span class="acciones">
                           <button type="submit" [disabled]="!telefonoListo()">Guardar</button>
