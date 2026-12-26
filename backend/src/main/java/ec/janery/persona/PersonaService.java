@@ -69,6 +69,21 @@ public class PersonaService {
         }
     }
 
+    /**
+     * Pedido del propietario (26/12/2026): para quien lo escribió mal o cambió de número. En el historial queda quién lo
+     * corrigió, sin los números: es un dato de contacto.
+     */
+    @Transactional
+    public void corregirTelefono(Long actorId, Long usuarioId, String telefono) {
+        Persona persona = repository.findByUsuarioId(usuarioId)
+                .orElseThrow(() -> NegocioException.noEncontrado("La persona aún no tiene datos personales"));
+        String nuevo = telefono.trim();
+        if (!nuevo.equals(persona.getTelefono())) {
+            persona.actualizarContacto(nuevo, persona.getDireccion());
+            auditoria.registrar(actorId, "TELEFONO_CORREGIDO", "PERSONA", "persona", persona.getId(), null, null, null);
+        }
+    }
+
     @Transactional
     public Persona actualizarDatosCredito(Long usuarioId, PersonaController.DatosCreditoRequest r) {
         Persona persona = repository.findByUsuarioId(usuarioId)

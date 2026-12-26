@@ -180,6 +180,7 @@ export interface UsuarioResumen {
   pideRestablecer: boolean;
   nombres: string | null;
   apellidos: string | null;
+  telefono: string | null;
 }
 
 export interface Letra {
@@ -1285,6 +1286,10 @@ export class ApiService {
 
   corregirNombre(usuarioId: number, nombres: string, apellidos: string): Observable<void> {
     return this.http.put<void>(`${this.base}/admin/usuarios/${usuarioId}/nombre`, { nombres, apellidos });
+  }
+
+  corregirTelefono(usuarioId: number, telefono: string): Observable<void> {
+    return this.http.put<void>(`${this.base}/admin/usuarios/${usuarioId}/telefono`, { telefono });
   }
 
   misDocumentosCredito(creditoId: number): Observable<DocumentoCredito[]> {

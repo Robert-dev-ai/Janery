@@ -6,6 +6,10 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+### Nuevo
+
+- Usuarios: la presidencia puede corregir el teléfono de una persona.
+
 ### Corregido
 
 - Ventanilla: el emergente de cliente puede durar hasta 3 meses y se puede cobrar el interés de cada uno.

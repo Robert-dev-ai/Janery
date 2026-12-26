@@ -264,6 +264,38 @@ class ConfiguracionIntegrationTest {
     }
 
     @Test
+    void laPresidenciaCorrigeElTelefonoSinTocarLaDireccion() throws Exception {
+        String correo = registrar();
+        String persona = token(login(correo, CLAVE));
+        String cedula = String.format("%010d", (long) (Math.random() * 1e10));
+        String presidente = token(login("presidente@janery.test", "Clave-Presidente-1"));
+        Long id = jdbc.queryForObject("select id from usuarios where correo = ?", Long.class, correo);
+        // Sin datos personales aún no hay teléfono que corregir.
+        corregirTelefono(presidente, id, "+593 987654321").andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/personas/perfil").header(HttpHeaders.AUTHORIZATION, "Bearer " + persona)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"nombres\":\"Ana\",\"apellidos\":\"Ruiz\",\"identificacion\":\""
+                        + cedula + "\",\"telefono\":\"099\",\"direccion\":\"Quito\"}")).andExpect(status().isCreated());
+
+        corregirTelefono(persona, id, "+593 987654321").andExpect(status().isForbidden());
+        corregirTelefono(presidente, id, "no es un número").andExpect(status().isBadRequest());
+        corregirTelefono(presidente, id, "+593 987654321").andExpect(status().isNoContent());
+        // Guardar el mismo no deja otro registro en el historial.
+        corregirTelefono(presidente, id, "+593 987654321").andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("select telefono || ' ' || direccion from personas where usuario_id = ?", String.class, id))
+                .isEqualTo("+593 987654321 Quito");
+        assertThat(jdbc.queryForObject("""
+                select count(*) from auditoria_eventos a join personas p on a.entidad_id = p.id::text
+                where p.usuario_id = ? and a.accion = 'TELEFONO_CORREGIDO' and a.antes is null and a.despues is null""", Integer.class, id))
+                .isEqualTo(1);
+    }
+
+    private org.springframework.test.web.servlet.ResultActions corregirTelefono(String token, Long id, String telefono) throws Exception {
+        return mvc.perform(put("/api/v1/admin/usuarios/" + id + "/telefono").header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"telefono\":\"" + telefono + "\"}"));
+    }
+
+    @Test
     void sinPerfilNoHayContactoQueEditar() throws Exception {
         contacto(token(login(registrar(), CLAVE)), "{\"telefono\":\"099\",\"direccion\":\"Quito\"}")
                 .andExpect(status().isNotFound());

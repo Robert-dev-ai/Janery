@@ -35,6 +35,10 @@ public class UsuarioAdminController {
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100) String apellidos) {
     }
 
+    public record TelefonoRequest(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(
+            regexp = ec.janery.persona.PersonaController.TELEFONO, message = "solo admite números") String telefono) {
+    }
+
     public record TemporalResponse(String contrasenaTemporal) {
     }
 
@@ -81,6 +85,13 @@ public class UsuarioAdminController {
     public void corregirNombre(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
             @jakarta.validation.Valid @RequestBody NombreRequest r) {
         personas.corregirNombre(Long.valueOf(jwt.getSubject()), id, r.nombres(), r.apellidos());
+    }
+
+    @PutMapping("/{id}/telefono")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void corregirTelefono(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @jakarta.validation.Valid @RequestBody TelefonoRequest r) {
+        personas.corregirTelefono(Long.valueOf(jwt.getSubject()), id, r.telefono());
     }
 
     @PostMapping("/{id}/socio")

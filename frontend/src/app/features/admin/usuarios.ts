@@ -4,16 +4,18 @@ import { Observable } from 'rxjs';
 
 import { ApiService, Pagina, UsuarioResumen } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
+import { CampoTelefono } from '../../shared/components/campo-telefono';
 import { Estado } from '../../shared/components/estado';
 import { Paginador } from '../../shared/components/paginador';
 import { DialogoService } from '../../shared/components/dialogo';
 import { nombreCargo } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
+import { telefonoEsValido } from '../../shared/utils/validadores';
 import { CrearCuentaForm } from './crear-cuenta';
 
 @Component({
   selector: 'app-admin-usuarios',
-  imports: [CrearCuentaForm, Estado, FormsModule, Paginador],
+  imports: [CampoTelefono, CrearCuentaForm, Estado, FormsModule, Paginador],
   template: `
     <h1>Usuarios</h1>
     <p class="suave">Lo que puede hacer cada cargo se define en Roles y permisos.</p>
@@ -39,7 +41,7 @@ import { CrearCuentaForm } from './crear-cuenta';
     @if (datos(); as d) {
       <div class="tabla">
         <table>
-          <thead><tr><th scope="col">Persona</th><th scope="col">Correo</th><th scope="col">Acceso</th><th scope="col">Socio</th><th scope="col">Cargos</th><th scope="col">Asignar cargo</th></tr></thead>
+          <thead><tr><th scope="col">Persona</th><th scope="col">Contacto</th><th scope="col">Acceso</th><th scope="col">Socio</th><th scope="col">Cargos</th><th scope="col">Asignar cargo</th></tr></thead>
           <tbody>
             @for (u of filas(); track u.id) {
               <tr>
@@ -64,6 +66,20 @@ import { CrearCuentaForm } from './crear-cuenta';
                 <td>
                   {{ u.correo }}<br />
                   <button type="button" class="enlace-boton" (click)="corregirCorreo(u)">Corregir correo</button>
+                  @if (u.nombres) {
+                    @if (editandoTelefono() === u.id) {
+                      <form class="mt-2 flex flex-col gap-1" (ngSubmit)="guardarTelefono(u)">
+                        <app-campo-telefono name="telefono" [etiqueta]="'Teléfono de ' + quien(u)" [(ngModel)]="telefono" />
+                        <span class="acciones">
+                          <button type="submit" [disabled]="!telefonoListo()">Guardar</button>
+                          <button type="button" class="secundario" (click)="editandoTelefono.set(null)">Cancelar</button>
+                        </span>
+                      </form>
+                    } @else {
+                      <br />{{ u.telefono ?? 'Sin teléfono' }}<br />
+                      <button type="button" class="enlace-boton" (click)="editarTelefono(u)">Corregir teléfono</button>
+                    }
+                  }
                 </td>
                 <td>
                   <app-estado [valor]="u.estado" />
@@ -138,6 +154,8 @@ export class AdminUsuarios implements OnInit {
   protected readonly copiada = signal(false);
   protected readonly editando = signal<number | null>(null);
   protected readonly creando = signal(false);
+  protected readonly editandoTelefono = signal<number | null>(null);
+  protected telefono = '';
   protected nombres = '';
   protected apellidos = '';
 
@@ -215,6 +233,25 @@ export class AdminUsuarios implements OnInit {
     this.aviso.set(null);
     this.editando.set(null);
     this.ejecutar(this.api.corregirNombre(u.id, nombres, apellidos), `Nombre de ${this.quien(u)} corregido.`);
+  }
+
+  /** Para quien lo escribió mal o cambió de número: ahí le llegan los avisos y recibos por WhatsApp. */
+  protected editarTelefono(u: UsuarioResumen): void {
+    this.telefono = u.telefono ?? '';
+    this.editandoTelefono.set(u.id);
+  }
+
+  protected telefonoListo(): boolean {
+    return telefonoEsValido(this.telefono);
+  }
+
+  protected guardarTelefono(u: UsuarioResumen): void {
+    if (!this.telefonoListo()) {
+      return;
+    }
+    this.aviso.set(null);
+    this.editandoTelefono.set(null);
+    this.ejecutar(this.api.corregirTelefono(u.id, this.telefono), `Teléfono de ${this.quien(u)} corregido.`);
   }
 
   /** Para quien se registró con el correo mal escrito: con el correo corregido ya puede entrar con él. */

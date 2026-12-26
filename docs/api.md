@@ -48,6 +48,7 @@
 - `POST /creditos/emergentes/{id}/disposiciones` (para cupo de socio, sujeto a reglas)
 - `POST /creditos/{id}/pagos`
 - Créditos y datos anteriores a Janery: desde el 06/12/2026 ya no tienen rutas (`/admin/creditos/existentes`, `/admin/anteriores` y el ajuste de ahorro letras se quitaron; decisión del propietario). La lógica queda solo para el reinicio de datos (`ReinicioService`).
+- Corregir el teléfono de una persona (`ADMIN_USUARIOS`): `PUT /admin/usuarios/{id}/telefono` con `telefono`. Responde 204.
 - Crear la cuenta de una persona (`ADMIN_USUARIOS`): `POST /admin/usuarios` con `correo`, `nombres`, `apellidos`, `identificacion`, `telefono` y `direccion`. Abre su cuenta principal con la apertura cobrada en efectivo y responde `usuarioId`, `cuenta` y `contrasenaTemporal` (solo esta vez).
 
 ### Pagar

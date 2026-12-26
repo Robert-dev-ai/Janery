@@ -21,7 +21,7 @@ import ec.janery.common.Pagina;
 public class UsuarioAdminService implements ApplicationRunner {
 
     public record UsuarioResumen(Long id, String correo, String estado, Instant creadoEn, List<String> cargos,
-            boolean socio, String nombre, String identificacion, boolean pideRestablecer, String nombres, String apellidos) {
+            boolean socio, String nombre, String identificacion, boolean pideRestablecer, String nombres, String apellidos, String telefono) {
     }
 
     private static final String MODULO = "USUARIO";
@@ -90,7 +90,8 @@ public class UsuarioAdminService implements ApplicationRunner {
                     persona.map(p -> ec.janery.common.OrdenPersonas.nombre(p.getNombres(), p.getApellidos())).orElse(null),
                     persona.map(ec.janery.persona.Persona::getIdentificacion).orElse(null), piden.contains(u.getId()),
                     persona.map(ec.janery.persona.Persona::getNombres).orElse(null),
-                    persona.map(ec.janery.persona.Persona::getApellidos).orElse(null));
+                    persona.map(ec.janery.persona.Persona::getApellidos).orElse(null),
+                    persona.map(ec.janery.persona.Persona::getTelefono).orElse(null));
         });
     }
 

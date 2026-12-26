@@ -322,7 +322,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 
 **Definido por el propietario (02/11/2026):**
 
-- **Acceso:** se entra con el correo o la cédula. Tres contraseñas incorrectas seguidas bloquean el acceso; la presidencia lo desbloquea dando una contraseña temporal. Quien olvida su contraseña la pide desde «¿Olvidó su contraseña?». La presidencia puede corregir un correo mal escrito.
+- **Acceso:** se entra con el correo o la cédula. Tres contraseñas incorrectas seguidas bloquean el acceso; la presidencia lo desbloquea dando una contraseña temporal. Quien olvida su contraseña la pide desde «¿Olvidó su contraseña?». La presidencia puede corregir un correo mal escrito y, desde el 26/12/2026, el teléfono de una persona.
 - **Cuenta creada por la presidencia (13/11/2026):** para quien no se registra solo, la presidencia (`ADMIN_USUARIOS`) la crea desde Usuarios con correo, nombres, apellidos, cédula, teléfono y dirección. Al crearla se registra el pago de apertura en efectivo y la cuenta principal queda activa de una vez, así que ya se le pueden tramitar o registrar créditos. Entra con una contraseña temporal, que se muestra una sola vez, y al entrar elige una nueva.
 - **Datos:** la cédula tiene 10 números. El teléfono lleva el prefijo del país, +593 por defecto: con 0 inicial caben 10 números y sin él 9, y el 0 no se guarda. La fecha de nacimiento exige mayoría de edad.
 - **Comprobantes:** todo dinero que llega de fuera (apertura y depósitos) se respalda con su comprobante.
