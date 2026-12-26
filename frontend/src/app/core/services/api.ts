@@ -1342,8 +1342,8 @@ export class ApiService {
     return this.http.post<void>(`${this.base}/admin/creditos/disposiciones/${id}/rechazar`, { motivo });
   }
 
-  solicitarEmergente(importe: number, clave: string): Observable<unknown> {
-    return this.http.post(`${this.base}/creditos/emergentes/solicitudes`, { importe }, conClave(clave));
+  solicitarEmergente(importe: number, meses: number, clave: string): Observable<unknown> {
+    return this.http.post(`${this.base}/creditos/emergentes/solicitudes`, { importe, meses }, conClave(clave));
   }
 
   disponerCupo(importe: number, promocion: string | null, clave: string): Observable<unknown> {
@@ -1679,8 +1679,9 @@ export class ApiService {
       conClave(clave));
   }
 
-  emergenteTramite(usuarioId: number, importe: number, clave: string): Observable<{ id: number }> {
-    return this.http.post<{ id: number }>(`${this.base}/admin/creditos/tramite/personas/${usuarioId}/emergente`, { importe }, conClave(clave));
+  /** meses: solo para clientes. */
+  emergenteTramite(usuarioId: number, importe: number, meses: number | null, clave: string): Observable<{ id: number }> {
+    return this.http.post<{ id: number }>(`${this.base}/admin/creditos/tramite/personas/${usuarioId}/emergente`, { importe, meses }, conClave(clave));
   }
 
   documentosTramite(creditoId: number, archivos: File[]): Observable<DocumentoCredito[]> {

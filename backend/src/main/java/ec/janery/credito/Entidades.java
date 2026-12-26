@@ -66,10 +66,27 @@ final class Entidades {
         /** Decisión del propietario (26/12/2026): el emergente de cliente dura 1, 2 o 3 meses. */
         static final int MESES_EMERGENTE = 3;
 
-        /** Solo cuando terminó el mes en curso y todavía debe capital: así no se cobra un mes que no empezó. */
+        /**
+         * Para los emergentes de una sola cuota, como los anteriores a elegir los meses al pedirlos. Solo cuando terminó el
+         * mes en curso y todavía debe capital: así no se cobra un mes que no empezó.
+         */
         boolean admiteOtroMes(CuotaCredito cuota, LocalDate hoy) {
             return "EMERGENTE_CLIENTE".equals(familia) && "ACTIVO".equals(estado) && plazoMeses < MESES_EMERGENTE
-                    && capitalPendiente.signum() > 0 && !hoy.isBefore(cuota.getVencimiento());
+                    && cuota.getNumero() == 1 && cuota.getCapital().signum() > 0 && capitalPendiente.signum() > 0 && !hoy.isBefore(cuota.getVencimiento());
+        }
+
+        /**
+         * Un mes de un emergente de cliente solo se cobra si ya empezó: quien paga todo antes no paga los que faltan. Una
+         * letra de otro crédito se debe siempre.
+         */
+        boolean seCobra(CuotaCredito cuota, LocalDate hoy) {
+            return !"EMERGENTE_CLIENTE".equals(familia) || cuota.getNumero() == 1
+                    || hoy.isAfter(fechaInicio.plusMonths(cuota.getNumero() - 1L));
+        }
+
+        /** Lo que falta para saldar esa cuota hoy: de un mes que no empieza, solo su capital. */
+        BigDecimal deudaDe(CuotaCredito cuota, LocalDate hoy) {
+            return seCobra(cuota, hoy) ? cuota.deuda(hoy, tasaMora) : cuota.getCapital().subtract(cuota.getCapitalPagado());
         }
 
         /** Interés de otro mes de un emergente de cliente: su misma tasa, sobre el capital que aún debe. */
@@ -177,6 +194,13 @@ final class Entidades {
             fondoDesgravamen = fondoDesgravamen.add(masDesgravamen);
             total = total.add(masInteres).add(masDesgravamen);
             vencimiento = nuevoVencimiento;
+        }
+
+        /** Cambia los cargos de un mes de emergente que aún no empieza. */
+        void cambiarCargos(BigDecimal nuevoInteres, BigDecimal nuevoDesgravamen) {
+            interes = nuevoInteres;
+            fondoDesgravamen = nuevoDesgravamen;
+            total = capital.add(ahorroLetras).add(nuevoInteres).add(nuevoDesgravamen);
         }
 
         /** Días de atraso: corren desde el vencimiento hasta que se paga lo que no es mora. */

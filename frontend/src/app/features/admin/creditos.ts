@@ -126,7 +126,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                     }
                   </td>
                   <td class="num">{{ c.importe | currency: 'USD' }}</td>
-                  <td>{{ c.plazoMeses ? c.plazoMeses + ' meses' : '—' }}</td>
+                  <td>{{ c.plazoMeses ? c.plazoMeses + (c.plazoMeses === 1 ? ' mes' : ' meses') : '—' }}</td>
                   <td>{{ c.tasaInteres | number: '1.0-4' }} {{ c.unidadTasa === 'PCT_DIARIO' ? '% diario' : '% mensual' }}</td>
                   <td class="num">{{ c.totalPendiente | currency: 'USD' }}</td>
                   <td class="acciones">

@@ -40,7 +40,12 @@ public class CreditoController {
             Long ahorroEncajeId) {
     }
 
-    public record EmergenteRequest(@NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe) {
+    /** meses: solo para clientes, de 1 a 3; sin él, uno. */
+    public record EmergenteRequest(@NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe,
+            @Min(1) @Max(3) Integer meses) {
+        int mesesOUno() {
+            return meses == null ? 1 : meses;
+        }
     }
 
     public record DisposicionRequest(@NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe,
@@ -85,7 +90,7 @@ public class CreditoController {
     @PostMapping("/creditos/emergentes/solicitudes")
     public CreadoResponse emergente(@AuthenticationPrincipal Jwt jwt, @RequestHeader("Idempotency-Key") @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100) String clave,
             @Valid @RequestBody EmergenteRequest r) {
-        return new CreadoResponse(service.solicitarEmergenteCliente(id(jwt), r.importe(), clave));
+        return new CreadoResponse(service.solicitarEmergenteCliente(id(jwt), r.importe(), r.mesesOUno(), clave));
     }
 
     @PostMapping("/creditos/emergentes/disposiciones")

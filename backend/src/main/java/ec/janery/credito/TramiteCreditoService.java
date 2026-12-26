@@ -87,12 +87,12 @@ public class TramiteCreditoService {
         return id;
     }
 
-    /** Socio: retiro de su cupo emergente. Cliente: crédito emergente. */
+    /** Socio: retiro de su cupo emergente, sin meses. Cliente: crédito emergente. */
     @Transactional
-    public Long solicitarEmergente(Long actorId, Long usuarioId, BigDecimal importe, String clave) {
+    public Long solicitarEmergente(Long actorId, Long usuarioId, BigDecimal importe, int meses, String clave) {
         boolean socio = socios.usuarioEsSocio(usuarioId);
         Long id = socio ? creditos.solicitarCupo(usuarioId, importe, null, clave)
-                : creditos.solicitarEmergenteCliente(usuarioId, importe, clave);
+                : creditos.solicitarEmergenteCliente(usuarioId, importe, meses, clave);
         auditoria.registrar(actorId, "CREDITO_TRAMITADO", MODULO, socio ? "solicitud_cupo" : "credito", id, null,
                 importe.toPlainString(), null);
         return id;

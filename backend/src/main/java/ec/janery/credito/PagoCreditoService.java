@@ -108,7 +108,8 @@ public class PagoCreditoService {
     /**
      * Sin importe, o usando encaje o ahorro letras, cubre lo que falta de la cuota con su mora. Un pago parcial se
      * reparte según {@link CuotaCredito#repartir}.
-     * Lo que exceda de la letra pasa a las siguientes: la persona puede adelantarse hasta cubrir todo el crédito.
+     * Lo que exceda de la letra pasa a las siguientes: la persona puede adelantarse hasta cubrir todo el crédito. En el
+     * emergente de cliente, lo que exceda de los meses que ya empezaron abona al capital.
      */
     private Long pagarCuota(CuentaPrincipal cuenta, Credito c, BigDecimal importe, boolean usarAhorro, boolean usarEncaje,
             String clave, Long actorId) {
@@ -123,8 +124,12 @@ public class PagoCreditoService {
             throw NegocioException.conflicto("SOLO_ULTIMA_LETRA", "Ahorro letras y encaje solo pueden cubrir la última letra");
         }
         LocalDate hoy = hoy();
+        if (importe == null && !c.seCobra(cuota, hoy)) {
+            throw new NegocioException(HttpStatus.BAD_REQUEST, "IMPORTE_REQUERIDO",
+                    "Está al día: el mes " + cuota.getNumero() + " aún no empieza. Indique cuánto quiere abonar al capital");
+        }
         BigDecimal aPagar = importe == null || usarAhorro || usarEncaje ? cuota.deuda(hoy, c.getTasaMora()) : importe;
-        BigDecimal deuda = pendientes.stream().map(q -> q.deuda(hoy, c.getTasaMora())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal deuda = pendientes.stream().map(q -> c.deudaDe(q, hoy)).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (aPagar.compareTo(deuda) > 0) {
             throw NegocioException.conflicto("PAGO_EXCEDIDO", "El importe supera lo que falta del crédito");
         }
@@ -144,19 +149,36 @@ public class PagoCreditoService {
             if (resto.signum() <= 0) {
                 break;
             }
-            BigDecimal aEstaLetra = resto.min(q.deuda(hoy, c.getTasaMora()));
-            aplicarALetra(c, q, operacion, aEstaLetra, ahora, hoy, actorId);
-            resto = resto.subtract(aEstaLetra);
+            BigDecimal aEstaLetra = resto.min(c.deudaDe(q, hoy));
+            if (aEstaLetra.signum() > 0) {
+                aplicarALetra(c, q, operacion, aEstaLetra, ahora, hoy, actorId);
+                resto = resto.subtract(aEstaLetra);
+            }
         }
+        recalcularMesesSinEmpezar(c, pendientes, ahora, hoy);
         if (todas.get(todas.size() - 1).getPagadaEn() != null) {
             finalizar(cuenta, c, operacion, todas.get(todas.size() - 1).getId(), ahora, actorId);
         }
         return operacion;
     }
 
+    /** Los meses de un emergente que aún no empiezan se cobran sobre el capital que quede; si no queda, ya no se cobran. */
+    private static void recalcularMesesSinEmpezar(Credito c, List<CuotaCredito> pendientes, Instant ahora, LocalDate hoy) {
+        for (CuotaCredito q : pendientes) {
+            if (c.seCobra(q, hoy)) {
+                continue;
+            }
+            q.cambiarCargos(c.interesDeUnMes(), c.desgravamenDeUnMes());
+            if (c.getCapitalPendiente().signum() == 0) {
+                q.setMoraHasta(hoy);
+                q.setPagadaEn(ahora);
+            }
+        }
+    }
+
     /**
      * Decisión del propietario (26/12/2026): un emergente de cliente dura 1, 2 o 3 meses y cada mes lleva su interés y su
-     * desgravamen. Agrega el siguiente, para poder cobrarlo. mes es el que se quiere agregar: si dos personas lo piden a
+     * desgravamen. En los de una sola cuota, agrega el siguiente, para poder cobrarlo. mes es el que se quiere agregar: si dos personas lo piden a
      * la vez, el segundo intento no agrega otro.
      */
     @Transactional
@@ -209,9 +231,11 @@ public class PagoCreditoService {
             if (q.getPagadaEn() != null || resto.signum() <= 0) {
                 continue;
             }
-            BigDecimal aEstaLetra = resto.min(q.deuda(hoy, c.getTasaMora()));
-            partes.add(parte(c, q.getNumero(), q.repartir(aEstaLetra, cargosPrimero(c))));
-            resto = resto.subtract(aEstaLetra);
+            BigDecimal aEstaLetra = resto.min(c.deudaDe(q, hoy));
+            if (aEstaLetra.signum() > 0) {
+                partes.add(parte(c, q.getNumero(), repartir(c, q, aEstaLetra, hoy)));
+                resto = resto.subtract(aEstaLetra);
+            }
         }
         if (resto.signum() > 0) {
             throw NegocioException.conflicto("PAGO_EXCEDIDO", "El importe supera lo que falta del crédito");
@@ -229,6 +253,11 @@ public class PagoCreditoService {
         return "EMERGENTE_CLIENTE".equals(c.getFamilia());
     }
 
+    private static Aplicacion repartir(Credito c, CuotaCredito q, BigDecimal monto, LocalDate hoy) {
+        return c.seCobra(q, hoy) ? q.repartir(monto, cargosPrimero(c))
+                : new Aplicacion(monto, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
+    }
+
     /** Cupo: primero cargos, luego capital. */
     private static Aplicacion repartirLinea(BigDecimal importe, BigDecimal interes, BigDecimal desgravamen) {
         BigDecimal aInteres = importe.min(interes.setScale(2, RoundingMode.HALF_UP));
@@ -238,7 +267,7 @@ public class PagoCreditoService {
     }
 
     private void aplicarALetra(Credito c, CuotaCredito cuota, Long operacion, BigDecimal monto, Instant ahora, LocalDate hoy, Long actorId) {
-        Aplicacion a = cuota.repartir(monto, cargosPrimero(c));
+        Aplicacion a = repartir(c, cuota, monto, hoy);
         BigDecimal aCapital = a.capital();
         BigDecimal aInteres = a.interes();
         BigDecimal aDesgravamen = a.desgravamen();

@@ -44,7 +44,7 @@
 - `POST /creditos/letras/solicitudes`
 - `GET /creditos/me`
 - `GET /creditos/{id}`
-- `POST /creditos/emergentes/solicitudes`
+- `POST /creditos/emergentes/solicitudes`: `{importe, meses}`; `meses`, de 1 a 3, es opcional y vale 1 si falta. El trámite en ventanilla lo recibe igual; en el cupo de socio no se usa.
 - `POST /creditos/emergentes/{id}/disposiciones` (para cupo de socio, sujeto a reglas)
 - `POST /creditos/{id}/pagos`
 - Créditos y datos anteriores a Janery: desde el 06/12/2026 ya no tienen rutas (`/admin/creditos/existentes`, `/admin/anteriores` y el ajuste de ahorro letras se quitaron; decisión del propietario). La lógica queda solo para el reinicio de datos (`ReinicioService`).
@@ -62,7 +62,7 @@
   - `GET /ventanilla/personas?buscar=` (mínimo 3 caracteres: nombre, cédula o número de cuenta): `usuarioId`, `nombre`, `identificacion`, `numeroCuenta`, `socio`.
   - `GET /ventanilla/personas/{usuarioId}`: `persona`, `saldoCuenta`, `ahorros` normales con su saldo y `opciones` (como `/pagos/opciones`).
   - `GET /ventanilla/personas/{usuarioId}/creditos/{creditoId}/desglose?importe=`: en qué se iría el pago, sin cobrar nada. Lista de `{creditoId, letra, capital, interes, desgravamen, ahorroLetras, mora}`; `letra` es nula en emergentes y cupos. Si supera la deuda, 409 `PAGO_EXCEDIDO`.
-  - `POST /ventanilla/personas/{usuarioId}/creditos/{creditoId}/meses`: `{mes: 2|3}` agrega ese mes a un emergente de cliente, con su interés y desgravamen, sin cobrar nada. Responde 204, o 409 `MES_INVALIDO` o `MES_NO_DISPONIBLE`. En `opciones.creditos`, `mesSiguiente` y `cargoMes` dicen si ya se puede y cuánto cuesta.
+  - `POST /ventanilla/personas/{usuarioId}/creditos/{creditoId}/meses`: `{mes: 2|3}` agrega ese mes a un emergente de cliente de una sola cuota, con su interés y desgravamen, sin cobrar nada. Responde 204, o 409 `MES_INVALIDO` o `MES_NO_DISPONIBLE`. En `opciones.creditos`, `mesSiguiente` y `cargoMes` dicen si ya se puede y cuánto cuesta.
   - `POST /ventanilla/cobros` (multiparte, requiere `Idempotency-Key`): parte `datos` `{pagadorId, destinos, origen, ahorroId?}` y parte `archivos` opcional, con un solo archivo. `origen`: `EFECTIVO`, `TRANSFERENCIA`, `CUENTA` o `AHORRO` (con `ahorroId`; solo lo del mismo `pagadorId`, si no `SOLO_PROPIO`). Responde `{id, codigo, importe, detalle, repartos}`; cada reparto es `{descripcion, importe, partes}`, con lo que se aplicó a ese crédito (`partes` como en el desglose; vacía si no es un crédito); `id` y `codigo` (DP) son nulos si se pagó con saldo.
   - `POST /ventanilla/retiros` (requiere `Idempotency-Key`): `{usuarioId, origen: CUENTA|AHORRO, ahorroId?, importe, medio: EFECTIVO|TRANSFERENCIA, banco?, tipoCuenta?, numeroCuenta?, titularCuenta?}`. Responde el retiro ya `ENTREGADA`.
   - `POST /ventanilla/personas/{usuarioId}/ahorros` (requiere `Idempotency-Key`): `{nombre}` abre un ahorro normal; `{nombre, importe, plazoMeses}`, un plazo fijo que sale de la cuenta principal de la persona. Solo uno de los dos campos, 400 `DATOS_PLAZO_FIJO`. Responde el ahorro, como `/ahorros/me`.

@@ -466,11 +466,17 @@ public class CreditoService {
 
     // --- Emergentes
 
-    /** Emergente de cliente: queda por aprobar, dentro del límite y de la frecuencia mensual. La clave evita duplicarlo. */
+    /**
+     * Emergente de cliente: queda por aprobar, dentro del límite y de la frecuencia mensual. La clave evita duplicarlo.
+     * meses: los elige el cliente al pedirlo, de 1 a 3 (decisión del propietario, 26/12/2026).
+     */
     @Transactional
-    public Long solicitarEmergenteCliente(Long usuarioId, BigDecimal importe, String clave) {
+    public Long solicitarEmergenteCliente(Long usuarioId, BigDecimal importe, int meses, String clave) {
         Long personaId = personaDe(usuarioId);
         cuentas.cuentaActivaBloqueada(personaId);
+        if (meses < 1 || meses > Credito.MESES_EMERGENTE) {
+            throw NegocioException.conflicto("PLAZO_FUERA_DE_RANGO", "El emergente se pide de 1 a " + Credito.MESES_EMERGENTE + " meses");
+        }
         Optional<Long> previa = solicitudPrevia(clave, personaId, EMERGENTE_CLIENTE, importe);
         if (previa.isPresent()) {
             return previa.get();
@@ -488,7 +494,7 @@ public class CreditoService {
         Credito c = nuevo(personaId, EMERGENTE_CLIENTE, null, CLIENTE, SOLICITADO, PCT_MENSUAL,
                 parametros.valorVigente("EMERGENTE_CLIENTE_INTERES"), parametros.valorVigente("EMERGENTE_CLIENTE_DESGRAVAMEN"));
         c.setImporte(importe);
-        c.setPlazoMeses(1);
+        c.setPlazoMeses(meses);
         c.setClaveSolicitud(clave);
         creditos.save(c);
         auditoria.registrar(usuarioId, "CREDITO_SOLICITADO", MODULO, "credito", c.getId(), null, importe.toPlainString(), null);
@@ -503,7 +509,10 @@ public class CreditoService {
         }
     }
 
-    /** La letra vence un mes después de aprobarse: el plazo corre desde que la persona recibe el dinero. */
+    /**
+     * El plazo corre desde que la persona recibe el dinero. Cada mes vence una cuota de interés y desgravamen; el capital
+     * va en la última (decisión del propietario, 26/12/2026).
+     */
     private void aprobarEmergente(Long actorId, CuentaPrincipal cuenta, Credito c) {
         exigirFrecuenciaEmergente(c.getPersonaId());
         LocalDate hoy = hoy();
@@ -514,8 +523,12 @@ public class CreditoService {
         c.setEstado(ACTIVO);
         BigDecimal interes = CalculadoraCredito.porcentaje(importe, c.getTasaInteres());
         BigDecimal cargoDesgravamen = CalculadoraCredito.porcentaje(importe, c.getTasaDesgravamen());
-        cuotas.save(new CuotaCredito(c.getId(), 1, hoy.plusMonths(1), importe, BigDecimal.ZERO.setScale(2),
-                cargoDesgravamen, interes, importe.add(interes).add(cargoDesgravamen)));
+        BigDecimal cero = BigDecimal.ZERO.setScale(2);
+        for (int mes = 1; mes <= c.getPlazoMeses(); mes++) {
+            BigDecimal capital = mes == c.getPlazoMeses() ? importe : cero;
+            cuotas.save(new CuotaCredito(c.getId(), mes, hoy.plusMonths(mes), capital, cero, cargoDesgravamen, interes,
+                    capital.add(interes).add(cargoDesgravamen)));
+        }
         desembolsar(cuenta, c, importe, null, actorId);
         auditoria.registrar(actorId, "CREDITO_APROBADO", MODULO, "credito", c.getId(), SOLICITADO, ACTIVO, null);
     }
@@ -829,7 +842,8 @@ public class CreditoService {
         List<Integer> pagadas = propias.stream().filter(q -> q.getPagadaEn() != null).map(CuotaCredito::getNumero).toList();
         BigDecimal pendiente = c.esLinea()
                 ? interes.setScale(2, RoundingMode.HALF_UP).add(desgravamen.setScale(2, RoundingMode.HALF_UP)).add(c.getCapitalPendiente())
-                : c.getPrecanceladoEn() != null ? BigDecimal.ZERO.setScale(2) : propias.stream().map(CuotaCredito::pendiente).reduce(BigDecimal.ZERO, BigDecimal::add).add(mora);
+                : c.getPrecanceladoEn() != null ? BigDecimal.ZERO.setScale(2) : propias.stream().map(q -> corre && q.getPagadaEn() == null ? c.deudaDe(q, hoy) : q.pendiente())
+                        .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
         int requeridas = CalculadoraCredito.letrasParaPrecancelar(letras.size());
         return new CreditoVista(c.getId(), c.getFamilia(), c.getModalidad(), c.getPerfil(), c.getEstado(), c.getImporte(),
                 c.getPlazoMeses(), c.getTasaInteres(), c.getTasaDesgravamen(), c.getUnidadTasa(), c.getCapitalPendiente(),
@@ -847,6 +861,7 @@ public class CreditoService {
     /**
      * Lo que se puede pagar de un crédito activo: lo que falta de la próxima letra (con su mora) y el total. valorLetra:
      * la letra completa, siempre en dólares enteros; si se adelantó parte, proximaLetra es menor (06/12/2026).
+     * Las dos son null en un emergente de cliente con sus meses al día.
      * mesSiguiente y cargoMes: el mes que ya se le puede agregar a un emergente de cliente y lo que costaría; null si no.
      */
     public record Deuda(Long id, Long personaId, String codigo, String familia, String modalidad, BigDecimal proximaLetra,
@@ -919,9 +934,11 @@ public class CreditoService {
             }
             List<CuotaCredito> pendientes = porCredito.getOrDefault(c.getId(), List.of()).stream()
                     .filter(q -> q.getPagadaEn() == null).toList();
-            BigDecimal total = pendientes.stream().map(q -> q.deuda(hoy, c.getTasaMora())).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
-            BigDecimal proxima = pendientes.isEmpty() ? null : pendientes.get(0).deuda(hoy, c.getTasaMora());
-            BigDecimal valor = pendientes.isEmpty() ? null : pendientes.get(0).getTotal();
+            BigDecimal total = pendientes.stream().map(q -> c.deudaDe(q, hoy)).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+            // Un emergente con sus meses al día no tiene letra por cobrar hasta que empiece el siguiente.
+            boolean cobrable = !pendientes.isEmpty() && c.seCobra(pendientes.get(0), hoy);
+            BigDecimal proxima = cobrable ? pendientes.get(0).deuda(hoy, c.getTasaMora()) : null;
+            BigDecimal valor = cobrable ? pendientes.get(0).getTotal() : null;
             boolean otroMes = !pendientes.isEmpty() && c.admiteOtroMes(pendientes.get(0), hoy);
             return new Deuda(c.getId(), c.getPersonaId(), codigo, c.getFamilia(), c.getModalidad(), proxima, total, valor,
                     otroMes ? c.getPlazoMeses() + 1 : null, otroMes ? c.interesDeUnMes().add(c.desgravamenDeUnMes()) : null);

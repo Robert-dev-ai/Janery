@@ -90,7 +90,7 @@ interface Linea {
           } @else if (concepto()) {
             <label>Importe (USD) <input type="number" min="0" step="any" name="importe" placeholder="0" [(ngModel)]="importe" /></label>
             @if (creditoElegido(); as c) {
-              <p class="suave">Falta en total {{ c.totalPendiente | currency: 'USD' }}. Si paga más que la letra, lo que sobra adelanta las siguientes.</p>
+              <p class="suave">Falta en total {{ c.totalPendiente | currency: 'USD' }}. {{ c.familia === 'EMERGENTE_CLIENTE' ? 'Si paga más que el interés, lo que sobra baja el capital.' : 'Si paga más que la letra, lo que sobra adelanta las siguientes.' }}</p>
             }
           }
           <button type="submit" [disabled]="!puedeAgregar()">Agregar a la lista</button>

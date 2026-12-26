@@ -78,7 +78,7 @@ public class TramiteCreditoController {
     @ResponseStatus(HttpStatus.CREATED)
     public CreditoController.CreadoResponse emergente(@AuthenticationPrincipal Jwt jwt, @PathVariable Long usuarioId,
             @RequestHeader("Idempotency-Key") @jakarta.validation.constraints.NotBlank @Size(max = 100) String clave, @Valid @RequestBody CreditoController.EmergenteRequest r) {
-        return new CreditoController.CreadoResponse(service.solicitarEmergente(id(jwt), usuarioId, r.importe(), clave));
+        return new CreditoController.CreadoResponse(service.solicitarEmergente(id(jwt), usuarioId, r.importe(), r.mesesOUno(), clave));
     }
 
     @PostMapping(path = "/{creditoId}/documentos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

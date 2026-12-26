@@ -514,7 +514,105 @@ class VentanillaIntegrationTest {
         assertThat(jdbc.queryForObject("select estado from creditos where id = ?", String.class, id)).isEqualTo("FINALIZADO");
     }
 
+    /** El cliente elige los meses al pedirlo: interés cada mes y, en el último, interés y capital. */
+    @Test
+    void elEmergenteDeTresMesesCobraInteresCadaMesYElCapitalEnElUltimo() throws Exception {
+        Persona p = persona();
+        pedirEmergente(p, 0).andExpect(status().isBadRequest());
+        pedirEmergente(p, 4).andExpect(status().isBadRequest());
+        long id = emergenteAprobado(p, 3);
+        assertThat(jdbc.queryForList("select total from cuotas_credito where credito_id = ? order by numero", BigDecimal.class, id))
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("3.75"), new BigDecimal("3.75"), new BigDecimal("103.75"));
+        // Si pagara todo hoy, solo debería el primer mes.
+        assertThat(opcionCredito(p).get("totalPendiente").decimalValue()).isEqualByComparingTo("103.75");
+        assertThat(cobrarCredito(p, id, "3.75").get("capital").decimalValue()).isEqualByComparingTo("0");
+        // Al día: no se propone cobrar un mes que no empieza ni se agregan más.
+        assertThat(opcionCredito(p).get("proximaLetra").isNull()).isTrue();
+        assertThat(opcionCredito(p).get("totalPendiente").decimalValue()).isEqualByComparingTo("100");
+
+        java.time.LocalDate hoy = java.time.LocalDate.now(java.time.ZoneId.of("America/Guayaquil"));
+        empezo(id, hoy.minusMonths(1).minusDays(5));
+        assertThat(opcionCredito(p).get("proximaLetra").decimalValue()).isEqualByComparingTo("3.75");
+        assertThat(cobrarCredito(p, id, "3.75").get("interes").decimalValue()).isEqualByComparingTo("3.50");
+
+        empezo(id, hoy.minusMonths(2).minusDays(5));
+        assertThat(opcionCredito(p).get("mesSiguiente").isNull()).isTrue();
+        assertThat(opcionCredito(p).get("proximaLetra").decimalValue()).isEqualByComparingTo("103.75");
+        cobrarCredito(p, id, "103.75");
+        assertThat(estado(id)).isEqualTo("FINALIZADO");
+        assertThat(interesCobrado(id)).isEqualByComparingTo("10.50");
+    }
+
+    /** Pagar todo en el segundo mes evita el interés del tercero. */
+    @Test
+    void elEmergentePagadoEnteroEnElSegundoMesNoCobraElTercero() throws Exception {
+        Persona p = persona();
+        long id = emergenteAprobado(p, 3);
+        cobrarCredito(p, id, "3.75");
+        empezo(id, java.time.LocalDate.now(java.time.ZoneId.of("America/Guayaquil")).minusMonths(1).minusDays(5));
+        assertThat(cargosEnCartera(id)).isEqualByComparingTo("3.75");
+
+        // Paga 43,75: el interés del mes y 40 de capital. El tercer mes baja a los cargos de 60.
+        cobrarCredito(p, id, "43.75");
+        assertThat(jdbc.queryForObject("select interes + fondo_desgravamen from cuotas_credito where credito_id = ? and numero = 3",
+                BigDecimal.class, id)).isEqualByComparingTo("2.25");
+        assertThat(opcionCredito(p).get("totalPendiente").decimalValue()).isEqualByComparingTo("60");
+
+        cobrarCredito(p, id, "60");
+        assertThat(estado(id)).isEqualTo("FINALIZADO");
+        assertThat(interesCobrado(id)).isEqualByComparingTo("7.00");
+        assertThat(jdbc.queryForObject("select count(*) from cuotas_credito where credito_id = ? and (pagada_en is null or total <> "
+                + "capital_pagado + interes_pagado + desgravamen_pagado)", Long.class, id)).isZero();
+    }
+
+    /** Sin pagar nada, se deben los meses empezados, cada uno con su mora, y el pago cubre el más antiguo primero. */
+    @Test
+    void elEmergenteAtrasadoDebeCadaMesEmpezadoConSuMora() throws Exception {
+        Persona p = persona();
+        long id = emergenteAprobado(p, 2);
+        jdbc.update("update creditos set tasa_mora = 0.20 where id = ?", id);
+        empezo(id, java.time.LocalDate.now(java.time.ZoneId.of("America/Guayaquil")).minusMonths(1).minusDays(5));
+        BigDecimal total = opcionCredito(p).get("totalPendiente").decimalValue();
+        BigDecimal primera = opcionCredito(p).get("proximaLetra").decimalValue();
+        assertThat(primera).isGreaterThan(new BigDecimal("3.75"));
+        assertThat(total).isEqualByComparingTo(primera.add(new BigDecimal("103.75")));
+        cobrarCredito(p, id, total.toPlainString());
+        assertThat(estado(id)).isEqualTo("FINALIZADO");
+    }
+
     // --- Apoyo
+
+    private ResultActions pedirEmergente(Persona p, int meses) throws Exception {
+        return mvc.perform(post("/api/v1/creditos/emergentes/solicitudes").header("Idempotency-Key", UUID.randomUUID().toString())
+                .header(HttpHeaders.AUTHORIZATION, bearer(p.token())).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"importe\":100.00,\"meses\":" + meses + "}"));
+    }
+
+    private long emergenteAprobado(Persona p, int meses) throws Exception {
+        long id = json.readTree(pedirEmergente(p, meses).andExpect(status().isOk()).andReturn().getResponse().getContentAsString())
+                .get("id").asLong();
+        mvc.perform(post("/api/v1/admin/creditos/" + id + "/aprobar").header(HttpHeaders.AUTHORIZATION, bearer(presidente())))
+                .andExpect(status().isNoContent());
+        return id;
+    }
+
+    /** Como si hubiera recibido el dinero ese día. */
+    private void empezo(long credito, java.time.LocalDate inicio) {
+        jdbc.update("update creditos set fecha_inicio = ? where id = ?", inicio, credito);
+        for (int mes = 1; mes <= 3; mes++) {
+            jdbc.update("update cuotas_credito set vencimiento = ? where credito_id = ? and numero = ?", inicio.plusMonths(mes), credito, mes);
+        }
+    }
+
+    private String estado(long credito) {
+        return jdbc.queryForObject("select estado from creditos where id = ?", String.class, credito);
+    }
+
+    private BigDecimal interesCobrado(long credito) {
+        return jdbc.queryForObject("select sum(d.importe) from detalles_pago d join pagos_credito p on p.id = d.pago_id "
+                + "where p.credito_id = ? and d.concepto = 'INTERES'", BigDecimal.class, credito);
+    }
 
     private ResultActions agregarMes(Persona p, long credito, int mes, String token) throws Exception {
         return mvc.perform(post("/api/v1/ventanilla/personas/" + p.usuario() + "/creditos/" + credito + "/meses")

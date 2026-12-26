@@ -47,7 +47,7 @@ No inventar tasas, fórmulas, plazos, periodicidad ni reglas de mora.
 
 1. Límite general indicado: USD 300, configurable.
 2. El cliente puede obtenerlo una vez al mes.
-3. Dura 1, 2 o 3 meses (decisión del propietario, 26/12/2026; antes, uno solo) y cada mes lleva su interés y su desgravamen: ver sección 10.
+3. El cliente elige al pedirlo si es a 1, 2 o 3 meses (decisión del propietario, 26/12/2026; antes, uno solo). Cada mes paga interés y desgravamen y, en el último, también el capital: ver sección 10.
 4. Tasas indicadas para clientes:
    - Interés: 3,5 % mensual.
    - Fondo de desgravamen: 0,25 % mensual.
@@ -165,8 +165,10 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Pagos parciales de letras (definido por el propietario):** se admiten y se cobran en este orden: capital, fondo de desgravamen, interés y ahorro letras. La mora, a criterio del desarrollo, se cobra al final. Encaje y ahorro letras solo se usan para cubrir lo que falta de la última letra completa.
 - **Encaje:** porcentaje del importe, cobrado al aprobar según lo elegido al solicitar (sección 15).
 - **Tasas de un crédito a letras:** quedan fijadas al solicitarlo.
-- **Emergente de cliente:** interés y desgravamen de un mes sobre el importe, en una sola cuota que vence un mes después de aprobarse. Un pago parcial cubre primero el interés, luego el desgravamen y después el capital (definido por el propietario el 29/11/2026); la mora, al final. Se aprueba antes de desembolsar (sección 15).
-- **Meses 2 y 3 del emergente de cliente (definido por el propietario el 26/12/2026):** puede durar hasta 3 meses, y cada mes se cobra interés y desgravamen. La ventanilla agrega el mes siguiente cuando terminó el anterior y aún se debe capital; no se agrega solo. Criterios del desarrollo, pendientes de confirmación: el cargo se calcula sobre el capital que aún debe, con las tasas del crédito, y el vencimiento pasa al final del mes agregado, desde donde corre la mora.
+- **Emergente de cliente:** el cliente elige al pedirlo si es a 1, 2 o 3 meses (definido por el propietario el 26/12/2026). Cada mes vence una cuota con el interés y el desgravamen del mes; la última lleva además el capital. Un pago cubre primero el interés, luego el desgravamen y después el capital (29/11/2026); la mora, al final. Se aprueba antes de desembolsar (sección 15).
+  - Ejemplo, 100 USD a 3 meses: 3,75, 3,75 y 103,75.
+- **Pago anticipado del emergente (definido por el propietario el 26/12/2026):** quien paga todo antes no paga los meses que aún no empiezan. En el ejemplo, si paga todo en el segundo mes, paga 103,75 y termina. Un mes empieza el día siguiente al vencimiento del anterior. Criterios del desarrollo, pendientes de confirmación: lo que se paga de más sobre los meses empezados abona al capital, y los meses que aún no empiezan se recalculan sobre el capital que quede; cada mes atrasado lleva su propia mora.
+- **Agregar mes en la ventanilla:** solo para los emergentes de una sola cuota, como los anteriores a elegir los meses al pedirlos. La ventanilla agrega el mes siguiente, hasta 3 en total, cuando terminó el anterior y aún se debe capital; no se agrega solo. Criterios del desarrollo, pendientes de confirmación: el cargo se calcula sobre el capital que aún debe, con las tasas del crédito, y el vencimiento pasa al final del mes agregado, desde donde corre la mora.
 - **Cupo de socio:** interés y desgravamen diarios simples sobre el capital utilizado. Cada pago cubre primero cargos y luego capital. No tiene fecha de vencimiento. Cada disposición actualiza la tasa a la vigente.
 - **Promociones:** usan solo la tasa de 0,05 % diario, sin desgravamen. El máximo cuenta todo lo retirado en la promoción, aunque se haya pagado.
 - **Perfil:** quien es socio usa las condiciones de socio; el resto, las de cliente.

@@ -7,6 +7,7 @@ import { Observable, of, switchMap } from 'rxjs';
 import { Ahorro, ApiService, Credito, Perfil, ProductosCredito, Simulacion, SolicitudCupo, VotoCredito } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { ElegirModalidad } from '../../shared/components/elegir-modalidad';
+import { ElegirMeses } from '../../shared/components/elegir-meses';
 import { Estado } from '../../shared/components/estado';
 import { DocumentosCredito } from './documentos-credito';
 import { AREAS_APROBACION, nombreArea, nombreFamilia } from '../../shared/utils/etiquetas';
@@ -17,7 +18,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 @Component({
   selector: 'app-creditos',
-  imports: [ModalidadPipe, CurrencyPipe, DatePipe, DecimalPipe, DocumentosCredito, ElegirModalidad, Estado, FormDatosCredito, FormsModule, NgTemplateOutlet],
+  imports: [ModalidadPipe, CurrencyPipe, DatePipe, DecimalPipe, DocumentosCredito, ElegirMeses, ElegirModalidad, Estado, FormDatosCredito, FormsModule, NgTemplateOutlet],
   template: `
     <div class="encabezado-pagina">
       <h1>Créditos</h1>
@@ -73,7 +74,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <h2>{{ familia(c.familia) }} {{ c.modalidad | modalidad }} <span class="codigo">{{ c.codigo }}</span></h2>
             <app-estado [valor]="c.estado" />
           </div>
-          <p>Solicitud de {{ c.importe | currency: 'USD' }}@if (c.plazoMeses) { a {{ c.plazoMeses }} {{ c.plazoMeses === 1 ? 'letra' : 'letras' }} }, enviada el {{ c.creadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}.</p>
+          <p>Solicitud de {{ c.importe | currency: 'USD' }}@if (c.plazoMeses) { a {{ c.plazoMeses }} {{ c.familia === 'EMERGENTE_CLIENTE' ? (c.plazoMeses === 1 ? 'mes' : 'meses') : (c.plazoMeses === 1 ? 'letra' : 'letras') }} }, enviada el {{ c.creadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}.</p>
           @if (c.origenEncaje) { <p class="suave"><strong>Encaje:</strong> {{ origen(c.origenEncaje) }}.</p> }
           <ng-container *ngTemplateOutlet="votos; context: { $implicit: c.aprobaciones, vice: c.votaVicepresidencia }" />
           @if (exigeFirmada(c)) {
@@ -120,7 +121,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             </label>
           }
         } @else {
-          <p>Hasta {{ p.emergenteLimite | currency: 'USD' }}, una vez al mes, a pagar el mes siguiente.</p>
+          <p>Hasta {{ p.emergenteLimite | currency: 'USD' }}, una vez al mes, a pagar en 1, 2 o 3 meses.</p>
           <p class="suave"><strong>Crédito emergente:</strong> interés {{ p.emergenteInteres | number: '1.0-4' }} % y desgravamen {{ p.emergenteDesgravamen | number: '1.0-4' }} % mensuales. Se aprueba antes de llegar a su cuenta.</p>
         }
         <form (ngSubmit)="pedirEmergente(p)">
@@ -128,12 +129,13 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <input type="number" min="0" step="1" name="emergente" [(ngModel)]="importeEmergente" />
           </label>
           @if (p.perfil === 'CLIENTE') {
+            <app-elegir-meses [(valor)]="mesesEmergente" [importe]="importeEmergente" [interes]="p.emergenteInteres" [desgravamen]="p.emergenteDesgravamen" />
             <label>Solicitud firmada en PDF (obligatoria)
               <input type="file" accept="application/pdf,.pdf" multiple (change)="elegirFirmadaEmergente($event)" />
             </label>
             <p class="suave">Imprima la solicitud de crédito, fírmela y súbala escaneada o fotografiada como PDF.</p>
           }
-          <button type="submit" [disabled]="enviando() || !importeEmergente || importeEmergente <= 0 || (p.perfil === 'CLIENTE' && !firmadaEmergente.length)">{{ enviando() ? 'Enviando…' : 'Solicitar' }}</button>
+          <button type="submit" [disabled]="enviando() || !importeEmergente || importeEmergente <= 0 || (p.perfil === 'CLIENTE' && (!mesesEmergente || !firmadaEmergente.length))">{{ enviando() ? 'Enviando…' : 'Solicitar' }}</button>
         </form>
       </section>
 
@@ -264,9 +266,9 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
               }
             </div>
             @if (siguiente(c); as q) {
-              <p class="plegable-letra">{{ c.familia === 'LETRAS' ? 'Letra ' + q.numero + ' de ' + c.cuotas.length : 'Pago' }}: <strong>{{ pendienteSiguiente(c) | currency: 'USD' }}</strong></p>
+              <p class="plegable-letra">{{ nombreCuota(c, q.numero) }}: <strong>{{ pendienteSiguiente(c) | currency: 'USD' }}</strong></p>
               <p>{{ q.diasAtraso > 0 ? 'Venció' : 'Vence' }} el {{ q.vencimiento | date: 'dd/MM/yyyy' : 'UTC' }}</p>
-              <p class="suave">Debe en total {{ c.totalPendiente | currency: 'USD' }}</p>
+              <p class="suave">{{ porMeses(c) ? 'Si paga todo hoy:' : 'Debe en total' }} {{ c.totalPendiente | currency: 'USD' }}</p>
             } @else {
               <p>Debe <strong>{{ c.totalPendiente | currency: 'USD' }}</strong></p>
             }
@@ -316,15 +318,22 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <label><input type="checkbox" [(ngModel)]="usarAhorro" /> Usar ahorro letras en esta última letra</label>
             <label><input type="checkbox" [(ngModel)]="usarEncaje" /> Usar encaje en esta última letra</label>
           }
-          <p>Falta de la siguiente letra: <strong>{{ pendienteSiguiente(c) | currency: 'USD' }}</strong></p>
+          @if (alDia(c)) {
+            <p>Está al día con el interés. Lo que pague ahora baja el capital.</p>
+          } @else {
+            <p>Falta de {{ c.familia === 'LETRAS' ? 'la siguiente letra' : 'este mes' }}: <strong>{{ pendienteSiguiente(c) | currency: 'USD' }}</strong></p>
+          }
+          @if (porMeses(c)) {
+            <p class="suave">Cada mes paga el interés y, en el último, también el capital. Si paga todo hoy son <strong>{{ c.totalPendiente | currency: 'USD' }}</strong>: no se cobran los meses que aún no empiezan.</p>
+          }
           @if (c.familia === 'LETRAS') { <p class="suave">Puede pagar más: lo que exceda pasa a las siguientes letras.</p> }
           <form class="acciones" (ngSubmit)="pagarCuota(c)">
-            <label>Importe (USD; vacío, lo que falta de la letra)
+            <label>Importe (USD{{ alDia(c) ? '' : c.familia === 'LETRAS' ? '; vacío, lo que falta de la letra' : '; vacío, lo que falta del mes' }})
               <input type="number" min="0" step="any" name="letra{{ c.id }}" [(ngModel)]="importeLetra" />
             </label>
-            <button type="submit" [disabled]="enviando()">{{ enviando() ? 'Pagando…' : 'Pagar' }}</button>
+            <button type="submit" [disabled]="enviando() || (alDia(c) && !importeLetra)">{{ enviando() ? 'Pagando…' : 'Pagar' }}</button>
           </form>
-          <p class="suave">Si paga solo una parte, se cobra en este orden: capital, desgravamen, interés, ahorro letras y mora.</p>
+          <p class="suave">Si paga solo una parte, se cobra en este orden: {{ c.familia === 'LETRAS' ? 'capital, desgravamen, interés, ahorro letras y mora' : 'interés, desgravamen, capital y mora' }}.</p>
           <ng-container *ngTemplateOutlet="datosCredito" />
           @if (c.familia === 'LETRAS') {
             @if (c.precancelable) {
@@ -398,6 +407,7 @@ export class Creditos implements OnInit {
   protected importe: number | null = null;
   protected plazo: number | null = null;
   protected importeEmergente: number | null = null;
+  protected mesesEmergente: number | null = null;
   protected importePago: number | null = null;
   protected importeLetra: number | null = null;
   protected promocion: string | null = null;
@@ -451,6 +461,20 @@ export class Creditos implements OnInit {
   /** La próxima cuota sin pagar; los cupos no tienen. */
   protected siguiente(c: Credito) {
     return c.cuotas.find((q) => !c.cuotasPagadas.includes(q.numero));
+  }
+
+  /** Emergente de cliente pedido a 2 o 3 meses. */
+  protected porMeses(c: Credito): boolean {
+    return c.familia === 'EMERGENTE_CLIENTE' && c.cuotas.length > 1;
+  }
+
+  /** Emergente por meses sin interés por pagar hoy: el mes siguiente aún no empieza. */
+  protected alDia(c: Credito): boolean {
+    return this.porMeses(c) && c.cuotasPagadas.length > 0 && c.totalPendiente <= c.capitalPendiente;
+  }
+
+  protected nombreCuota(c: Credito, numero: number): string {
+    return c.familia === 'LETRAS' ? `Letra ${numero} de ${c.cuotas.length}` : this.porMeses(c) ? `Mes ${numero} de ${c.cuotas.length}` : 'Pago';
   }
 
   protected esUltima(c: Credito): boolean {
@@ -520,7 +544,7 @@ export class Creditos implements OnInit {
     const archivos = this.firmadaEmergente;
     const accion = p.perfil === 'SOCIO'
       ? this.api.disponerCupo(this.importeEmergente!, this.promocion, this.clave)
-      : this.api.solicitarEmergente(this.importeEmergente!, this.clave).pipe(
+      : this.api.solicitarEmergente(this.importeEmergente!, this.mesesEmergente!, this.clave).pipe(
         switchMap((r) => {
           const id = (r as { id?: number } | null)?.id;
           return id && archivos.length ? this.api.subirDocumentosCredito(id, archivos) : of(null);
@@ -528,6 +552,7 @@ export class Creditos implements OnInit {
       );
     this.ejecutar(accion, 'Solicitud enviada. El dinero llega a su cuenta cuando la aprueben las tres áreas.', () => {
       this.importeEmergente = null;
+      this.mesesEmergente = null;
       this.firmadaEmergente = [];
     });
   }

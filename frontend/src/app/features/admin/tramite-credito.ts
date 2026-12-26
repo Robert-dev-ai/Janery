@@ -6,6 +6,7 @@ import { of, switchMap } from 'rxjs';
 import { ApiService, Perfil, PersonaTramite, ProductosCredito, Simulacion } from '../../core/services/api';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { avisoSolicitudCredito, enlaceWhatsapp } from '../../shared/utils/whatsapp';
+import { ElegirMeses } from '../../shared/components/elegir-meses';
 import { ElegirModalidad } from '../../shared/components/elegir-modalidad';
 import { FormDatosCredito } from '../configuracion/form-datos-credito';
 
@@ -15,7 +16,7 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
  */
 @Component({
   selector: 'app-tramite-credito',
-  imports: [CurrencyPipe, DecimalPipe, ElegirModalidad, FormDatosCredito, FormsModule],
+  imports: [CurrencyPipe, DecimalPipe, ElegirMeses, ElegirModalidad, FormDatosCredito, FormsModule],
   template: `
     <section class="seccion seccion-accion">
       <h2 class="seccion-titulo">Tramitar un crédito en ventanilla</h2>
@@ -66,11 +67,14 @@ import { FormDatosCredito } from '../configuracion/form-datos-credito';
             }
             <label>Importe (USD) <input type="number" min="0" step="1" name="importeE" [(ngModel)]="importe" /></label>
             @if (!persona()!.socio) {
+              @if (productos(); as p) {
+                <app-elegir-meses [(valor)]="meses" [importe]="importe" [interes]="p.emergenteInteres" [desgravamen]="p.emergenteDesgravamen" />
+              }
               <label>Solicitud firmada en PDF (obligatoria)
                 <input type="file" accept="application/pdf,.pdf" multiple (change)="elegirPdf($event)" />
               </label>
             }
-            <button type="submit" [disabled]="!importe || enviando() || (!persona()!.socio && !pdfs.length)">Registrar solicitud</button>
+            <button type="submit" [disabled]="!importe || enviando() || (!persona()!.socio && (!meses || !pdfs.length))">Registrar solicitud</button>
           </form>
         } @else {
           @if (!datosListos()) {
@@ -149,6 +153,7 @@ export class TramiteCredito {
   protected modalidad = 'NORMAL';
   protected importe: number | null = null;
   protected plazo: number | null = null;
+  protected meses: number | null = null;
   protected origen = '';
   protected pdfs: File[] = [];
   private clave: string = crypto.randomUUID();
@@ -178,6 +183,7 @@ export class TramiteCredito {
     this.simulacion.set(null);
     this.datosListos.set(false);
     this.importe = null;
+    this.meses = null;
     this.plazo = null;
     this.origen = '';
     this.pdfs = [];
@@ -207,7 +213,7 @@ export class TramiteCredito {
 
   protected emergente(): void {
     const p = this.persona()!;
-    this.registrar(this.api.emergenteTramite(p.usuarioId, this.importe!, this.clave), !p.socio);
+    this.registrar(this.api.emergenteTramite(p.usuarioId, this.importe!, p.socio ? null : this.meses, this.clave), !p.socio);
   }
 
   /** Si la subida del PDF falla, la solicitud ya quedó: se puede subir después desde la lista de créditos. */

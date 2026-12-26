@@ -147,7 +147,7 @@ interface Linea {
                     </div>
                   }
                   @if (errorDesglose(); as e) { <p class="error" role="alert">{{ e }}</p> }
-                  <p class="suave">Falta en total {{ c.totalPendiente | currency: 'USD' }}. Si paga más que la letra, lo que sobra adelanta las siguientes.</p>
+                  <p class="suave">Falta en total {{ c.totalPendiente | currency: 'USD' }}. {{ c.familia === 'EMERGENTE_CLIENTE' ? 'Si paga más que el interés, lo que sobra baja el capital.' : 'Si paga más que la letra, lo que sobra adelanta las siguientes.' }}</p>
                 }
               }
               <button type="submit" [disabled]="!puedeAgregar()">Agregar al cobro</button>

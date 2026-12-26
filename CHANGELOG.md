@@ -8,11 +8,12 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ### Nuevo
 
+- Emergente de cliente: se elige a 1, 2 o 3 meses al pedirlo; interés cada mes y capital en el último.
 - Usuarios: la presidencia puede corregir el teléfono de una persona.
 
 ### Corregido
 
-- Ventanilla: el emergente de cliente puede durar hasta 3 meses y se puede cobrar el interés de cada uno.
+- Ventanilla: a un emergente de cliente ya entregado se le pueden agregar los meses 2 y 3 para cobrar su interés.
 - Cartera de créditos: los emergentes de cliente muestran su interés y desgravamen por pagar, no solo la mora.
 - Celular: vuelve a la cabecera el botón para cambiar entre el panel personal y el administrativo.
 - Nieve: cada toque agrega 3 copos, no 35, y ya no pone lento el teléfono.
