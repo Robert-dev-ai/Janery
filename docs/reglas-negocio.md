@@ -212,11 +212,12 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 
 **Definido por el propietario (01/11/2026):**
 
-- **El dinero está en la caja:** el saldo de una persona es lo que Janery le debe, no dinero guardado en la aplicación. Puede sacarlo en efectivo o a su cuenta de banco.
-- **Retiro:** la persona lo solicita desde su cuenta principal, indicando efectivo o los datos de su banco. El importe se aparta de su saldo y la caja no cambia. Quien tenga `GESTIONAR_CUENTAS` confirma cuando ya entregó el dinero, y solo entonces sale de la caja principal; o lo rechaza con un motivo. La persona puede cancelar mientras esté pendiente. Rechazar o cancelar devuelve lo apartado.
+- **El dinero está en la caja:** el saldo de una persona es lo que Janery le debe, no dinero guardado en la aplicación. Puede sacarlo en efectivo, en la ventanilla, o a su cuenta de banco.
+- **Retiro:** la persona lo solicita desde su cuenta principal, con los datos de su banco. **Desde el 26/12/2026 (decisión del propietario), desde su cuenta no pide retiros en efectivo (`EFECTIVO_EN_VENTANILLA`): el efectivo lo entrega el tesorero en la ventanilla y él registra ese retiro.** Los pedidos en efectivo anteriores se pueden entregar, rechazar o cancelar. El importe se aparta de su saldo y la caja no cambia. Quien tenga `GESTIONAR_CUENTAS` confirma cuando ya entregó el dinero, y solo entonces sale de la caja principal; o lo rechaza con un motivo. La persona puede cancelar mientras esté pendiente. Rechazar o cancelar devuelve lo apartado.
 - **Depósito:** la persona avisa cuánto deposita, en efectivo o por transferencia con su número. Quien tenga `GESTIONAR_CUENTAS` confirma cuando ya recibió el dinero, y solo entonces entra a la cuenta y a la caja principal; o lo rechaza con un motivo. Criterio del desarrollo, pendiente de confirmación.
 - **Ahorros:** para sacar un ahorro, primero pasa a la cuenta principal. El plazo fijo sigue sin poder retirarse antes de vencer.
 - **Área general de socios:** solo los socios activos ven las personas con cuenta, con nombres e importes de créditos, cuotas, ahorros y movimientos, y los totales de la caja. No incluye identificación, teléfono, dirección, correo ni datos bancarios. Tener un cargo o un permiso no da acceso si no se es socio.
+- **Movimientos generales (decisión del propietario, 26/12/2026):** una sola fila por lo que hizo la persona, como en el libro diario. El paso del dinero por la cuenta principal es interno y no se muestra; un depósito solo sale por lo que se quedó en la cuenta. En sus propios «Movimientos», cada persona sigue viendo todos los pasos, porque ahí se lleva su saldo.
 - **Balance:** sigue el formato en Excel del propietario, con los mismos códigos.
 
 | Línea | Qué contiene |

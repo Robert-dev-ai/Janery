@@ -16,10 +16,12 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 - Cartera de créditos: los emergentes de cliente muestran su interés y desgravamen por pagar, no solo la mora.
 - Celular: vuelve a la cabecera el botón para cambiar entre el panel personal y el administrativo.
 - Nieve: cada toque agrega 3 copos, no 35, y ya no pone lento el teléfono.
+- Movimientos generales: un pago ya no sale dos veces, como depósito a la cuenta principal y como pago.
 
 ### Cambiado
 
-- Créditos: cada crédito aparece resumido y se despliega al pulsarlo.
+- Créditos: cada crédito aparece resumido, con su letra primero, y se despliega al pulsarlo.
+- Retiros: desde su cuenta, cada persona los pide solo a su banco; el efectivo se retira en la ventanilla.
 
 ## [0.18.1] - 2026-12-14
 

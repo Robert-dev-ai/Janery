@@ -93,15 +93,15 @@ public class ConsultaPersonasService {
         List<AhorroDetalle> ahorros = jdbc.sql("SELECT id, nombre, tipo, estado, saldo FROM cuentas_ahorro WHERE persona_id = :id ORDER BY id DESC")
                 .param("id", personaId).query((rs, n) -> new AhorroDetalle(rs.getLong("id"), rs.getString("nombre"), rs.getString("tipo"),
                         rs.getString("estado"), rs.getBigDecimal("saldo"))).list();
-        List<MovimientoGeneral> movimientos = jdbc.sql(MOVIMIENTOS + " WHERE p.id = :id ORDER BY m.id DESC LIMIT 20").param("id", personaId)
+        List<MovimientoGeneral> movimientos = jdbc.sql(CAMPOS_MOVIMIENTO + MOVIMIENTOS + " AND p.id = :id ORDER BY m.id DESC LIMIT 20").param("id", personaId)
                 .query((rs, n) -> movimiento(rs)).list();
         return new DetalleFinanciero(persona, creditosDe(personaId), ahorros, movimientos);
     }
 
     @Transactional(readOnly = true)
     public Pagina<MovimientoGeneral> movimientos(int pagina, int tamano) {
-        long total = jdbc.sql("SELECT COUNT(*) FROM movimientos_cuenta").query(Long.class).single();
-        return new Pagina<>(jdbc.sql(MOVIMIENTOS + " ORDER BY m.id DESC LIMIT :limite OFFSET :salto").param("limite", tamano)
+        long total = jdbc.sql("SELECT COUNT(*)" + MOVIMIENTOS).query(Long.class).single();
+        return new Pagina<>(jdbc.sql(CAMPOS_MOVIMIENTO + MOVIMIENTOS + " ORDER BY m.id DESC LIMIT :limite OFFSET :salto").param("limite", tamano)
                 .param("salto", pagina * tamano).query((rs, n) -> movimiento(rs)).list(), pagina, tamano, total);
     }
 
@@ -198,9 +198,30 @@ public class ConsultaPersonasService {
             FROM personas p JOIN cuentas_principales c ON c.persona_id = p.id AND c.estado IN ('ACTIVA', 'PENDIENTE_CIERRE')
             """;
 
+    private static final String CAMPOS_MOVIMIENTO = """
+            SELECT m.id, m.creado_en, p.apellidos || ' ' || p.nombres AS persona, m.concepto, m.sentido,
+                   m.importe - COALESCE(r.repartido, 0) AS importe
+            """;
+
+    /**
+     * Lo que hizo cada persona, no cómo lo guarda el sistema (decisión del propietario, 26/12/2026), como en el libro
+     * diario: el dinero de un cobro pasa por la cuenta principal antes de llegar a su destino, y ese paso no se muestra.
+     * Del depósito de un cobro (pago-7-persona-3) se descuenta lo que se repartió (pago-7-1, pago-7-2:2026-12): si no
+     * quedó nada en la cuenta, no sale. Tampoco sale el paso por la cuenta de lo pagado o retirado directo de un ahorro
+     * (clave terminada en «:ahorro»).
+     */
     private static final String MOVIMIENTOS = """
-            SELECT m.id, m.creado_en, p.apellidos || ' ' || p.nombres AS persona, m.concepto, m.sentido, m.importe
-            FROM movimientos_cuenta m JOIN cuentas_principales c ON c.id = m.cuenta_id JOIN personas p ON p.id = c.persona_id
+             FROM movimientos_cuenta m JOIN cuentas_principales c ON c.id = m.cuenta_id JOIN personas p ON p.id = c.persona_id
+            JOIN operaciones_financieras o ON o.id = m.operacion_id
+            LEFT JOIN (SELECT x.cuenta_id, substring(y.clave_idempotencia FROM '^pago-([0-9]+)-[0-9]+(?::.*)?$') AS pago,
+                              SUM(x.importe) AS repartido
+                       FROM movimientos_cuenta x JOIN operaciones_financieras y ON y.id = x.operacion_id
+                       WHERE x.sentido = 'SALIDA' AND y.clave_idempotencia ~ '^pago-[0-9]+-[0-9]+(:.*)?$'
+                       GROUP BY 1, 2) r
+                ON r.cuenta_id = m.cuenta_id AND m.concepto = 'DEPOSITO'
+                   AND r.pago = substring(o.clave_idempotencia FROM '^pago-([0-9]+)-persona-[0-9]+$')
+            WHERE m.importe > COALESCE(r.repartido, 0)
+              AND NOT (m.concepto = 'RETIRO_AHORRO' AND COALESCE(o.clave_idempotencia, '') LIKE '%:ahorro')
             """;
 
     private static PersonaFinanciera financiera(java.sql.ResultSet rs) throws java.sql.SQLException {

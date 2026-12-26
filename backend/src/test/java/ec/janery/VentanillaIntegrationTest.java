@@ -350,6 +350,59 @@ class VentanillaIntegrationTest {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("SALDO_INSUFICIENTE"));
     }
 
+    /** Decisión del propietario (26/12/2026): el paso del dinero por la cuenta principal es interno. */
+    @Test
+    void losMovimientosGeneralesMuestranUnaSolaFilaPorLoQueHizoLaPersona() throws Exception {
+        Persona uno = persona();
+        Persona socio = persona();
+        hacerSocio(socio);
+        long credito = creditoAprobado(uno);
+        long ahorro = crearAhorro(uno);
+        int antes = generales(socio, uno).size();
+        long totalAntes = totalGeneral(socio);
+
+        // Letra y ahorro se llevan todo; de lo demás quedan 5 en la cuenta.
+        cobrar(uno, List.of(Map.of("usuarioId", uno.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", 10),
+                Map.of("usuarioId", uno.usuario(), "tipo", "AHORRO", "referenciaId", ahorro, "importe", 60)),
+                "EFECTIVO", null, null, UUID.randomUUID().toString(), false).andExpect(status().isCreated());
+        cobrar(uno, List.of(Map.of("usuarioId", uno.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", 7),
+                Map.of("usuarioId", uno.usuario(), "tipo", "CUENTA", "importe", 5)),
+                "EFECTIVO", null, null, UUID.randomUUID().toString(), false).andExpect(status().isCreated());
+        // Directo del ahorro: un pago y un retiro. Y un retiro del ahorro a la cuenta, que sí es un movimiento.
+        pagarConSaldo(uno, List.of(Map.of("usuarioId", uno.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", 3)),
+                "AHORRO", ahorro, UUID.randomUUID().toString()).andExpect(status().isCreated());
+        retirar(uno, "AHORRO", ahorro, 20, "EFECTIVO", UUID.randomUUID().toString()).andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/ahorros/" + ahorro + "/retiros").header(HttpHeaders.AUTHORIZATION, bearer(uno.token()))
+                .header("Idempotency-Key", UUID.randomUUID().toString()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"importe\":4.00}")).andExpect(status().isOk());
+
+        List<String> filas = generales(socio, uno);
+        assertThat(filas.subList(0, filas.size() - antes)).containsExactly("ENTRADA RETIRO_AHORRO 4.00",
+                "SALIDA RETIRO_SOLICITADO 20.00", "SALIDA PAGO_CREDITO 3.00", "SALIDA PAGO_CREDITO 7.00", "ENTRADA DEPOSITO 5.00",
+                "SALIDA DEPOSITO_AHORRO 60.00", "SALIDA PAGO_CREDITO 10.00");
+        // La lista de todos cuenta y muestra las mismas filas.
+        assertThat(totalGeneral(socio) - totalAntes).isEqualTo(7);
+        // Los saldos no cambian: solo se oculta el paso.
+        assertThat(saldo(uno)).isEqualByComparingTo(jdbc.queryForObject("""
+                select m.saldo_resultante from movimientos_cuenta m join cuentas_principales c on c.id = m.cuenta_id
+                join personas p on p.id = c.persona_id where p.usuario_id = ? order by m.id desc limit 1""", BigDecimal.class, uno.usuario()));
+    }
+
+    private List<String> generales(Persona socio, Persona de) throws Exception {
+        Long id = jdbc.queryForObject("select id from personas where usuario_id = ?", Long.class, de.usuario());
+        JsonNode lista = json.readTree(mvc.perform(get("/api/v1/socios/general/personas/" + id).header(HttpHeaders.AUTHORIZATION,
+                bearer(socio.token()))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("movimientos");
+        List<String> filas = new java.util.ArrayList<>();
+        lista.forEach(m -> filas.add(m.get("sentido").asText() + " " + m.get("concepto").asText() + " "
+                + m.get("importe").decimalValue().setScale(2)));
+        return filas;
+    }
+
+    private long totalGeneral(Persona socio) throws Exception {
+        return json.readTree(mvc.perform(get("/api/v1/socios/general/movimientos").header(HttpHeaders.AUTHORIZATION, bearer(socio.token())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("total").asLong();
+    }
+
     @Test
     void soloElPersonalConPermisoUsaLaVentanilla() throws Exception {
         Persona uno = persona();
