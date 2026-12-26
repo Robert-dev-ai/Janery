@@ -10,6 +10,12 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 - Ventanilla: el emergente de cliente puede durar hasta 3 meses y se puede cobrar el interés de cada uno.
 - Cartera de créditos: los emergentes de cliente muestran su interés y desgravamen por pagar, no solo la mora.
+- Celular: vuelve a la cabecera el botón para cambiar entre el panel personal y el administrativo.
+- Nieve: cada toque agrega 3 copos, no 35, y ya no pone lento el teléfono.
+
+### Cambiado
+
+- Créditos: cada crédito aparece resumido y se despliega al pulsarlo.
 
 ## [0.18.1] - 2026-12-14
 

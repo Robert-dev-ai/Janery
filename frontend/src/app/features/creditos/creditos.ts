@@ -252,12 +252,27 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
       </ul>
     </ng-template>
 
+    <!-- Plegado al abrir (pedido del propietario, 26/12/2026): con varios créditos había que bajar mucho para hallar uno. -->
     <ng-template #tarjetaCredito let-c>
-      <section class="tarjeta">
-        <div class="encabezado-tarjeta">
-          <h2>{{ familia(c.familia) }} {{ c.modalidad | modalidad }} <span class="codigo">{{ c.codigo }}</span></h2>
-          <app-estado [valor]="c.estado" />
-        </div>
+      <details class="tarjeta plegable">
+        <summary>
+          <div class="plegable-resumen">
+            <div class="encabezado-tarjeta">
+              <h2>{{ familia(c.familia) }} {{ c.modalidad | modalidad }} <span class="codigo">{{ c.codigo }}</span></h2>
+              @if (c.letrasAtrasadas > 0) {
+                <span class="estado estado-peligro">{{ c.letrasAtrasadas }} {{ c.letrasAtrasadas === 1 ? 'atrasada' : 'atrasadas' }}</span>
+              }
+            </div>
+            <p>Debe <strong>{{ c.totalPendiente | currency: 'USD' }}</strong></p>
+            @if (siguiente(c); as q) {
+              <p class="suave">
+                {{ c.familia === 'LETRAS' ? 'Letra ' + q.numero + ' de ' + c.cuotas.length : 'Pago' }}: {{ pendienteSiguiente(c) | currency: 'USD' }},
+                {{ q.diasAtraso > 0 ? 'venció' : 'vence' }} el {{ q.vencimiento | date: 'dd/MM/yyyy' : 'UTC' }}
+              </p>
+            }
+          </div>
+        </summary>
+        <div class="plegable-detalle">
         <p class="suave">
           Interés {{ c.tasaInteres | number: '1.0-4' }} %{{ c.unidadTasa === 'PCT_DIARIO' ? ' diario' : ' mensual' }}
           @if (c.tasaDesgravamen > 0) { · desgravamen {{ c.tasaDesgravamen | number: '1.0-4' }} % }
@@ -336,7 +351,8 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             }
           }
         }
-      </section>
+        </div>
+      </details>
     </ng-template>
   `,
 })
@@ -426,6 +442,11 @@ export class Creditos implements OnInit {
 
   protected esCupo(c: Credito): boolean {
     return c.familia === 'EMERGENTE_SOCIO' || c.familia === 'EMERGENTE_ESTACIONAL';
+  }
+
+  /** La próxima cuota sin pagar; los cupos no tienen. */
+  protected siguiente(c: Credito) {
+    return c.cuotas.find((q) => !c.cuotasPagadas.includes(q.numero));
   }
 
   protected esUltima(c: Credito): boolean {

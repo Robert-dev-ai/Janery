@@ -216,6 +216,18 @@
   .tono-advertencia { @apply bg-advertencia-tenue text-advertencia; }
   .encabezado-tarjeta { @apply mb-3 flex flex-wrap items-center justify-between gap-2; }
   .encabezado-tarjeta h2 { @apply mb-0; }
+  /* Un crédito plegado: lo principal a la vista y el detalle al pulsar. */
+  .tarjeta.plegable { @apply p-0; }
+  .plegable > summary { @apply flex cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 hover:bg-fondo; }
+  .plegable > summary::-webkit-details-marker { display: none; }
+  .plegable > summary::after { content: '▾'; @apply shrink-0 text-xl text-suave transition-transform duration-150; }
+  .plegable[open] > summary { @apply rounded-b-none border-b border-borde bg-primario-tenue; }
+  .plegable[open] > summary::after { @apply rotate-180; }
+  .plegable-resumen { @apply min-w-0 flex-1; }
+  .plegable-resumen .encabezado-tarjeta { @apply mb-1; }
+  .plegable-resumen p { @apply m-0; }
+  .plegable-detalle { @apply p-4 sm:p-5; }
+  .plegable-detalle > :last-child { @apply mb-0; }
   .fila-dato { @apply mb-3 flex items-center justify-between gap-3; }
   .fila-dato > div { @apply min-w-0; }
   .fila-dato p { @apply mb-0; }
