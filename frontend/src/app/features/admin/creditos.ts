@@ -26,7 +26,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
       </div>
     </div>
     @if (tramitando()) { <app-tramite-credito (registrado)="cargar(0)" /> }
-    <p class="suave">Cada crédito se decide con tres votos: presidencia o vicepresidencia, tesorería y comité de crédito. Se aprueba y desembolsa solo si los tres aprueban; si alguno rechaza, queda rechazado al completarse los votos. Cada persona vota una vez.</p>
+    <p class="suave">Cada crédito se decide con tres votos: presidencia (vicepresidencia, si el crédito es del presidente), tesorería y comité de crédito. Se aprueba y desembolsa solo si los tres aprueban; si alguno rechaza, queda rechazado al completarse los votos. Cada persona vota una vez.</p>
     <div class="herramientas">
       <label>Estado
         <select [ngModel]="estado()" (ngModelChange)="filtrar($event)">
@@ -54,7 +54,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                   <td>{{ s.titular }}</td>
                   <td>{{ s.promocion ?? 'Cupo general' }}</td>
                   <td class="num">{{ s.importe | currency: 'USD' }}</td>
-                  <td><ng-container *ngTemplateOutlet="votos; context: { $implicit: s.aprobaciones }" /></td>
+                  <td><ng-container *ngTemplateOutlet="votos; context: { $implicit: s.aprobaciones, vice: s.votaVicepresidencia }" /></td>
                   <td class="acciones">
                     <button type="button" (click)="aprobarCupo(s)">Aprobar</button>
                     <button type="button" class="peligro" (click)="rechazarCupo(s)">Rechazar</button>
@@ -121,7 +121,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                   <td>{{ c.perfil }}</td>
                   <td><app-estado [valor]="c.estado" />
                     @if (c.estado === 'SOLICITADO') {
-                      <ng-container *ngTemplateOutlet="votos; context: { $implicit: c.aprobaciones }" />
+                      <ng-container *ngTemplateOutlet="votos; context: { $implicit: c.aprobaciones, vice: c.votaVicepresidencia }" />
                       @if ((c.familia === 'LETRAS' || c.familia === 'EMERGENTE_CLIENTE') && !c.documentos) { <small class="negativo">Sin documentos</small> }
                     }
                   </td>
@@ -153,13 +153,13 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
       }
     }
 
-    <ng-template #votos let-lista>
+    <ng-template #votos let-lista let-vice="vice">
       <ul class="votos mt-1" aria-label="Votos">
         @for (a of areas; track a) {
           @if (votoDe(lista, a); as v) {
-            <li [class.aprueba]="v.decision === 'APROBAR'" [class.rechaza]="v.decision === 'RECHAZAR'" [title]="v.motivo ?? ''">{{ area(a) }}: {{ v.nombre }} {{ v.decision === 'APROBAR' ? 'aprobó' : 'rechazó' }}</li>
+            <li [class.aprueba]="v.decision === 'APROBAR'" [class.rechaza]="v.decision === 'RECHAZAR'" [title]="v.motivo ?? ''">{{ area(a, vice) }}: {{ v.nombre }} {{ v.decision === 'APROBAR' ? 'aprobó' : 'rechazó' }}</li>
           } @else {
-            <li>{{ area(a) }}: falta</li>
+            <li>{{ area(a, vice) }}: falta</li>
           }
         }
       </ul>

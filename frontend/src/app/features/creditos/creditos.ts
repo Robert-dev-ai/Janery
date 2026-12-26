@@ -66,7 +66,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
     <section class="seccion">
       <h2 class="seccion-titulo">Solicitudes en trámite</h2>
-      <p class="suave">Cada crédito lo aprueban tres áreas: presidencia o vicepresidencia, tesorería y comité de crédito. El dinero llega a su cuenta cuando las tres aprueban.</p>
+      <p class="suave">Cada crédito lo aprueban tres áreas: presidencia (vicepresidencia, si el crédito es del presidente), tesorería y comité de crédito. El dinero llega a su cuenta cuando las tres aprueban.</p>
       @for (c of solicitados(); track c.id) {
         <section class="tarjeta">
           <div class="encabezado-tarjeta">
@@ -75,7 +75,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
           </div>
           <p>Solicitud de {{ c.importe | currency: 'USD' }}@if (c.plazoMeses) { a {{ c.plazoMeses }} {{ c.plazoMeses === 1 ? 'letra' : 'letras' }} }, enviada el {{ c.creadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}.</p>
           @if (c.origenEncaje) { <p class="suave"><strong>Encaje:</strong> {{ origen(c.origenEncaje) }}.</p> }
-          <ng-container *ngTemplateOutlet="votos; context: { $implicit: c.aprobaciones }" />
+          <ng-container *ngTemplateOutlet="votos; context: { $implicit: c.aprobaciones, vice: c.votaVicepresidencia }" />
           @if (exigeFirmada(c)) {
             @if (c.documentos === 0) {
               <p class="alerta-atraso mt-3">Falta al menos un documento PDF: sin él no se puede aprobar.</p>
@@ -91,7 +91,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <app-estado [valor]="s.estado" />
           </div>
           <p>{{ s.importe | currency: 'USD' }}, pedido el {{ s.creadoEn | date: 'dd/MM/yyyy' : 'America/Guayaquil' }}.</p>
-          <ng-container *ngTemplateOutlet="votos; context: { $implicit: s.aprobaciones }" />
+          <ng-container *ngTemplateOutlet="votos; context: { $implicit: s.aprobaciones, vice: s.votaVicepresidencia }" />
         </section>
       }
       @if (!solicitados().length && !cupoPendiente().length) {
@@ -238,15 +238,15 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
       }
     </section>
 
-    <ng-template #votos let-lista>
+    <ng-template #votos let-lista let-vice="vice">
       <ul class="votos" aria-label="Aprobaciones">
         @for (a of areas; track a) {
           @if (votoDe(lista, a); as v) {
             <li [class.aprueba]="v.decision === 'APROBAR'" [class.rechaza]="v.decision === 'RECHAZAR'">
-              {{ area(a) }}: {{ v.decision === 'APROBAR' ? 'aprobó' : 'rechazó' }}
+              {{ area(a, vice) }}: {{ v.decision === 'APROBAR' ? 'aprobó' : 'rechazó' }}
             </li>
           } @else {
-            <li>{{ area(a) }}: pendiente</li>
+            <li>{{ area(a, vice) }}: pendiente</li>
           }
         }
       </ul>

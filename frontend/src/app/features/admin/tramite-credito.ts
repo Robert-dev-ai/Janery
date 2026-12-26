@@ -230,7 +230,7 @@ export class TramiteCredito {
           this.elegir(fija);
         }
         this.avisoWhatsapp.set(enlaceWhatsapp(this.telefono(), avisoSolicitudCredito(nombre, tipo, importe)));
-        this.aviso.set(`Solicitud de ${nombre} registrada. Ahora necesita los votos de presidencia o vicepresidencia, tesorería y comité de crédito.`);
+        this.aviso.set(`Solicitud de ${nombre} registrada. Ahora necesita los votos de presidencia (vicepresidencia, si es del presidente), tesorería y comité de crédito.`);
         this.registrado.emit();
       },
       error: (e) => {

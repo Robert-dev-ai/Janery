@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -172,7 +173,7 @@ public class CreditoService {
             int letrasParaPrecancelar, boolean precancelable, Instant precanceladoEn, Instant creadoEn, Instant finalizadoEn,
             String origenEncaje, BigDecimal tasaMora, BigDecimal moraPendiente, int letrasAtrasadas, String codigo,
             List<AprobacionService.Voto> aprobaciones, long documentos, boolean existente, BigDecimal suministros,
-            String telefono) {
+            String telefono, boolean votaVicepresidencia) {
     }
 
     public record CuotaVista(int numero, LocalDate vencimiento, BigDecimal capital, BigDecimal ahorroLetras,
@@ -181,7 +182,8 @@ public class CreditoService {
     }
 
     public record SolicitudCupoVista(Long id, String titular, BigDecimal importe, String promocion, String estado,
-            String motivo, Instant creadoEn, String codigo, List<AprobacionService.Voto> aprobaciones) {
+            String motivo, Instant creadoEn, String codigo, List<AprobacionService.Voto> aprobaciones,
+            boolean votaVicepresidencia) {
     }
 
     /** total es lo que falta por pagar de la cuota, tras los pagos parciales. */
@@ -355,9 +357,9 @@ public class CreditoService {
         Credito c = bloquear(creditoId);
         exigirSolicitado(c);
         exigirSolicitudFirmada(c);
-        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CREDITO, creditoId, true, null);
+        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CREDITO, creditoId, c.getPersonaId(), true, null);
         if (resultado == AprobacionService.Resultado.RECHAZADA) {
-            rechazarDefinitivo(actorId, c, aprobaciones.motivoRechazo(AprobacionService.CREDITO, creditoId, null));
+            rechazarDefinitivo(actorId, c, aprobaciones.motivoRechazo(AprobacionService.CREDITO, creditoId, c.getPersonaId(), null));
         } else if (resultado == AprobacionService.Resultado.APROBADA) {
             desembolsarAprobado(actorId, cuenta, c);
         }
@@ -449,9 +451,9 @@ public class CreditoService {
         cuentas.bloquearSiActiva(personaId);
         Credito c = bloquear(creditoId);
         exigirSolicitado(c);
-        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CREDITO, creditoId, false, motivo);
+        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CREDITO, creditoId, c.getPersonaId(), false, motivo);
         if (resultado != AprobacionService.Resultado.PENDIENTE) {
-            rechazarDefinitivo(actorId, c, aprobaciones.motivoRechazo(AprobacionService.CREDITO, creditoId, motivo));
+            rechazarDefinitivo(actorId, c, aprobaciones.motivoRechazo(AprobacionService.CREDITO, creditoId, c.getPersonaId(), motivo));
         }
         return resultado;
     }
@@ -559,9 +561,9 @@ public class CreditoService {
         BigDecimal importe = s.getImporte();
         String promocion = s.getPromocion();
         validarCupo(personaId, importe, promocion, importe);
-        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CUPO, solicitudId, true, null);
+        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CUPO, solicitudId, s.getPersonaId(), true, null);
         if (resultado == AprobacionService.Resultado.RECHAZADA) {
-            rechazarCupoDefinitivo(actorId, s, aprobaciones.motivoRechazo(AprobacionService.CUPO, solicitudId, null));
+            rechazarCupoDefinitivo(actorId, s, aprobaciones.motivoRechazo(AprobacionService.CUPO, solicitudId, s.getPersonaId(), null));
             return resultado;
         }
         if (resultado == AprobacionService.Resultado.PENDIENTE) {
@@ -587,9 +589,9 @@ public class CreditoService {
     @Transactional
     public AprobacionService.Resultado rechazarCupo(Long actorId, Long solicitudId, String motivo) {
         SolicitudCupo s = bloquearSolicitud(solicitudId);
-        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CUPO, solicitudId, false, motivo);
+        AprobacionService.Resultado resultado = aprobaciones.votar(actorId, AprobacionService.CUPO, solicitudId, s.getPersonaId(), false, motivo);
         if (resultado != AprobacionService.Resultado.PENDIENTE) {
-            rechazarCupoDefinitivo(actorId, s, aprobaciones.motivoRechazo(AprobacionService.CUPO, solicitudId, motivo));
+            rechazarCupoDefinitivo(actorId, s, aprobaciones.motivoRechazo(AprobacionService.CUPO, solicitudId, s.getPersonaId(), motivo));
         }
         return resultado;
     }
@@ -634,9 +636,10 @@ public class CreditoService {
         personas.precargar(lista.stream().map(SolicitudCupo::getPersonaId).toList());
         Map<Long, List<AprobacionService.Voto>> votos = aprobaciones.votos(AprobacionService.CUPO,
                 lista.stream().map(SolicitudCupo::getId).toList());
+        Set<Long> presidentes = aprobaciones.presidentes(lista.stream().map(SolicitudCupo::getPersonaId).distinct().toList());
         return lista.stream().map(s -> new SolicitudCupoVista(s.getId(), personas.nombreCompleto(s.getPersonaId()), s.getImporte(),
                 s.getPromocion(), s.getEstado(), s.getMotivo(), s.getCreadoEn(), ec.janery.common.Codigos.cupo(s.getId()),
-                votos.getOrDefault(s.getId(), List.of()))).toList();
+                votos.getOrDefault(s.getId(), List.of()), presidentes.contains(s.getPersonaId()))).toList();
     }
 
     private Credito lineaGeneral(Long personaId) {
@@ -802,15 +805,18 @@ public class CreditoService {
                 .collect(java.util.stream.Collectors.toMap(AhorroLetrasCredito::getCreditoId, AhorroLetrasCredito::getSaldo));
         List<Long> solicitados = lista.stream().filter(c -> SOLICITADO.equals(c.getEstado())).map(Credito::getId).toList();
         Map<Long, List<AprobacionService.Voto>> votos = aprobaciones.votos(AprobacionService.CREDITO, solicitados);
+        Set<Long> presidentes = aprobaciones.presidentes(lista.stream().filter(c -> SOLICITADO.equals(c.getEstado()))
+                .map(Credito::getPersonaId).distinct().toList());
         Map<Long, Long> docs = documentos.contarPorCredito(ids).stream()
                 .collect(java.util.stream.Collectors.toMap(f -> (Long) f[0], f -> (Long) f[1]));
         personas.precargar(lista.stream().map(Credito::getPersonaId).toList());
         return lista.stream().map(c -> vista(c, porCredito.getOrDefault(c.getId(), List.of()), encajesPorCredito.get(c.getId()),
-                ahorrosPorCredito.get(c.getId()), votos.getOrDefault(c.getId(), List.of()), docs.getOrDefault(c.getId(), 0L))).toList();
+                ahorrosPorCredito.get(c.getId()), votos.getOrDefault(c.getId(), List.of()), docs.getOrDefault(c.getId(), 0L),
+                presidentes.contains(c.getPersonaId()))).toList();
     }
 
     private CreditoVista vista(Credito c, List<CuotaCredito> propias, EncajeCredito encaje, BigDecimal ahorro,
-            List<AprobacionService.Voto> votos, long docs) {
+            List<AprobacionService.Voto> votos, long docs, boolean votaVicepresidencia) {
         LocalDate hoy = hoy();
         BigDecimal interes = c.esLinea() ? c.interesHasta(hoy) : c.getInteresAcumulado();
         BigDecimal desgravamen = c.esLinea() ? c.desgravamenHasta(hoy) : c.getDesgravamenAcumulado();
@@ -834,7 +840,8 @@ public class CreditoService {
                         && c.getCapitalPendiente().signum() > 0,
                 c.getPrecanceladoEn(), c.getCreadoEn(), c.getFinalizadoEn(), c.getOrigenEncaje(), c.getTasaMora(), mora, atrasadas,
                 ec.janery.common.Codigos.credito(c.getFamilia(), c.getId()), votos, docs, c.isExistente(),
-                c.getPorcentajeSuministros() == null ? null : suministroDe(c), personas.telefono(c.getPersonaId()));
+                c.getPorcentajeSuministros() == null ? null : suministroDe(c), personas.telefono(c.getPersonaId()),
+                votaVicepresidencia);
     }
 
     /**

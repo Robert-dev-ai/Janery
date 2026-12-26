@@ -228,6 +228,8 @@ export interface Credito {
   letrasAtrasadas: number;
   codigo: string;
   aprobaciones: VotoCredito[];
+  /** El crédito es del presidente: por la dirección vota la vicepresidencia. */
+  votaVicepresidencia: boolean;
   documentos: number;
   /** Ya existía antes de usar Janery: se registró con sus condiciones originales. */
   existente: boolean;
@@ -262,9 +264,11 @@ export interface SolicitudCupo {
   creadoEn: string;
   codigo: string;
   aprobaciones: VotoCredito[];
+  /** El crédito es del presidente: por la dirección vota la vicepresidencia. */
+  votaVicepresidencia: boolean;
 }
 
-/** Voto de un área: DIRECCION (presidencia o vicepresidencia), TESORERIA o COMITE_CREDITO. */
+/** Voto de un área: DIRECCION (presidencia; vicepresidencia si el crédito es del presidente), TESORERIA o COMITE_CREDITO. */
 export interface VotoCredito {
   area: string;
   nombre: string;

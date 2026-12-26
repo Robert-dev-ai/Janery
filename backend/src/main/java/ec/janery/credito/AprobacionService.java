@@ -19,9 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 import ec.janery.common.NegocioException;
 
 /**
- * Decisión del propietario: un crédito se aprueba o se rechaza con la autorización de tres áreas: presidencia o
- * vicepresidencia, tesorería y comité de crédito. Cada persona vota una vez, por una de sus áreas. Con los tres votos
- * se decide: se aprueba solo si los tres aprueban.
+ * Decisión del propietario: un crédito se aprueba o se rechaza con la autorización de tres áreas: presidencia,
+ * tesorería y comité de crédito. Cada persona vota una vez, por una de sus áreas. Con los tres votos se decide: se
+ * aprueba solo si los tres aprueban. Desde el 26/12/2026, la vicepresidencia vota en lugar de la presidencia solo cuando
+ * el crédito es del presidente.
  */
 @Service
 public class AprobacionService {
@@ -34,8 +35,9 @@ public class AprobacionService {
     public static final String CREDITO = "CREDITO";
     public static final String CUPO = "CUPO";
     static final List<String> AREAS = List.of("DIRECCION", "TESORERIA", "COMITE_CREDITO");
-    private static final Map<String, String> AREA_DE_CARGO = Map.of("PRESIDENCIA", "DIRECCION", "VICEPRESIDENCIA", "DIRECCION",
-            "TESORERIA", "TESORERIA", "COMITE_CREDITO", "COMITE_CREDITO");
+    private static final String DIRECCION = "DIRECCION";
+    private static final String PRESIDENCIA = "PRESIDENCIA";
+    private static final String VICEPRESIDENCIA = "VICEPRESIDENCIA";
 
     private final JdbcClient jdbc;
     private final Clock reloj;
@@ -48,21 +50,55 @@ public class AprobacionService {
         this.conjunta = conjunta;
     }
 
-    /** Requiere que quien llama ya bloqueó la solicitud: así dos votos simultáneos no se pisan. */
+    /** De estas personas, las que hoy ocupan la presidencia: su crédito lo vota la vicepresidencia. */
+    @Transactional(readOnly = true)
+    public Set<Long> presidentes(Collection<Long> personaIds) {
+        if (personaIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("""
+                SELECT p.id FROM personas p JOIN usuario_cargos uc ON uc.usuario_id = p.usuario_id AND uc.hasta IS NULL
+                JOIN cargos c ON c.id = uc.cargo_id WHERE c.codigo = 'PRESIDENCIA' AND p.id IN (:personas)
+                """).param("personas", personaIds).query(Long.class).list());
+    }
+
+    /** Las áreas por las que puede votar esa persona en un crédito de ese solicitante. */
+    private Set<String> areasPara(Long actorId, Long solicitanteId) {
+        Set<String> cargos = new HashSet<>(jdbc.sql("""
+                SELECT c.codigo FROM usuario_cargos uc JOIN cargos c ON c.id = uc.cargo_id
+                WHERE uc.usuario_id = :usuario AND uc.hasta IS NULL
+                """).param("usuario", actorId).query(String.class).list());
+        Set<String> areas = AREAS.stream().filter(cargos::contains).collect(Collectors.toCollection(HashSet::new));
+        boolean delPresidente = !presidentes(List.of(solicitanteId)).isEmpty();
+        boolean esSuyo = jdbc.sql("SELECT count(*) > 0 FROM personas WHERE id = :persona AND usuario_id = :usuario")
+                .param("persona", solicitanteId).param("usuario", actorId).query(Boolean.class).single();
+        if (delPresidente ? cargos.contains(VICEPRESIDENCIA) && !esSuyo : cargos.contains(PRESIDENCIA)) {
+            areas.add(DIRECCION);
+        }
+        if (!areas.isEmpty()) {
+            return areas;
+        }
+        if (delPresidente && cargos.contains(PRESIDENCIA)) {
+            throw NegocioException.conflicto("VOTA_VICEPRESIDENCIA", "El crédito del presidente lo aprueba la vicepresidencia, no la presidencia");
+        }
+        if (cargos.contains(VICEPRESIDENCIA)) {
+            throw NegocioException.conflicto("VOTA_PRESIDENCIA", "Este crédito lo aprueba la presidencia: la vicepresidencia solo vota los créditos del presidente");
+        }
+        throw new NegocioException(HttpStatus.FORBIDDEN, "SIN_AREA_DE_APROBACION",
+                "Solo presidencia, tesorería y comité de crédito deciden los créditos");
+    }
+
+    /**
+     * Requiere que quien llama ya bloqueó la solicitud: así dos votos simultáneos no se pisan.
+     *
+     * @param solicitanteId persona que pidió el crédito
+     */
     @Transactional
-    public Resultado votar(Long actorId, String tipo, Long referenciaId, boolean aprueba, String motivo) {
+    public Resultado votar(Long actorId, String tipo, Long referenciaId, Long solicitanteId, boolean aprueba, String motivo) {
         if (!conjunta) {
             return aprueba ? Resultado.APROBADA : Resultado.RECHAZADA;
         }
-        Set<String> areas = jdbc.sql("""
-                SELECT c.codigo FROM usuario_cargos uc JOIN cargos c ON c.id = uc.cargo_id
-                WHERE uc.usuario_id = :usuario AND uc.hasta IS NULL
-                """).param("usuario", actorId).query(String.class).list().stream()
-                .map(AREA_DE_CARGO::get).filter(a -> a != null).collect(Collectors.toSet());
-        if (areas.isEmpty()) {
-            throw new NegocioException(HttpStatus.FORBIDDEN, "SIN_AREA_DE_APROBACION",
-                    "Solo presidencia o vicepresidencia, tesorería y comité de crédito deciden los créditos");
-        }
+        Set<String> areas = areasPara(actorId, solicitanteId);
         List<Voto> previos = votos(tipo, List.of(referenciaId)).getOrDefault(referenciaId, List.of());
         boolean yaVoto = jdbc.sql("""
                 SELECT count(*) > 0 FROM aprobaciones_credito WHERE tipo = :tipo AND referencia_id = :ref AND usuario_id = :usuario
@@ -88,13 +124,14 @@ public class AprobacionService {
 
     /** Motivos de quienes rechazaron, para mostrarlos a la persona. */
     @Transactional(readOnly = true)
-    public String motivoRechazo(String tipo, Long referenciaId, String ultimo) {
+    public String motivoRechazo(String tipo, Long referenciaId, Long solicitanteId, String ultimo) {
         if (!conjunta) {
             return ultimo;
         }
+        boolean vice = !presidentes(List.of(solicitanteId)).isEmpty();
         return votos(tipo, List.of(referenciaId)).getOrDefault(referenciaId, List.of()).stream()
                 .filter(v -> "RECHAZAR".equals(v.decision()) && v.motivo() != null)
-                .map(v -> nombreArea(v.area()) + ": " + v.motivo()).collect(Collectors.joining(" · "));
+                .map(v -> nombreArea(v.area(), vice) + ": " + v.motivo()).collect(Collectors.joining(" · "));
     }
 
     @Transactional(readOnly = true)
@@ -118,9 +155,9 @@ public class AprobacionService {
         return conjunta;
     }
 
-    static String nombreArea(String area) {
+    static String nombreArea(String area, boolean vice) {
         return switch (area) {
-            case "DIRECCION" -> "Presidencia";
+            case DIRECCION -> vice ? "Vicepresidencia" : "Presidencia";
             case "TESORERIA" -> "Tesorería";
             default -> "Comité de crédito";
         };

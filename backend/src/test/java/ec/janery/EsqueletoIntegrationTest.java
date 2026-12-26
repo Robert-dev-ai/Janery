@@ -44,10 +44,10 @@ import jakarta.servlet.http.Cookie;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(EsqueletoIntegrationTest.EsquemaLimpio.class)
-class EsqueletoIntegrationTest {
+public class EsqueletoIntegrationTest {
 
     @TestConfiguration
-    static class EsquemaLimpio {
+    public static class EsquemaLimpio {
         @Bean
         FlywayMigrationStrategy recrear() {
             return (Flyway flyway) -> {

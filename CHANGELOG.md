@@ -20,6 +20,7 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ### Cambiado
 
+- Aprobación de créditos: vota la presidencia; la vicepresidencia, solo si el crédito es del presidente.
 - Créditos: cada crédito aparece resumido, con su letra primero, y se despliega al pulsarlo.
 - Retiros: desde su cuenta, cada persona los pide solo a su banco; el efectivo se retira en la ventanilla.
 

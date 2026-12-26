@@ -31,7 +31,7 @@ const FUNCIONES: Record<string, Funcion> = {
 /** En qué consiste cada cargo, en una frase. */
 const DESCRIPCIONES: Record<string, string> = {
   PRESIDENCIA: 'Dirige Janery: tiene acceso a todo y es una de las tres firmas que aprueban cada crédito.',
-  VICEPRESIDENCIA: 'Reemplaza a la presidencia y, como ella, puede dar la firma de dirección al aprobar créditos.',
+  VICEPRESIDENCIA: 'Reemplaza a la presidencia y aprueba, en su lugar, los créditos del presidente.',
   TESORERIA: 'Cuida el dinero de Janery: confirma depósitos y retiros, tramita los créditos y su firma es necesaria para aprobarlos.',
   COMITE_CREDITO: 'Analiza las solicitudes de crédito; su firma es necesaria para aprobarlas o rechazarlas.',
   SECRETARIA: 'Lleva las actas y la comunicación con los socios.',

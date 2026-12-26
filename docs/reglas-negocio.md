@@ -328,7 +328,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Datos:** la cédula tiene 10 números. El teléfono lleva el prefijo del país, +593 por defecto: con 0 inicial caben 10 números y sin él 9, y el 0 no se guarda. La fecha de nacimiento exige mayoría de edad.
 - **Comprobantes:** todo dinero que llega de fuera (apertura y depósitos) se respalda con su comprobante.
 - **Retiros a banco:** Banco Pichincha y Banco Guayaquil sin costo. Otro banco o cooperativa cuesta USD 0,41 (`COSTO_TRANSFERENCIA_OTROS`), lo que cobra el banco.
-- **Aprobación de créditos:** la deciden tres áreas: presidencia o vicepresidencia, tesorería y comité de crédito.
+- **Aprobación de créditos:** la deciden tres áreas: presidencia, tesorería y comité de crédito. **Desde el 26/12/2026 (decisión del propietario), la vicepresidencia vota solo cuando el crédito, o el retiro de cupo, es del presidente; en ese caso el presidente no vota por la presidencia.** Si nadie ocupa la vicepresidencia, el crédito del presidente espera hasta que se asigne el cargo.
 - **Solicitud firmada:** los clientes suben en PDF la solicitud firmada del crédito a letras y del emergente.
 - **Documentos para aprobar (actualizado el 11/12/2026 por decisión del propietario):** sin al menos un PDF no se aprueba ningún crédito a letras ni emergente de cliente, sea cliente o socio. El cliente lo adjunta al pedir; el socio puede pedir sin él. Mientras la solicitud espera, quien la pidió y el personal suben, ven y quitan documentos para reemplazarlos; una vez decidida, la persona ya no los cambia.
 - **Ahorro letras:** cada letra ahorra al menos USD 0,50, aunque la suma dé un dólar exacto.

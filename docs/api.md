@@ -88,6 +88,7 @@
 - `POST /creditos/{id}/documentos` (multipart `archivos`, varios PDF), `GET /creditos/{id}/documentos`, `GET` y `DELETE /creditos/{id}/documentos/{documentoId}` (quien pidió el crédito; subir y quitar solo mientras está `SOLICITADO`); `GET /admin/creditos/{id}/documentos`, `GET` y `DELETE /admin/creditos/{id}/documentos/{documentoId}` (`APROBAR_CREDITOS`; quitar solo mientras está `SOLICITADO`).
 - `POST /creditos/letras/solicitudes` exige `origenEncaje` (`EFECTIVO`, `CUENTA`, `AHORROS`, `CREDITO`) y, con `AHORROS`, `ahorroEncajeId`.
 - `POST /creditos/emergentes/solicitudes` y `POST /creditos/emergentes/disposiciones` ya no desembolsan: devuelven `{ id }` y esperan aprobación.
+- Aprobar o rechazar: por la presidencia vota la presidencia (409 `VOTA_PRESIDENCIA` a la vicepresidencia); si el crédito es del presidente, vota la vicepresidencia (409 `VOTA_VICEPRESIDENCIA` a la presidencia). `votaVicepresidencia` lo indica en cada crédito y retiro de cupo.
 - `GET /creditos/emergentes/disposiciones/me`; `GET /admin/creditos/disposiciones`, `POST /admin/creditos/disposiciones/{id}/aprobar` y `/rechazar` (`APROBAR_CREDITOS`).
 - `GET /ahorros/productos`: tasa normal y plazos fijos. `POST /ahorros/{id}/interes`: retira el interés liberado; requiere `Idempotency-Key`.
 - `GET /admin/resultados/en-espera` (`GESTIONAR_RESULTADOS`): ganancia y pérdida que aún no se pueden repartir entre los socios.

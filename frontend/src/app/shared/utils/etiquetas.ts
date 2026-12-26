@@ -122,13 +122,16 @@ export function nombreCargo(codigo: string): string {
 }
 
 const AREAS: Record<string, string> = {
-  DIRECCION: 'Presidencia o vicepresidencia',
+  DIRECCION: 'Presidencia',
   TESORERIA: 'Tesorería',
   COMITE_CREDITO: 'Comité de crédito',
 };
 
-/** Área que vota la aprobación de un crédito. */
-export function nombreArea(codigo: string): string {
+/** Área que vota la aprobación de un crédito. El del presidente lo vota la vicepresidencia. */
+export function nombreArea(codigo: string, votaVicepresidencia = false): string {
+  if (codigo === 'DIRECCION' && votaVicepresidencia) {
+    return 'Vicepresidencia';
+  }
   return AREAS[codigo] ?? codigo;
 }
 
