@@ -226,6 +226,7 @@
   .plegable-resumen { @apply min-w-0 flex-1; }
   .plegable-resumen .encabezado-tarjeta { @apply mb-1; }
   .plegable-resumen p { @apply m-0; }
+  .plegable-resumen .plegable-letra { @apply text-lg; }
   .plegable-detalle { @apply p-4 sm:p-5; }
   .plegable-detalle > :last-child { @apply mb-0; }
   .fila-dato { @apply mb-3 flex items-center justify-between gap-3; }

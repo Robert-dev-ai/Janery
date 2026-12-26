@@ -263,32 +263,18 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
                 <span class="estado estado-peligro">{{ c.letrasAtrasadas }} {{ c.letrasAtrasadas === 1 ? 'atrasada' : 'atrasadas' }}</span>
               }
             </div>
-            <p>Debe <strong>{{ c.totalPendiente | currency: 'USD' }}</strong></p>
             @if (siguiente(c); as q) {
-              <p class="suave">
-                {{ c.familia === 'LETRAS' ? 'Letra ' + q.numero + ' de ' + c.cuotas.length : 'Pago' }}: {{ pendienteSiguiente(c) | currency: 'USD' }},
-                {{ q.diasAtraso > 0 ? 'venció' : 'vence' }} el {{ q.vencimiento | date: 'dd/MM/yyyy' : 'UTC' }}
-              </p>
+              <p class="plegable-letra">{{ c.familia === 'LETRAS' ? 'Letra ' + q.numero + ' de ' + c.cuotas.length : 'Pago' }}: <strong>{{ pendienteSiguiente(c) | currency: 'USD' }}</strong></p>
+              <p>{{ q.diasAtraso > 0 ? 'Venció' : 'Vence' }} el {{ q.vencimiento | date: 'dd/MM/yyyy' : 'UTC' }}</p>
+              <p class="suave">Debe en total {{ c.totalPendiente | currency: 'USD' }}</p>
+            } @else {
+              <p>Debe <strong>{{ c.totalPendiente | currency: 'USD' }}</strong></p>
             }
           </div>
         </summary>
         <div class="plegable-detalle">
-        <p class="suave">
-          Interés {{ c.tasaInteres | number: '1.0-4' }} %{{ c.unidadTasa === 'PCT_DIARIO' ? ' diario' : ' mensual' }}
-          @if (c.tasaDesgravamen > 0) { · desgravamen {{ c.tasaDesgravamen | number: '1.0-4' }} % }
-        </p>
-        <div class="importes">
-          <div>Capital pendiente<p class="importe">{{ c.capitalPendiente | currency: 'USD' }}</p></div>
-          <div>{{ esCupo(c) ? 'Total a pagar con interés' : 'Total pendiente' }}<p class="importe">{{ c.totalPendiente | currency: 'USD' }}</p></div>
-          @if (c.tasaMora > 0) { <div>Mora ({{ c.tasaMora | currency: 'USD' }} por día)<p class="importe">{{ c.moraPendiente | currency: 'USD' }}</p></div> }
-          @if (c.familia === 'LETRAS') {
-            <div>Encaje<p class="importe">{{ c.encaje | currency: 'USD' }}</p></div>
-            @if (c.suministros !== null) { <div>Suministros (al inicio, no se devuelven)<p class="importe">{{ c.suministros | currency: 'USD' }}</p></div> }
-            <div>Ahorro letras<p class="importe">{{ c.ahorroLetras | currency: 'USD' }}</p></div>
-          }
-        </div>
-
         @if (esCupo(c)) {
+          <ng-container *ngTemplateOutlet="datosCredito" />
           <form class="acciones" (ngSubmit)="pagarCupo(c, importePago)">
             <label>Importe a pagar (USD)
               <input type="number" min="0" step="any" name="pago{{ c.id }}" [(ngModel)]="importePago" />
@@ -339,6 +325,7 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
             <button type="submit" [disabled]="enviando()">{{ enviando() ? 'Pagando…' : 'Pagar' }}</button>
           </form>
           <p class="suave">Si paga solo una parte, se cobra en este orden: capital, desgravamen, interés, ahorro letras y mora.</p>
+          <ng-container *ngTemplateOutlet="datosCredito" />
           @if (c.familia === 'LETRAS') {
             @if (c.precancelable) {
               <div class="tarjeta mt-4">
@@ -352,6 +339,23 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
           }
         }
         </div>
+        <!-- La letra va primero (pedido del propietario, 26/12/2026): tasas y totales, después de las letras y el pago. -->
+        <ng-template #datosCredito>
+          <p class="suave">
+            Interés {{ c.tasaInteres | number: '1.0-4' }} %{{ c.unidadTasa === 'PCT_DIARIO' ? ' diario' : ' mensual' }}
+            @if (c.tasaDesgravamen > 0) { · desgravamen {{ c.tasaDesgravamen | number: '1.0-4' }} % }
+          </p>
+          <div class="importes">
+            <div>Capital pendiente<p class="importe">{{ c.capitalPendiente | currency: 'USD' }}</p></div>
+            <div>{{ esCupo(c) ? 'Total a pagar con interés' : 'Total pendiente' }}<p class="importe">{{ c.totalPendiente | currency: 'USD' }}</p></div>
+            @if (c.tasaMora > 0) { <div>Mora ({{ c.tasaMora | currency: 'USD' }} por día)<p class="importe">{{ c.moraPendiente | currency: 'USD' }}</p></div> }
+            @if (c.familia === 'LETRAS') {
+              <div>Encaje<p class="importe">{{ c.encaje | currency: 'USD' }}</p></div>
+              @if (c.suministros !== null) { <div>Suministros (al inicio, no se devuelven)<p class="importe">{{ c.suministros | currency: 'USD' }}</p></div> }
+              <div>Ahorro letras<p class="importe">{{ c.ahorroLetras | currency: 'USD' }}</p></div>
+            }
+          </div>
+        </ng-template>
       </details>
     </ng-template>
   `,
