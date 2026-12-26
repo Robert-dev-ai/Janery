@@ -120,7 +120,7 @@ Solo números, en una consulta: lo que el cargo no puede atender llega en cero o
 
 Retiros (`Idempotency-Key` obligatoria al solicitar):
 
-- `POST /cuentas-principales/me/retiros`, `GET /cuentas-principales/me/retiros`, `POST /cuentas-principales/me/retiros/{id}/cancelar`
+- `POST /cuentas-principales/me/retiros`, `GET /cuentas-principales/me/retiros`, `POST /cuentas-principales/me/retiros/{id}/cancelar` (`medio` solo `TRANSFERENCIA`; `EFECTIVO` responde 409 `EFECTIVO_EN_VENTANILLA`)
 - `GET /admin/solicitudes-retiro`, `POST /admin/solicitudes-retiro/{id}/entregar`, `POST /admin/solicitudes-retiro/{id}/rechazar` (`GESTIONAR_CUENTAS`)
 
 Depósitos (`Idempotency-Key` obligatoria al solicitar):

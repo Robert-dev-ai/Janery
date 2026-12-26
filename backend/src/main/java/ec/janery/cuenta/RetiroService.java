@@ -114,8 +114,17 @@ public class RetiroService {
     private final AuditoriaService auditoria;
     private final Clock reloj;
 
+    /**
+     * Decisión del propietario (26/12/2026): desde su cuenta, la persona solo pide retiros a su banco. El efectivo lo
+     * entrega el tesorero en la ventanilla, y él mismo registra ese retiro. Los pedidos en efectivo anteriores se siguen
+     * pudiendo entregar, rechazar o cancelar.
+     */
     @Transactional
     public Vista solicitar(Long usuarioId, BigDecimal importe, String medio, DatosBanco banco, String clave) {
+        if (!"TRANSFERENCIA".equals(medio)) {
+            throw NegocioException.conflicto("EFECTIVO_EN_VENTANILLA",
+                    "El efectivo se retira en la ventanilla de tesorería. Desde su cuenta, pida el retiro a su banco.");
+        }
         return crear(usuarioId, usuarioId, importe, medio, banco, clave);
     }
 

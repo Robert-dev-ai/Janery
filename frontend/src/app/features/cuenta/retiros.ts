@@ -13,7 +13,8 @@ import { mensajeDeError } from '../../shared/utils/errores';
   imports: [CurrencyPipe, DatePipe, Estado, FormsModule],
   template: `
     <h1>Retirar dinero</h1>
-    <p class="suave">Su dinero está en la caja de Janery. Pídalo en efectivo o a su banco, desde su cuenta principal o directo de un ahorro: el importe se aparta hasta que el personal se lo entregue.</p>
+    <p class="suave">Su dinero está en la caja de Janery. Pídalo a su banco, desde su cuenta principal o directo de un ahorro: el importe se aparta hasta que el personal haga la transferencia.</p>
+    <p class="suave"><strong>¿Lo quiere en efectivo?</strong> Pídalo en la ventanilla de tesorería: se lo entregan y lo registran en ese momento.</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
 
@@ -30,35 +31,27 @@ import { mensajeDeError } from '../../shared/utils/errores';
         <p class="suave">Sale directo de su ahorro. Si cancela el retiro o no se aprueba, el dinero vuelve a su cuenta principal.</p>
       }
       <label>Importe (USD) <input type="number" min="0" step="1" name="importe" [(ngModel)]="importe" /></label>
-      <label>¿Cómo lo quiere recibir?
-        <select name="medio" [(ngModel)]="medio">
-          <option value="EFECTIVO">En efectivo</option>
-          <option value="TRANSFERENCIA">En mi cuenta de banco</option>
+      <label>Banco
+        <select name="opcionBanco" [(ngModel)]="opcionBanco">
+          <option value="Banco Pichincha">Banco Pichincha</option>
+          <option value="Banco Guayaquil">Banco Guayaquil</option>
+          <option value="OTRO">Otro banco o cooperativa</option>
         </select>
       </label>
-      @if (medio === 'TRANSFERENCIA') {
-        <label>Banco
-          <select name="opcionBanco" [(ngModel)]="opcionBanco">
-            <option value="Banco Pichincha">Banco Pichincha</option>
-            <option value="Banco Guayaquil">Banco Guayaquil</option>
-            <option value="OTRO">Otro banco o cooperativa</option>
-          </select>
-        </label>
-        @if (opcionBanco === 'OTRO') {
-          <label>Nombre del banco o cooperativa <input name="banco" maxlength="100" [(ngModel)]="banco" /></label>
-          <p class="alerta-atraso">La transferencia a otro banco o cooperativa cuesta {{ costoOtros | currency: 'USD' }}, lo que cobra el banco. Se descuenta de su cuenta junto con el retiro.</p>
-        } @else {
-          <p class="suave">A {{ opcionBanco }} la transferencia no tiene costo.</p>
-        }
-        <label>Tipo de cuenta
-          <select name="tipoCuenta" [(ngModel)]="tipoCuenta">
-            <option value="AHORROS">Ahorros</option>
-            <option value="CORRIENTE">Corriente</option>
-          </select>
-        </label>
-        <label>Número de cuenta <input name="numeroCuenta" maxlength="40" [(ngModel)]="numeroCuenta" /></label>
-        <label>Titular de la cuenta <input name="titularCuenta" maxlength="150" [(ngModel)]="titularCuenta" /></label>
+      @if (opcionBanco === 'OTRO') {
+        <label>Nombre del banco o cooperativa <input name="banco" maxlength="100" [(ngModel)]="banco" /></label>
+        <p class="alerta-atraso">La transferencia a otro banco o cooperativa cuesta {{ costoOtros | currency: 'USD' }}, lo que cobra el banco. Se descuenta de su cuenta junto con el retiro.</p>
+      } @else {
+        <p class="suave">A {{ opcionBanco }} la transferencia no tiene costo.</p>
       }
+      <label>Tipo de cuenta
+        <select name="tipoCuenta" [(ngModel)]="tipoCuenta">
+          <option value="AHORROS">Ahorros</option>
+          <option value="CORRIENTE">Corriente</option>
+        </select>
+      </label>
+      <label>Número de cuenta <input name="numeroCuenta" maxlength="40" [(ngModel)]="numeroCuenta" /></label>
+      <label>Titular de la cuenta <input name="titularCuenta" maxlength="150" [(ngModel)]="titularCuenta" /></label>
       @if (importe && costo() > 0) {
         <p>Se apartarán <strong>{{ importe + costo() | currency: 'USD' }}</strong>: {{ importe | currency: 'USD' }} del retiro y {{ costo() | currency: 'USD' }} de la transferencia.</p>
       }
@@ -111,7 +104,6 @@ export class Retiros implements OnInit {
   protected readonly enviando = signal(false);
 
   protected importe: number | null = null;
-  protected medio = 'EFECTIVO';
   protected banco = '';
   protected opcionBanco = 'Banco Pichincha';
   /** Costo vigente al escribir esto; el servidor aplica el del parámetro COSTO_TRANSFERENCIA_OTROS. */
@@ -137,7 +129,7 @@ export class Retiros implements OnInit {
   }
 
   protected costo(): number {
-    return this.medio === 'TRANSFERENCIA' && this.opcionBanco === 'OTRO' ? this.costoOtros : 0;
+    return this.opcionBanco === 'OTRO' ? this.costoOtros : 0;
   }
 
   private nombreBanco(): string {
@@ -148,7 +140,7 @@ export class Retiros implements OnInit {
     if (!this.importe || this.importe <= 0) {
       return false;
     }
-    return this.medio === 'EFECTIVO' || !!(this.nombreBanco() && this.numeroCuenta.trim() && this.titularCuenta.trim());
+    return !!(this.nombreBanco() && this.numeroCuenta.trim() && this.titularCuenta.trim());
   }
 
   protected solicitar(): void {
@@ -158,10 +150,10 @@ export class Retiros implements OnInit {
     this.enviando.set(true);
     this.error.set(null);
     this.aviso.set(null);
-    const banco = this.medio === 'TRANSFERENCIA'
-      ? { banco: this.nombreBanco(), tipoCuenta: this.tipoCuenta, numeroCuenta: this.numeroCuenta.trim(), titularCuenta: this.titularCuenta.trim() }
-      : {};
-    const cuerpo = { importe: this.importe!, medio: this.medio, ...banco };
+    const cuerpo = {
+      importe: this.importe!, medio: 'TRANSFERENCIA', banco: this.nombreBanco(), tipoCuenta: this.tipoCuenta,
+      numeroCuenta: this.numeroCuenta.trim(), titularCuenta: this.titularCuenta.trim(),
+    };
     const ahorro = this.origen.startsWith('AHORRO:') ? Number(this.origen.slice(7)) : null;
     const peticion = ahorro === null ? this.api.solicitarRetiro(cuerpo, this.clave) : this.api.retirarDesdeAhorro(ahorro, cuerpo, this.clave);
     peticion.subscribe({
@@ -170,7 +162,7 @@ export class Retiros implements OnInit {
         this.clave = crypto.randomUUID();
         this.importe = null;
         this.origen = 'CUENTA';
-        this.aviso.set('Solicitud registrada. El importe queda apartado hasta la entrega.');
+        this.aviso.set('Solicitud registrada. El importe queda apartado hasta la transferencia.');
         this.ngOnInit();
       },
       error: (e) => {

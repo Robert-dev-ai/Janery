@@ -158,7 +158,7 @@ class AreaSociosContabilidadIntegrationTest {
         Persona p = persona("100.00");
         BigDecimal caja = saldoCaja();
 
-        JsonNode solicitud = solicitar(p, "{\"importe\":40.00,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated()).andReturn2();
+        JsonNode solicitud = solicitar(p, "{\"importe\":40.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andExpect(status().isCreated()).andReturn2();
         assertThat(saldo(p)).isEqualByComparingTo("60");
         assertThat(saldoCaja()).isEqualByComparingTo(caja);
 
@@ -171,12 +171,12 @@ class AreaSociosContabilidadIntegrationTest {
     @Test
     void rechazarYCancelarDevuelvenLoApartado() throws Exception {
         Persona p = persona("100.00");
-        long a = solicitar(p, "{\"importe\":30.00,\"medio\":\"EFECTIVO\"}").andReturn2().get("id").asLong();
+        long a = solicitar(p, "{\"importe\":30.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andReturn2().get("id").asLong();
         mvc.perform(post("/api/v1/admin/solicitudes-retiro/" + a + "/rechazar").header(HttpHeaders.AUTHORIZATION, bearer(presidente()))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Datos incorrectos\"}")).andExpect(status().isNoContent());
         assertThat(saldo(p)).isEqualByComparingTo("100");
 
-        long b = solicitar(p, "{\"importe\":30.00,\"medio\":\"EFECTIVO\"}").andReturn2().get("id").asLong();
+        long b = solicitar(p, "{\"importe\":30.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andReturn2().get("id").asLong();
         mvc.perform(post("/api/v1/cuentas-principales/me/retiros/" + b + "/cancelar").header(HttpHeaders.AUTHORIZATION, bearer(p.token())))
                 .andExpect(status().isNoContent());
         assertThat(saldo(p)).isEqualByComparingTo("100");
@@ -185,8 +185,12 @@ class AreaSociosContabilidadIntegrationTest {
     @Test
     void retiroValidaBancoSaldoYNoSeDuplica() throws Exception {
         Persona p = persona("50.00");
+        // Decisión del propietario (26/12/2026): el efectivo se retira en la ventanilla.
+        solicitar(p, "{\"importe\":10.00,\"medio\":\"EFECTIVO\"}").resultado().andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codigo").value("EFECTIVO_EN_VENTANILLA"));
+        assertThat(saldo(p)).isEqualByComparingTo("50");
         solicitar(p, "{\"importe\":10.00,\"medio\":\"TRANSFERENCIA\"}").resultado().andExpect(status().isBadRequest());
-        solicitar(p, "{\"importe\":99.00,\"medio\":\"EFECTIVO\"}").resultado().andExpect(status().isConflict())
+        solicitar(p, "{\"importe\":99.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").resultado().andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codigo").value("SALDO_CUENTA_INSUFICIENTE"));
 
         String clave = UUID.randomUUID().toString();
@@ -237,9 +241,9 @@ class AreaSociosContabilidadIntegrationTest {
     @Test
     void noSePuedeCerrarLaCuentaConUnDepositoPendiente() throws Exception {
         Persona p = persona("0.01");
-        solicitar(p, "{\"importe\":0.01,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated());
+        solicitar(p, "{\"importe\":0.01,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andExpect(status().isCreated());
         Persona q = persona("0.01");
-        entregar(solicitar(q, "{\"importe\":0.01,\"medio\":\"EFECTIVO\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
+        entregar(solicitar(q, "{\"importe\":0.01,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
         deposito(q, "{\"importe\":5.00,\"medio\":\"TRANSFERENCIA\"}").andExpect(status().isCreated());
         mvc.perform(post("/api/v1/cuentas-principales/me/cierre").header(HttpHeaders.AUTHORIZATION, bearer(q.token())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("DEPOSITO_PENDIENTE"));
@@ -248,7 +252,7 @@ class AreaSociosContabilidadIntegrationTest {
     @Test
     void noSePuedeCerrarLaCuentaConUnRetiroPendiente() throws Exception {
         Persona p = persona("20.00");
-        solicitar(p, "{\"importe\":20.00,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated());
+        solicitar(p, "{\"importe\":20.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andExpect(status().isCreated());
         mvc.perform(post("/api/v1/cuentas-principales/me/cierre").header(HttpHeaders.AUTHORIZATION, bearer(p.token())))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("RETIRO_PENDIENTE"));
     }
@@ -393,8 +397,8 @@ class AreaSociosContabilidadIntegrationTest {
         conClave(auth, "/api/v1/creditos/" + otro + "/pagos", "{\"importe\":220.00}").andExpect(status().isOk());
         conClave(auth, "/api/v1/creditos/" + otro + "/precancelacion", "{}").andExpect(status().isOk());
         // Retiro apartado sin entregar, otro entregado, y registro manual.
-        solicitar(p, "{\"importe\":10.00,\"medio\":\"EFECTIVO\"}").andExpect(status().isCreated());
-        entregar(solicitar(p, "{\"importe\":5.00,\"medio\":\"EFECTIVO\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
+        solicitar(p, "{\"importe\":10.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andExpect(status().isCreated());
+        entregar(solicitar(p, "{\"importe\":5.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
         confirmarConComprobante(p, deposito(p, "{\"importe\":15.00,\"medio\":\"TRANSFERENCIA\"}").andReturn2().get("id").asLong()).andExpect(status().isNoContent());
         long gasto = asiento("{\"linea\":\"5.4\",\"importe\":10.00,\"descripcion\":\"Sueldo\"}").andExpect(status().isCreated()).andReturn2().get("id").asLong();
         asiento("{\"linea\":\"1.7\",\"importe\":7.00,\"descripcion\":\"Silla\"}").andExpect(status().isCreated());

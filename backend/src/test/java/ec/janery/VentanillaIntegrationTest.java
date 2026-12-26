@@ -323,10 +323,10 @@ class VentanillaIntegrationTest {
         BigDecimal caja = saldoCaja();
 
         String clave = UUID.randomUUID().toString();
-        long retiro = json.readTree(retirarDesdeAhorro(uno, ahorro, "{\"importe\":20.00,\"medio\":\"EFECTIVO\"}", clave)
+        long retiro = json.readTree(retirarDesdeAhorro(uno, ahorro, "{\"importe\":20.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}", clave)
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.estado").value("PENDIENTE"))
                 .andReturn().getResponse().getContentAsString()).get("id").asLong();
-        retirarDesdeAhorro(uno, ahorro, "{\"importe\":20.00,\"medio\":\"EFECTIVO\"}", clave).andExpect(status().isCreated());
+        retirarDesdeAhorro(uno, ahorro, "{\"importe\":20.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}", clave).andExpect(status().isCreated());
         // Sale del ahorro y queda apartado hasta la entrega; la caja no cambia todavía.
         assertThat(saldoAhorro(uno, ahorro)).isEqualByComparingTo("40");
         assertThat(saldo(uno)).isEqualByComparingTo("0");
@@ -335,13 +335,18 @@ class VentanillaIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNoContent());
         assertThat(caja.subtract(saldoCaja())).isEqualByComparingTo("20");
 
+        // En efectivo, solo en la ventanilla: el ahorro no cambia.
+        retirarDesdeAhorro(uno, ahorro, "{\"importe\":5.00,\"medio\":\"EFECTIVO\"}", UUID.randomUUID().toString())
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("EFECTIVO_EN_VENTANILLA"));
+        assertThat(saldoAhorro(uno, ahorro)).isEqualByComparingTo("40");
+
         // A otro banco, el costo de la transferencia también sale del ahorro.
         retirarDesdeAhorro(uno, ahorro, """
                 {"importe":10.00,"medio":"TRANSFERENCIA","banco":"Cooperativa Andina","tipoCuenta":"AHORROS",
                  "numeroCuenta":"123","titularCuenta":"Ana Prueba"}""", UUID.randomUUID().toString())
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.costo").value(0.41));
         assertThat(saldoAhorro(uno, ahorro)).isEqualByComparingTo("29.59");
-        retirarDesdeAhorro(uno, ahorro, "{\"importe\":100.00,\"medio\":\"EFECTIVO\"}", UUID.randomUUID().toString())
+        retirarDesdeAhorro(uno, ahorro, "{\"importe\":100.00,\"medio\":\"TRANSFERENCIA\",\"banco\":\"Banco Pichincha\",\"tipoCuenta\":\"AHORROS\",\"numeroCuenta\":\"123\",\"titularCuenta\":\"Ana Paz\"}", UUID.randomUUID().toString())
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("SALDO_INSUFICIENTE"));
     }
 
