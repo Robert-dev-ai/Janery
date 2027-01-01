@@ -6,6 +6,22 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.23.0] - 2027-01-01
+
+### Cambiado
+
+- Área de socios: «Estado general» ahora es «Resumen caja», con el diseño nuevo y sin el fondo de reserva. El detalle de cada
+  persona se abre en la misma ventana que las demás.
+- Ventanas: la X para cerrar es más gruesa.
+- Resumen caja: muestra las ganancias del año de todos los socios sumadas.
+- Cartera de créditos: diseño nuevo, con menos texto; indica qué emergentes son de socios y cuáles de clientes.
+- Ahorros y aportes, y Balance general: diseño nuevo. Las explicaciones salen por unos segundos al tocar la flechita junto al
+  título, y en el balance los títulos de ganancias, gastos, activos, pasivos y capital van en negrita.
+- Libro diario: diseño nuevo, abre con el mes en curso puesto y dice Ingresos y Egresos.
+- Caja chica, en el área de socios: queda como resumen, con el saldo, los movimientos y el botón Pagar caja chica, que lleva a
+  «Pagar». Recibir aportes en persona y registrar gastos solo están en la pantalla del cargo de caja chica.
+- Mis cargos: diseño nuevo; en qué consiste cada cargo sale al tocar la flechita junto a su nombre.
+
 ## [0.22.0] - 2027-01-01
 
 ### Nuevo
