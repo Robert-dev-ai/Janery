@@ -1,11 +1,12 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ApiService, CreditoDetalle, DetalleFinanciero, MovimientoGeneral, Pagina, PersonaFinanciera, ResumenGeneral } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { Estado } from '../../shared/components/estado';
 import { Paginador } from '../../shared/components/paginador';
+import { Ventana } from '../../shared/components/ventana';
 import { nombreConcepto, nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
@@ -13,23 +14,27 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 /** Solo para socios. Muestra a todas las personas sin datos de contacto; el backend también lo exige. */
 @Component({
   selector: 'app-area-general',
-  imports: [ModalidadPipe, CurrencyPipe, DatePipe, Estado, FormsModule, Paginador],
+  imports: [ModalidadPipe, CurrencyPipe, DatePipe, Estado, FormsModule, Paginador, Ventana],
   template: `
-    <h1>Estado general</h1>
-    <p class="suave">Área exclusiva de socios: cómo va la caja y lo que hace cada persona en créditos, ahorros y movimientos.</p>
+    <h1 class="mb-1">Resumen caja principal</h1>
+    <p class="mb-5 font-semibold text-informacion">Área exclusiva para socios</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
     @if (resumen(); as r) {
+      <section class="seccion seccion-dividida">
+      <h2 class="seccion-titulo">Caja</h2>
       <div class="importes">
-        <section class="tarjeta"><h2>Caja principal</h2><p class="importe">{{ r.cajaPrincipal | currency: 'USD' }}</p></section>
-        <section class="tarjeta"><h2>Fondo de reserva</h2><p class="importe">{{ r.fondoReserva | currency: 'USD' }}</p></section>
+        <section class="tarjeta"><h2>Dinero efectivo</h2><p class="importe">{{ r.cajaPrincipal | currency: 'USD' }}</p></section>
         <section class="tarjeta"><h2>Capital prestado</h2><p class="importe">{{ r.capitalPrestado | currency: 'USD' }}</p><p class="suave">{{ r.creditosActivos }} créditos activos</p></section>
         <section class="tarjeta"><h2>Ahorros</h2><p class="importe">{{ r.ahorros | currency: 'USD' }}</p></section>
         <section class="tarjeta"><h2>Saldos en cuentas</h2><p class="importe">{{ r.saldosEnCuentas | currency: 'USD' }}</p><p class="suave">{{ r.personasConCuenta }} personas</p></section>
+        <section class="tarjeta"><h2>Ganancias del año</h2><p class="importe">{{ r.gananciasAnio | currency: 'USD' }}</p><p class="suave">De todos los socios</p></section>
       </div>
+      </section>
     }
 
-    <h2>Personas</h2>
+    <section class="seccion seccion-dividida">
+    <h2 class="seccion-titulo">Personas</h2>
     <div class="herramientas">
       <label>Buscar por nombre
         <input type="search" [ngModel]="buscar()" (ngModelChange)="filtrar($event)" />
@@ -61,15 +66,11 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
       }
     }
 
-    <!-- El detalle se abre encima de la lista (06/12/2026): antes quedaba al final y había que bajar a buscarlo. Al
-         cerrarlo, la lista sigue donde estaba. Se cierra con «Cerrar», con Esc o tocando fuera. -->
-    <dialog #ficha class="ficha-modal" aria-labelledby="titulo-ficha" (close)="detalle.set(null)" (click)="cerrarSiFuera($event)">
+    </section>
+
+    <!-- El detalle se abre encima de la lista (06/12/2026): al cerrarlo, la lista sigue donde estaba. -->
     @if (detalle(); as x) {
-      <section class="ficha-detalle">
-        <div class="encabezado-tarjeta">
-          <h2 id="titulo-ficha">{{ x.persona.nombre }} · {{ x.persona.cuenta }}</h2>
-          <button type="button" class="secundario" (click)="cerrar()">Cerrar</button>
-        </div>
+      <app-ventana [titulo]="x.persona.nombre + ' · ' + x.persona.cuenta" [ancha]="true" (cerrada)="detalle.set(null)">
         <h3>Créditos y letras</h3>
         @let creditos = x.creditos;
         <div class="tabla">
@@ -103,11 +104,11 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
         } @empty {
           <p class="suave">Sin movimientos.</p>
         }
-      </section>
+      </app-ventana>
     }
-    </dialog>
 
-    <h2 class="mt-4">Movimientos generales</h2>
+    <section class="seccion seccion-dividida">
+    <h2 class="seccion-titulo">Movimientos generales</h2>
     @if (movimientos(); as d) {
       @if (d.total === 0) {
         <p class="vacio">Aún no hay movimientos.</p>
@@ -130,11 +131,11 @@ import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
         <app-paginador [pagina]="d.pagina" [tamano]="d.tamano" [total]="d.total" (cambiar)="cargarMovimientos($event)" />
       }
     }
+    </section>
   `,
 })
 export class AreaGeneral implements OnInit {
   private readonly api = inject(ApiService);
-  private readonly ficha = viewChild.required<ElementRef<HTMLDialogElement>>('ficha');
 
   protected readonly familia = nombreFamilia;
   protected readonly concepto = nombreConcepto;
@@ -176,26 +177,9 @@ export class AreaGeneral implements OnInit {
 
   protected abrir(p: PersonaFinanciera): void {
     this.api.detalleGeneral(p.id).subscribe({
-      next: (d) => {
-        this.detalle.set(d);
-        const modal = this.ficha().nativeElement;
-        if (!modal.open) {
-          modal.showModal();
-        }
-      },
+      next: (d) => this.detalle.set(d),
       error: (e) => this.error.set(mensajeDeError(e)),
     });
-  }
-
-  protected cerrar(): void {
-    this.ficha().nativeElement.close();
-  }
-
-  /** Un clic en el fondo oscuro (fuera de la ficha) llega al propio dialog: lo cierra. */
-  protected cerrarSiFuera(evento: MouseEvent): void {
-    if (evento.target === this.ficha().nativeElement) {
-      this.cerrar();
-    }
   }
 
   protected pagadas(c: CreditoDetalle): number {

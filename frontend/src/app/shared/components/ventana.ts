@@ -15,7 +15,7 @@ import { DialogoService } from './dialogo';
       <div class="ventana-cabeza">
         <h2>{{ titulo() }}</h2>
         <button type="button" class="icono-boton" aria-label="Cerrar" title="Cerrar" [disabled]="ocupada()" (click)="salir()">
-          <lucide-icon [img]="iconos.X" [size]="20" aria-hidden="true" />
+          <lucide-icon [img]="iconos.X" [size]="22" [strokeWidth]="3.5" aria-hidden="true" />
         </button>
       </div>
       <ng-content />

@@ -197,6 +197,15 @@
   /* División del mismo verde oscuro de los laterales de la página: la línea de arriba se une con la del costado (pedido del propietario, 01/01/2027). */
   .seccion-dividida { @apply border-t-4 border-l-4 border-t-intenso border-l-intenso; }
   .seccion-dividida .seccion-titulo { @apply border-l-0 pl-0; }
+  /* Título con flechita: al tocarla sale su explicación por unos segundos (app-ayuda). */
+  app-ayuda { @apply block; }
+  .ayuda-cabeza { @apply mb-3 flex items-center gap-1; }
+  .ayuda-cabeza h2 { @apply m-0; }
+  .ayuda-cabeza button.icono-boton { @apply p-1 text-primario; }
+  .ayuda-cabeza button lucide-icon { @apply transition-transform duration-150; }
+  .ayuda-cabeza button[aria-expanded="true"] lucide-icon { @apply rotate-180; }
+  .ayuda-texto { @apply mb-3 rounded-lg bg-advertencia-tenue px-3 py-2 text-sm text-texto; }
+  .tarjeta > app-ayuda:first-child .ayuda-cabeza { @apply -mx-5 -mt-5 mb-4 justify-between rounded-t-xl border-b border-borde bg-primario-tenue px-5 py-2; }
   .titulo-dato { @apply ml-1 text-sm font-semibold text-primario; }
   .seccion-cabeza { @apply flex flex-wrap items-baseline justify-between gap-x-4; }
   .plazos { @apply mb-4 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4; }
@@ -367,14 +376,12 @@
 
   /* Balance */
   .rejilla-balance { @apply grid items-start gap-4 lg:grid-cols-2; }
+  .tabla th.titulo-cuenta { @apply text-sm font-extrabold text-texto; }
   .fila-total td { @apply bg-fondo font-bold; }
   .fila-detalle td:nth-child(2) { @apply pl-8 text-suave; }
   .resultado-mes { @apply mb-4 flex items-center justify-between gap-3 rounded-xl border border-borde bg-superficie p-5 font-semibold shadow-xs; }
   .resultado-mes strong { @apply text-2xl tabular-nums; }
   .ficha-detalle { @apply mt-4; }
-  /* Detalle de una persona encima de la lista: ancho, con su propio desplazamiento */
-  .ficha-modal { @apply m-auto w-[calc(100%-2rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-xl border border-borde bg-superficie p-6 text-texto shadow-xl backdrop:bg-black/40; }
-  .ficha-modal .ficha-detalle { @apply mt-0; }
 
   /* Aviso de la presidencia: una franja arriba de todo que corre de derecha a izquierda */
   .anuncio-contenedor { @apply sticky top-0 z-30 block; }
@@ -468,10 +475,8 @@
   .solo-escritorio { @apply hidden md:table-cell; }
 
   /* Cargos */
-  .cargo { @apply mb-4 grid gap-4 rounded-xl border border-borde bg-superficie p-5 shadow-sm md:grid-cols-[16rem_1fr]; }
-  .cargo h2 { @apply mb-1; }
   .cargo ul { @apply m-0 grid list-none gap-2 p-0 sm:grid-cols-2; }
-  .cargo li a { @apply flex items-start gap-2 rounded-lg border border-borde p-3 text-sm text-texto hover:border-primario hover:no-underline; }
+  .cargo li a { @apply flex items-start gap-2 rounded-lg border border-borde bg-superficie p-3 text-sm text-texto hover:border-primario hover:no-underline; }
   .cargo li small { @apply block text-xs text-suave; }
 
   /* Diálogo de confirmación */
@@ -480,6 +485,7 @@
   /* La X sigue a la vista en un formulario largo. */
   .ventana-cabeza { @apply sticky -top-6 z-10 -mx-6 -mt-6 mb-2 bg-superficie px-6 pt-5 pb-3 flex items-center justify-between gap-3; }
   .ventana-cabeza h2 { @apply m-0; }
+  .ventana-cabeza button.icono-boton { @apply text-texto; }
   .dialogo-mensaje { @apply mb-4 font-medium; }
   .dialogo input { @apply mb-4; }
   .dialogo-acciones { @apply flex justify-end gap-2; }

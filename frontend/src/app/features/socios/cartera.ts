@@ -16,6 +16,7 @@ interface FilaCredito {
 interface TipoCredito {
   clave: string;
   titulo: string;
+  subtitulo: string | null;
   letras: boolean;
   filas: FilaCredito[];
 }
@@ -23,13 +24,16 @@ interface TipoCredito {
 /** Orden de los tipos, como en la hoja de Excel: primero los emergentes y luego los créditos a letras. */
 const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIENTE', 'LETRAS'];
 
+/** De quién es cada emergente, en pequeño debajo de su título (pedido del propietario, 01/01/2027). */
+const SUBTITULOS: Record<string, string> = { EMERGENTE_SOCIO: 'Emergente socios', EMERGENTE_CLIENTE: 'Clientes' };
+
 /** Solo para socios: todas las personas con todos sus créditos activos y lo que deben. El backend también lo exige. */
 @Component({
   selector: 'app-cartera',
   imports: [CurrencyPipe, DatePipe, FormsModule],
   template: `
-    <h1>Cartera de créditos</h1>
-    <p class="suave">Área exclusiva de socios: cada persona con todos sus créditos activos y lo que debe hoy.</p>
+    <h1 class="mb-1">Cartera de créditos</h1>
+    <p class="mb-5 font-semibold text-informacion">Área exclusiva para socios</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
     @if (personas() === null) {
@@ -61,7 +65,7 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
       @if (visibles().length === 0) {
         <p class="vacio">No hay créditos activos{{ buscar() ? ' que coincidan con la búsqueda' : '' }}.</p>
       } @else {
-        <section class="seccion">
+        <section class="seccion seccion-dividida">
           <h2 class="seccion-titulo">Deuda por persona</h2>
           <div class="tabla">
             <table class="tabla-compacta">
@@ -97,8 +101,9 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
         </section>
 
         @for (t of tipos(); track t.clave) {
-          <section class="seccion">
+          <section class="seccion seccion-dividida">
             <h2 class="seccion-titulo">{{ t.titulo }}</h2>
+            @if (t.subtitulo) { <p class="subtitulo-dato">{{ t.subtitulo }}</p> }
             <div class="tabla">
               @if (t.letras) {
                 <table class="tabla-compacta">
@@ -192,10 +197,7 @@ const ORDEN_TIPOS = ['EMERGENTE_SOCIO', 'EMERGENTE_ESTACIONAL', 'EMERGENTE_CLIEN
             </div>
           </section>
         }
-        <p class="suave">
-          En los créditos a letras, el desglose es el de la próxima letra por pagar y el total de la deuda suma todas las letras que faltan,
-          con su interés, fondo de desgravamen (F.D.), ahorro y mora. En los emergentes, la deuda es el saldo más el interés y el F.D. por pagar, con la mora en los de clientes.
-        </p>
+        <p class="suave">F.D.: fondo de desgravamen.</p>
       }
     }
   `,
@@ -235,7 +237,7 @@ export class Cartera implements OnInit {
         if (!tipo) {
           const letras = credito.familia === 'LETRAS';
           const titulo = letras ? `${nombreFamilia(credito.familia)} · ${nombreModalidad(credito.modalidad)}` : nombreFamilia(credito.familia);
-          tipo = { clave, titulo, letras, filas: [] };
+          tipo = { clave, titulo, subtitulo: SUBTITULOS[credito.familia] ?? null, letras, filas: [] };
           porTipo.set(clave, tipo);
         }
         tipo.filas.push({ persona, credito });

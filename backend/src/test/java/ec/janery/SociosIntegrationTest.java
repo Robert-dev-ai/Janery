@@ -294,6 +294,26 @@ class SociosIntegrationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void gananciasDelAnioSonDeCadaSocioEnSuFondoYDeTodosEnElResumenDeCaja() throws Exception {
+        Persona a = socio("300.00");
+        Persona b = socio("100.00");
+        aportar(a, "{\"tipo\":\"PERSONAL\",\"importe\":300.00}").andExpect(status().isOk());
+        aportar(b, "{\"tipo\":\"PERSONAL\",\"importe\":100.00}").andExpect(status().isOk());
+        resultado("GANANCIA", "100.00", ANIO_ANTERIOR + "-06-30").andExpect(status().isNoContent());
+        resultado("GANANCIA", "40.00", null).andExpect(status().isNoContent());
+        resultado("PERDIDA", "4.00", null).andExpect(status().isNoContent());
+
+        BigDecimal deA = resumen(a).get("gananciasAnio").decimalValue();
+        BigDecimal deB = resumen(b).get("gananciasAnio").decimalValue();
+        // 40 menos el 10 % de reserva y menos la pérdida: 32 entre los dos. Lo del año anterior no cuenta.
+        assertThat(deA).isEqualByComparingTo("24");
+        assertThat(deB).isEqualByComparingTo("8");
+        JsonNode caja = json.readTree(mvc.perform(get("/api/v1/socios/general/resumen").header(HttpHeaders.AUTHORIZATION, bearer(a.token())))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(caja.get("gananciasAnio").decimalValue()).isEqualByComparingTo(deA.add(deB));
+    }
+
     // --- Retiro de ganancias
 
     @Test

@@ -4,16 +4,17 @@ import { FormsModule } from '@angular/forms';
 
 import { ApiService, PersonaAhorros } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
+import { Ayuda } from '../../shared/components/ayuda';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { coincide, Grupo, sumar } from './hojas';
 
 /** Solo para socios: todas las personas con sus ahorros y, los socios, con sus aportes. El backend también lo exige. */
 @Component({
   selector: 'app-ahorros-aportes',
-  imports: [CurrencyPipe, FormsModule],
+  imports: [Ayuda, CurrencyPipe, FormsModule],
   template: `
-    <h1>Ahorros y aportes</h1>
-    <p class="suave">Área exclusiva de socios: lo que cada persona tiene ahorrado en la caja y lo que cada socio ha aportado.</p>
+    <h1 class="mb-1">Ahorros y aportes</h1>
+    <p class="mb-5 font-semibold text-informacion">Área exclusiva para socios</p>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
     @if (personas() === null) {
@@ -45,8 +46,12 @@ import { coincide, Grupo, sumar } from './hojas';
       @if (visibles().length === 0) {
         <p class="vacio">No se encontraron personas.</p>
       } @else {
-        <section class="seccion">
-          <h2 class="seccion-titulo">Ahorros</h2>
+        <section class="seccion seccion-dividida">
+          <app-ayuda titulo="Ahorros" claseTitulo="seccion-titulo" [segundos]="20">
+            <strong>Disponible:</strong> lo que puede retirar cuando quiera, el saldo de su cuenta principal más su ahorro a la vista.
+            <strong>Bloqueado:</strong> lo que vuelve a la persona más adelante, el plazo fijo al terminar su plazo y el ahorro de letras y el encaje al terminar su crédito.
+            La <strong>apertura</strong> es el depósito de la cuenta, que se devuelve al cerrarla: va aparte y no entra en ninguna suma.
+          </app-ayuda>
           <div class="tabla">
             <table class="tabla-compacta">
               <thead>
@@ -89,16 +94,13 @@ import { coincide, Grupo, sumar } from './hojas';
               </tfoot>
             </table>
           </div>
-          <p class="suave">
-            <strong>Disponible:</strong> lo que puede retirar cuando quiera, el saldo de su cuenta principal más su ahorro a la vista.
-            <strong>Bloqueado:</strong> lo que vuelve a la persona más adelante, el plazo fijo al terminar su plazo y el ahorro de letras y el encaje al terminar su crédito.
-            La <strong>apertura</strong> es el depósito de la cuenta, que se devuelve al cerrarla: va aparte y no entra en ninguna suma.
-          </p>
         </section>
 
         @if (conAportes().length > 0) {
-          <section class="seccion">
-            <h2 class="seccion-titulo">Aportes de socios</h2>
+          <section class="seccion seccion-dividida">
+            <app-ayuda titulo="Aportes de socios" claseTitulo="seccion-titulo" [segundos]="20">
+              <strong>Total</strong> es el fondo personal de cada socio: suma los aportes (inicial, mensuales y personales), las compraventas y las ganancias netas. La caja chica va aparte y no entra en el total.
+            </app-ayuda>
             <div class="tabla">
               <table class="tabla-compacta">
                 <thead>
@@ -138,7 +140,6 @@ import { coincide, Grupo, sumar } from './hojas';
                 </tfoot>
               </table>
             </div>
-            <p class="suave"><strong>Total</strong> es el fondo personal de cada socio: suma los aportes (inicial, mensuales y personales), las compraventas y las ganancias netas. La caja chica va aparte y no entra en el total.</p>
           </section>
         }
       }

@@ -675,6 +675,8 @@ export interface ResumenGeneral {
   capitalPrestado: number;
   saldosEnCuentas: number;
   ahorros: number;
+  /** De todos los socios juntos; la de cada uno está en ResumenSocio. */
+  gananciasAnio: number;
 }
 
 /** En los créditos a letras, letra y su desglose son de la próxima letra por pagar; en los emergentes van en null. */

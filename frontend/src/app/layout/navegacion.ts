@@ -118,7 +118,7 @@ const PORTAL: GrupoMenu[] = [
   {
     titulo: 'Área de socios',
     enlaces: [
-      { titulo: 'Estado general', ruta: '/app/socios/general', icono: Users, visible: esSocio },
+      { titulo: 'Resumen caja', ruta: '/app/socios/general', icono: Users, visible: esSocio },
       { titulo: 'Cartera de créditos', ruta: '/app/socios/cartera', icono: HandCoins, visible: esSocio },
       { titulo: 'Ahorros y aportes', ruta: '/app/socios/ahorros', icono: PiggyBank, visible: esSocio },
       { titulo: 'Balance general', ruta: '/app/socios/balance', icono: Scale, visible: esSocio },

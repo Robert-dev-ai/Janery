@@ -294,6 +294,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 
 - **Gastos:** cada gasto (líneas 5.x, incluidos los intereses de ahorros) baja los fondos de los socios al momento, sin tocar la reserva.
 - **Comprar un bien:** registrado en 1.6 a 1.8, saca dinero de la caja pero no baja los fondos, porque el bien sigue siendo de Janery. Registrado como gasto, sí los baja.
+- **Ganancias del año:** ganancias menos pérdidas desde el 1 de enero, ya sin la reserva. En Mi fondo personal son las de ese socio; en Resumen caja, las de todos los socios sumadas (pedido del propietario, 01/01/2027).
 - **Rendimiento del mes:** ganancias menos pérdidas del mes, sobre el fondo con que empezó más sus aportes del mes.
 - **Sin capital de socios:** el importe queda en el balance sin repartir, sin bloquear la operación que lo originó.
 - **Reversos del registro manual:** deshacen el reparto, incluida la reserva que se separó.
@@ -340,7 +341,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Aportes:** el aporte mensual y la caja chica se pueden pagar por varios meses, hasta todo el año.
 - **Caja chica:** quien la administra registra los aportes que recibe en persona, eligiendo quién pagó.
 - **Hacerse socio:** con el aporte inicial (`APORTE_INICIAL_MINIMO`, USD 1000), que no se retira: solo se vende a otro socio.
-- **Finanzas para socios:** todos los socios ven balance, libros, tesorería, estado de caja, caja chica y resultados, sin registrar nada. En caja chica solo pagan lo suyo.
+- **Finanzas para socios:** todos los socios ven balance, libros, tesorería, estado de caja, caja chica y resultados, sin registrar nada. En caja chica solo pagan lo suyo; los gastos y los aportes en persona se registran únicamente desde el área de trabajo del cargo (pedido del propietario, 01/01/2027).
 - **Códigos:** cada registro tiene un código legible derivado de su número: `CL-` crédito a letras, `CE-` emergente de cliente, `CS-` cupo de socio, `CP-` promoción, `SC-` retiro de cupo, `AH-` ahorro normal, `PF-` plazo fijo, `DP-` depósito, `RT-` retiro, `SO-` socio. Las cuentas siguen con `JAN-`.
 
 **Criterios del desarrollo, pendientes de confirmación:**

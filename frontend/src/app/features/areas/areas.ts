@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { ApiService, CargoVista } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
+import { Ayuda } from '../../shared/components/ayuda';
 import { mensajeDeError } from '../../shared/utils/errores';
 
 interface Funcion {
@@ -42,21 +43,19 @@ const DESCRIPCIONES: Record<string, string> = {
 
 @Component({
   selector: 'app-areas',
-  imports: [RouterLink],
+  imports: [Ayuda, RouterLink],
   template: `
     <h1>Mis cargos</h1>
-    <p class="suave">Lo que le corresponde por cada cargo y a qué pantallas tiene acceso.</p>
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (areas(); as lista) {
       @for (a of lista; track a.codigo) {
-        <section class="cargo">
-          <div>
-            <h2>{{ a.nombre }}</h2>
-            <p class="suave mb-0">{{ descripcion(a.codigo) }}</p>
-          </div>
-          <div>
-            <h3 class="text-sm text-suave">Tiene acceso a</h3>
+        <section class="seccion seccion-dividida cargo">
+          @if (descripcion(a.codigo); as d) {
+            <app-ayuda [titulo]="a.nombre" claseTitulo="seccion-titulo" [segundos]="7">{{ d }}</app-ayuda>
+          } @else {
+            <h2 class="seccion-titulo">{{ a.nombre }}</h2>
+          }
             @if (funciones(a).length) {
               <ul>
                 @for (f of funciones(a); track f.ruta) {
@@ -66,7 +65,6 @@ const DESCRIPCIONES: Record<string, string> = {
             } @else {
               <p class="suave">Este cargo aún no tiene pantallas asignadas. La presidencia puede darle permisos en Roles y permisos.</p>
             }
-          </div>
         </section>
       } @empty {
         <p class="vacio">No tiene cargos asignados.</p>

@@ -39,8 +39,8 @@ describe('navegación', () => {
   });
 
   it('el área general aparece solo a socios, aunque otro tenga todos los permisos', () => {
-    expect(titulos(menuPortal(yo({ permisos: ['ADMIN_USUARIOS', 'CONSULTAR_CONTABILIDAD'] })))).not.toContain('Estado general');
-    expect(titulos(menuPortal(yo({ esSocio: true })))).toContain('Estado general');
+    expect(titulos(menuPortal(yo({ permisos: ['ADMIN_USUARIOS', 'CONSULTAR_CONTABILIDAD'] })))).not.toContain('Resumen caja');
+    expect(titulos(menuPortal(yo({ esSocio: true })))).toContain('Resumen caja');
   });
 
   it('la cartera y los ahorros de todas las personas son solo para socios', () => {

@@ -1,9 +1,11 @@
 import { CurrencyPipe, DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { ApiService, FilaHoja, HojaDiario } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
+import { Ayuda } from '../../shared/components/ayuda';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { agruparDiario, explicacionFila, montoInterno, nombreFila, tituloFila } from './agrupar-diario';
 
@@ -14,9 +16,10 @@ import { agruparDiario, explicacionFila, montoInterno, nombreFila, tituloFila } 
  */
 @Component({
   selector: 'app-libro-diario',
-  imports: [CurrencyPipe, DatePipe, DecimalPipe, FormsModule, NgTemplateOutlet],
+  imports: [Ayuda, CurrencyPipe, DatePipe, DecimalPipe, FormsModule, NgTemplateOutlet],
   template: `
-    <h1>Libro diario</h1>
+    <h1 [class.mb-1]="portal">Libro diario</h1>
+    @if (portal) { <p class="mb-5 font-semibold text-informacion">Área exclusiva para socios</p> }
     <div class="herramientas">
       <label>Mes <input type="month" name="periodo" [ngModel]="periodo()" (ngModelChange)="elegir($event)" /></label>
     </div>
@@ -29,11 +32,12 @@ import { agruparDiario, explicacionFila, montoInterno, nombreFila, tituloFila } 
         </div>
         <p class="total-partes">
           <span>Al inicio<strong>{{ h.cajaInicial | currency: 'USD' }}</strong></span>
-          <span>Entró<strong>+{{ h.entradas | currency: 'USD' }}</strong></span>
-          <span>Salió<strong>−{{ h.salidas | currency: 'USD' }}</strong></span>
+          <span>Ingresos<strong>+{{ h.entradas | currency: 'USD' }}</strong></span>
+          <span>Egresos<strong>−{{ h.salidas | currency: 'USD' }}</strong></span>
         </p>
       </section>
-      <p class="suave">Una fila por operación. En las cuentas, + es lo que subió y − lo que bajó.</p>
+      <section class="seccion seccion-dividida">
+      <app-ayuda titulo="Movimientos del mes" claseTitulo="seccion-titulo" [segundos]="7">Una fila por operación. En las cuentas, + es lo que subió y − lo que bajó.</app-ayuda>
 
       <div class="tabla">
         <table class="tabla-compacta hoja-diario">
@@ -135,6 +139,7 @@ import { agruparDiario, explicacionFila, montoInterno, nombreFila, tituloFila } 
           </tfoot>
         </table>
       </div>
+      </section>
     } @else if (!error()) {
       <p class="cargando" role="status">Cargando…</p>
     }
@@ -157,6 +162,8 @@ export class LibroDiarioPagina implements OnInit {
   protected readonly explicacion = explicacionFila;
   protected readonly nombre = nombreFila;
   private readonly api = inject(ApiService);
+  /** La misma pantalla está en el área de socios y en el panel administrativo. */
+  protected readonly portal = inject(Router).url.startsWith('/app/');
   private readonly numero = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   protected readonly periodo = signal('');
@@ -221,6 +228,13 @@ export class LibroDiarioPagina implements OnInit {
   }
 
   private cargar(): void {
-    this.api.hojaDiario(this.periodo() || null).subscribe({ next: (h) => this.hoja.set(h), error: (e) => this.error.set(mensajeDeError(e)) });
+    this.api.hojaDiario(this.periodo() || null).subscribe({
+      next: (h) => {
+        this.hoja.set(h);
+        // Al abrir no hay mes elegido: el servidor da el mes en curso, y así se ve en el selector.
+        this.periodo.update((p) => p || h.periodo);
+      },
+      error: (e) => this.error.set(mensajeDeError(e)),
+    });
   }
 }

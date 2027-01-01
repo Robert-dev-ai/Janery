@@ -20,8 +20,9 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ConsultaPersonasService {
 
+    /** gananciasAnio: ganancias menos pérdidas de este año en los fondos de todos los socios. Es la suma de lo que cada uno ve en el suyo. */
     public record ResumenGeneral(BigDecimal cajaPrincipal, BigDecimal fondoReserva, long personasConCuenta, long creditosActivos,
-            BigDecimal capitalPrestado, BigDecimal saldosEnCuentas, BigDecimal ahorros) {
+            BigDecimal capitalPrestado, BigDecimal saldosEnCuentas, BigDecimal ahorros, BigDecimal gananciasAnio) {
     }
 
     /** Sin identificación, teléfono ni dirección: es lo que ven los socios de cada persona. */
@@ -69,9 +70,12 @@ public class ConsultaPersonasService {
                        (SELECT COUNT(*) FROM creditos WHERE estado = 'ACTIVO') AS creditos,
                        (SELECT COALESCE(SUM(capital_pendiente), 0) FROM creditos WHERE estado = 'ACTIVO') AS prestado,
                        (SELECT COALESCE(SUM(saldo_disponible), 0) FROM cuentas_principales WHERE estado IN ('ACTIVA', 'PENDIENTE_CIERRE')) AS cuentas,
-                       (SELECT COALESCE(SUM(saldo), 0) FROM cuentas_ahorro WHERE estado = 'ACTIVA') AS ahorros
-                """).query((rs, n) -> new ResumenGeneral(rs.getBigDecimal("principal"), rs.getBigDecimal("reserva"), rs.getLong("personas"),
-                rs.getLong("creditos"), rs.getBigDecimal("prestado"), rs.getBigDecimal("cuentas"), rs.getBigDecimal("ahorros"))).single();
+                       (SELECT COALESCE(SUM(saldo), 0) FROM cuentas_ahorro WHERE estado = 'ACTIVA') AS ahorros,
+                       (SELECT COALESCE(SUM(importe), 0) FROM variaciones_participacion
+                        WHERE tipo IN ('GANANCIA', 'PERDIDA') AND fecha >= :inicioDeAnio) AS ganancias
+                """).param("inicioDeAnio", LocalDate.now(reloj).withDayOfYear(1)).query((rs, n) -> new ResumenGeneral(rs.getBigDecimal("principal"), rs.getBigDecimal("reserva"), rs.getLong("personas"),
+                rs.getLong("creditos"), rs.getBigDecimal("prestado"), rs.getBigDecimal("cuentas"), rs.getBigDecimal("ahorros"),
+                rs.getBigDecimal("ganancias"))).single();
     }
 
     @Transactional(readOnly = true)

@@ -34,9 +34,10 @@ Usa `LayoutPanel` con lateral claro. El menú está en `layout/navegacion.ts`.
 - `/app/inversiones` (solo socios)
 - `/app/depositos` avisar un depósito en efectivo o por transferencia
 - `/app/retiros` pedir dinero en efectivo o al banco
-- `/app/socios/general` estado general, exclusivo de socios
+- `/app/socios/general` «Resumen caja», exclusivo de socios
 - `/app/socios/cartera` cartera de créditos de todas las personas, por persona y por tipo de crédito, exclusiva de socios
 - `/app/socios/ahorros` ahorros de todas las personas y aportes de cada socio, exclusivo de socios
+- `/app/socios/caja-chica` resumen de caja chica y pagar la propia, sin opciones del cargo aunque la persona lo tenga
 - `/mis-cargos` solo para quien tiene cargo
 
 ### Configuración (menú de perfil del header)
@@ -51,7 +52,7 @@ Usa `LayoutPanel` con lateral claro. El menú está en `layout/navegacion.ts`.
 - `/areas/secretaria`
 - `/areas/tesoreria`
 - `/areas/estado-caja`: estado y resultado de la caja, con gráficos.
-- `/areas/caja-chica`
+- `/areas/caja-chica`: registrar gastos y aportes recibidos en persona, solo con el permiso de caja chica
 - `/areas/comite-credito`
 - `/areas/asuntos-sociales`
 
@@ -94,7 +95,7 @@ Cada pantalla se carga bajo demanda. Tras la primera, las demás se descargan en
 
 ## 5. Base de construcción: dinámica y con Tailwind
 
-Toda pantalla nueva o modificada sigue estas reglas.
+Toda pantalla nueva o modificada sigue estas reglas y el diseño de las pantallas de `diseno.md`, sección 2.
 
 ### Aplicación dinámica
 - Navegar, enviar un formulario o ejecutar una acción no recarga la página.
