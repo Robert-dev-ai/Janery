@@ -6,6 +6,18 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.21.0] - 2027-01-01
+
+### Cambiado
+
+- Notificaciones: una sola campana en los dos paneles, con una sección personal y otra de los cargos que tiene la persona.
+- Resumen del panel personal: más corto. Quedan los cuatro totales, con «Ver detallado», y los últimos movimientos. Las letras
+  y los aportes mensuales atrasados salen en rojo en su tarjeta, solo cuando los hay.
+
+### Corregido
+
+- Aviso: al cambiar de panel ya no desaparece ni se ve por un momento el botón del parlante.
+
 ## [0.20.0] - 2027-01-01
 
 ### Nuevo
