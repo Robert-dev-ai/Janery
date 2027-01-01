@@ -9,7 +9,20 @@ Claude no debe inventar respuestas a estos puntos. Puede preparar estructuras ex
 - Presidente: el propietario, con todos los permisos. Los demás cargos recibirán permisos por versiones.
 - Zona horaria de negocio: Ecuador (`America/Guayaquil`).
 - Tasas, encajes, plazos y ahorros: valores provisionales editables desde el CMS. Fórmulas en `reglas-negocio.md`, sección 10.
-- Mora y pagos parciales: se dejan para la siguiente versión.
+- Mora y pagos parciales: se dejaron para después y ya están definidos (ver «Resueltas después»).
+
+## Resueltas después (revisado el 01/01/2027)
+
+El detalle está en `reglas-negocio.md`, en la sección indicada:
+
+- Campos del registro y del perfil, y datos para crédito (secciones 13 y 16).
+- Interés, letra, redondeo del ahorro letras y pagos parciales de los créditos a letras (secciones 10 y 16).
+- Pagos adelantados y precancelación (sección 13). Mora de clientes: USD 0,01 por día (sección 15).
+- Emergente de cliente a 1, 2 o 3 meses, sus cuotas y su pago anticipado (sección 10).
+- Ahorro normal, plazos fijos disponibles e interés de la cuenta principal (secciones 15 y 22).
+- Reparto de ganancias al momento, pérdidas, retiro de ganancias y venta de capital (secciones 11 y 14).
+- Quién aprueba los créditos: presidencia, tesorería y comité de crédito; la vicepresidencia, solo los del presidente
+  (sección 16).
 
 ## Necesario antes de publicar con datos reales
 
@@ -32,53 +45,42 @@ Claude no debe inventar respuestas a estos puntos. Puede preparar estructuras ex
 - Cierre: exige saldo cero y que se confirme la devolución del depósito. Los USD 5 no pasan por la caja principal.
 - Sin verificación de correo ni de identidad en esta versión.
 
+Además, `reglas-negocio.md` marca como «pendientes de confirmación» los criterios que puso el desarrollo en cada sección.
+
 ## 1. Registro y cuenta
-- Campos exactos de registro básico y perfil personal completo.
 - Verificación de identidad, correo o teléfono.
-- Método de cobro/confirmación de los USD 20.
-- Formato del número de cuenta.
-- Cierre simple en primera versión; detalles adicionales pendientes.
+- Cierre de cuenta: existe uno simple; detalles adicionales pendientes.
 
 ## 2. Créditos a letras
-- Tasas exactas por modalidad y perfil.
-- Fórmula de interés y amortización.
-- Importe/porcentaje de encaje por modalidad.
-- Plazos y periodicidad.
-- Porcentaje/base del fondo de desgravamen.
-- Detalles del redondeo de ahorro letras.
-- Mora, pagos anticipados y refinanciación.
+- Confirmar o cambiar las tasas, encajes y plazos provisionales por modalidad y perfil.
+- Confirmar el desgravamen fijo sobre el capital sacado.
+- Confirmar los criterios de la mora: por letra, cobrada al final y con la tasa fijada al aprobar.
+- Refinanciación.
 
 ## 3. Emergentes
-- Clientes: 3,5 % mensual de interés y 0,25 % mensual de fondo de desgravamen; definir base exacta y momento del cálculo.
-- Socios: 0,10 % diario de interés y 0,01 % diario de fondo de desgravamen; definir convención de días, base exacta y liquidación.
-- Definir vencimiento exacto del emergente de socios y forma de pago del capital.
-- Definir pagos parciales, mora y suspensión.
-- Promociones: confirmar fechas/horas exactas de apertura y cierre y tratamiento de solicitudes iniciadas al final del mes.
+- Cliente: confirmar que lo pagado de más abona al capital y recalcula los meses que aún no empiezan, y cómo se cobra un
+  mes agregado en la ventanilla.
+- Cupo de socio: hoy no tiene fecha de vencimiento; confirmar si se queda así, y definir la suspensión.
+- Promociones: confirmar fechas y horas exactas de apertura y cierre, y el tratamiento de solicitudes iniciadas al final
+  del mes.
 
 ## 4. Ahorros
-- Tasas de ahorro normal y plazo fijo.
-- Periodicidad/capitalización de intereses.
-- Plazos disponibles.
-- Excepciones o penalización de retiro anticipado de plazo fijo.
+- Confirmar las tasas provisionales de plazo fijo (5,5 %, 6 %, 6,5 %, 7 % y 8 % anual).
+- Excepciones o penalización de retiro anticipado de plazo fijo; hoy no se puede retirar antes de vencer.
 
 ## 5. Socios, participación y resultados
-- Fórmula contable exacta para convertir aportes en participación sin valor nominal fijo.
-- Tratamiento de retiros de capital.
-- Cómo reconocer y asignar ganancias/pérdidas en tiempo real.
-- Base exacta de ganancias distribuibles.
-- El 10 % se destina al fondo de reserva antes del reparto; definir periodicidad, base y límites.
-- Fórmula de acumulado y variación mensual.
-- Reglas futuras de admisión/salida de socios.
+- Confirmar los criterios del desarrollo de las secciones 11 y 14 de las reglas.
+- Reglas futuras de admisión y salida de socios. Ya existe el aporte inicial mínimo para hacerse socio.
+- Fondo de reserva: ver la sección 9.
 
 ## 6. Roles
-- Funciones y permisos específicos de cada cargo.
-- Quién aprueba créditos y cambios de parámetros.
-- Separación de funciones, suplencias y conflictos de interés.
+- Funciones y permisos de los cargos que aún no los tienen definidos.
+- Quién aprueba los cambios de parámetros.
+- Separación de funciones, suplencias y conflictos de interés, salvo el voto de los créditos del presidente, ya resuelto.
 
 ## 7. Informes y control
 - Informes obligatorios y periodicidad.
-- Acceso a datos personales/financieros.
-- Retención, respaldos y formatos de exportación.
+- Retención de datos y respaldos.
 
 ## 9. Fondo de reserva institucional (propuesta del 26/11/2026, a decidir en la reunión)
 
