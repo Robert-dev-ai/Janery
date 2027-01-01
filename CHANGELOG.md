@@ -6,6 +6,16 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.19.2] - 2027-01-01
+
+### Corregido
+
+- Al abrir Janery ya no aparece la versión anterior guardada en el navegador: la nueva se abre sola, sin recargar.
+
+### Cambiado
+
+- Aviso de la presidencia: corre en una franja arriba de todo, a lo ancho de la pantalla.
+
 ## [0.19.1] - 2027-01-01
 
 ### Cambiado
