@@ -6,6 +6,20 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.24.0] - 2027-01-01
+
+### Cambiado
+
+- Pagar, más sencillo: cada cosa tiene su botón Agregar, que pone de un toque la letra o el mes que sigue. Abajo queda siempre
+  a la vista el total con Continuar, donde se elige con qué dinero se paga, y al terminar sale el resumen del pago.
+- Pagar: se puede completar un pago con una parte del saldo, de la cuenta principal o de un ahorro, y el resto por
+  transferencia.
+- Comprobantes: aceptan un PDF o cualquier foto, también las del iPhone, y en el celular se puede tomar la foto en el momento.
+  Las fotos de más de 10 MB se reducen solas.
+- Pagar: lo que no alcanza sale en gris.
+- Panel del socio: el cuadro verde de cada sección ahora se cierra por los cuatro lados, con una línea más delgada. En administración no se usa.
+- Pagar: ya no deja poner a un crédito más de lo que se debe, ni pagar un depósito con la misma cuenta a la que va.
+
 ## [0.23.0] - 2027-01-01
 
 ### Cambiado
