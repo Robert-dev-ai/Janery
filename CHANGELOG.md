@@ -6,6 +6,30 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.22.0] - 2027-01-01
+
+### Nuevo
+
+- Ahorros: Depositar, Retirar y Crear ahorro quedan fijos arriba y abren una ventana. Depositar lleva a «Pagar» y Retirar a
+  «Retirar dinero», con el ahorro y el importe ya puestos.
+- Créditos: Pagar emergente, Pagar letras y Solicitar crédito, también fijos arriba y en ventanas. Los pagos siguen en
+  «Pagar» con el crédito y el importe ya puestos.
+- Al depositar, pagar o invertir se elige también con qué dinero: en «Pagar» solo queda adjuntar el comprobante o pulsar Pagar.
+- Mi fondo personal: Pagar aportes, Invertir y Pagar caja chica, fijos arriba y en ventanas; rendimiento y ganancias del año.
+- Ganancias: al retirarlas se elige si van a la cuenta principal o a los aportes personales.
+
+### Cambiado
+
+- Créditos y Ahorros: los botones dentro de cada uno abren la misma ventana, con ese crédito o ahorro ya elegido. Un ahorro
+  también se puede pasar a la cuenta principal desde Retirar.
+- Ahorros: cada ahorro sale plegado, con su saldo a la vista y el detalle al pulsar la flecha, como en Créditos.
+- Mi fondo personal: los aportes mensuales y la caja chica son los del año; los mensuales de años anteriores se suman a los
+  personales. El historial va en páginas de 20 y el fondo se ve sin esperarlo.
+- Créditos: en el detalle, el valor de la letra va justo después de la fecha.
+- Ahorros: el ahorro letras se despliega para ver lo que ahorra cada letra.
+- Ahorros, Créditos y Mi fondo personal: una línea del mismo verde oscuro de los laterales separa cada sección, unida a la del costado.
+- Ahorros y Créditos: menos texto. La tasa va junto al título, el interés para retirar sale una sola vez y los plazos se ven con «Ver plazos».
+
 ## [0.21.0] - 2027-01-01
 
 ### Cambiado
