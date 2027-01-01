@@ -80,7 +80,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
               </button>
             }
             <app-boton-fuegos />
-            <app-avisos-pendientes [gestion]="esAdmin" />
+            <app-avisos-pendientes />
             <app-menu-configuracion />
           </div>
         </header>

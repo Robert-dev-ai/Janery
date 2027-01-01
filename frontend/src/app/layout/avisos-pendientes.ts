@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, HostListener, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Bell, LucideAngularModule } from 'lucide-angular';
 
@@ -12,7 +12,15 @@ interface Pendiente {
   total: number;
 }
 
-/** No hay un servicio de notificaciones: en gestión muestra las tareas según los permisos; en el panel personal, lo que atañe a la persona. */
+interface Seccion {
+  titulo: string;
+  pendientes: Pendiente[];
+}
+
+/**
+ * La campana, igual en los dos paneles (pedido del propietario, 01/01/2027): una sección con lo que atañe a la persona y, si
+ * tiene cargos, otra con lo que esperan de ella. No hay un servicio de notificaciones: son conteos de lo que está pendiente.
+ */
 @Component({
   selector: 'app-avisos-pendientes',
   imports: [LucideAngularModule, RouterLink],
@@ -25,18 +33,21 @@ interface Pendiente {
     </button>
     @if (abierto()) {
       <div class="ajustes-menu" role="menu" aria-label="Notificaciones">
-        @for (p of conTareas(); track p.titulo) {
-          <a role="menuitem" [routerLink]="p.ruta" (click)="abierto.set(false)">{{ p.total }} · {{ p.titulo }}</a>
-        } @empty {
-          <p class="ajustes-correo">No hay notificaciones.</p>
+        @for (s of secciones(); track s.titulo) {
+          <div role="group" [attr.aria-label]="s.titulo">
+            <p class="avisos-titulo">{{ s.titulo }}</p>
+            @for (p of s.pendientes; track p.titulo) {
+              <a role="menuitem" [routerLink]="p.ruta" (click)="abierto.set(false)">{{ p.total }} · {{ p.titulo }}</a>
+            } @empty {
+              <p class="avisos-vacio">Nada pendiente.</p>
+            }
+          </div>
         }
       </div>
     }
   `,
 })
 export class AvisosPendientes implements OnInit {
-  readonly gestion = input(false);
-
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -54,19 +65,27 @@ export class AvisosPendientes implements OnInit {
   private readonly misDepositos = signal(0);
   private readonly misVencidas = signal(0);
 
-  protected readonly conTareas = computed<Pendiente[]>(() => (!this.gestion() ? [
+  private readonly personales = computed<Pendiente[]>(() => [
     { titulo: 'Letras atrasadas', ruta: '/app/creditos', total: this.misVencidas() },
     { titulo: 'Retiros en espera de entrega', ruta: '/app/retiros', total: this.misRetiros() },
     { titulo: 'Depósitos en espera de confirmación', ruta: '/app/depositos', total: this.misDepositos() },
-  ] : [
+  ].filter((p) => p.total > 0));
+  private readonly deCargos = computed<Pendiente[]>(() => [
     { titulo: 'Aperturas por confirmar', ruta: '/admin/cuentas', total: this.aperturas() },
     { titulo: 'Cierres por confirmar', ruta: '/admin/cuentas', total: this.cierres() },
     { titulo: 'Créditos por aprobar', ruta: '/admin/creditos', total: this.creditos() },
     { titulo: 'Cupos emergentes por aprobar', ruta: '/admin/creditos', total: this.cupos() },
     { titulo: 'Retiros por entregar', ruta: '/admin/solicitudes-retiro', total: this.retiros() },
     { titulo: 'Depósitos por confirmar', ruta: '/admin/solicitudes-deposito', total: this.depositos() },
-  ]).filter((p) => p.total > 0));
-  protected readonly total = computed(() => this.conTareas().reduce((suma, p) => suma + p.total, 0));
+  ].filter((p) => p.total > 0));
+  /** Sin cargos ni permisos solo existe la sección personal. */
+  protected readonly secciones = computed<Seccion[]>(() => {
+    const yo = this.auth.yo();
+    const personal = { titulo: 'Personales', pendientes: this.personales() };
+    return yo?.cargos.length || yo?.permisos.length ? [personal, { titulo: 'De mis cargos', pendientes: this.deCargos() }] : [personal];
+  });
+  protected readonly total = computed(() =>
+    [...this.personales(), ...this.deCargos()].reduce((suma, p) => suma + p.total, 0));
 
   constructor() {
     // Cuentas, retiros, depósitos y créditos; en el simulador, el paso del tiempo genera atrasos.
@@ -74,20 +93,17 @@ export class AvisosPendientes implements OnInit {
   }
 
   ngOnInit(): void {
-    // Una sola petición con los conteos: la campana se recarga con cada aviso en vivo.
-    if (!this.gestion()) {
-      if (this.auth.yo()?.estadoCuenta === 'ACTIVA') {
-        // Lo calcula el backend: en la simulación, su fecha no es la del navegador.
-        this.api.pendientesPersonales().subscribe({
-          next: (p) => {
-            this.misVencidas.set(p.letrasAtrasadas);
-            this.misRetiros.set(p.retiros);
-            this.misDepositos.set(p.depositos);
-          },
-          error: () => undefined,
-        });
-      }
-      return;
+    // Una petición de conteos por sección: la campana se recarga con cada aviso en vivo.
+    if (this.auth.yo()?.estadoCuenta === 'ACTIVA') {
+      // Lo calcula el backend: en la simulación, su fecha no es la del navegador.
+      this.api.pendientesPersonales().subscribe({
+        next: (p) => {
+          this.misVencidas.set(p.letrasAtrasadas);
+          this.misRetiros.set(p.retiros);
+          this.misDepositos.set(p.depositos);
+        },
+        error: () => undefined,
+      });
     }
     if (this.auth.tienePermiso('GESTIONAR_CUENTAS') || this.auth.tienePermiso('APROBAR_CREDITOS')) {
       this.api.pendientesGestion().subscribe({

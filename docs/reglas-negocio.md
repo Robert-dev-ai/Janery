@@ -263,7 +263,8 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 
 - Quien tenga `APROBAR_CREDITOS` ve estos datos al revisar un crédito. No aparecen en el área general de socios.
 - Con un pago parcial, solo cuentan para precancelar las letras pagadas por completo.
-- Las notificaciones del panel personal son letras vencidas, retiros en espera y depósitos en espera.
+- Las notificaciones personales son letras vencidas, retiros en espera y depósitos en espera.
+- **Una sola campana (decisión del propietario, 01/01/2027):** es la misma en el panel personal y en el administrativo, con dos secciones: «Personales» y, para quien tiene cargos, «De mis cargos», con lo que sus permisos le dejan atender. El número suma las dos.
 
 ## 14. Reparto automático de ganancias
 

@@ -167,6 +167,10 @@
   .ajustes-menu { @apply absolute top-full right-0 z-20 mt-2 w-64 animate-entrada overflow-hidden rounded-xl border border-borde bg-superficie shadow-lg; }
   .ajustes-correo { @apply m-0 truncate border-b border-borde px-4 py-3 text-sm text-suave; }
   .ajustes-rol { @apply m-0 mt-0.5 text-xs font-semibold text-primario; }
+  .avisos .ajustes-menu { @apply w-72 max-w-[calc(100vw-2rem)]; }
+  .avisos-titulo { @apply m-0 border-b border-borde bg-primario-tenue px-4 py-2 text-xs font-bold tracking-wide text-primario-hondo uppercase; }
+  .oscuro .avisos-titulo { @apply text-texto; }
+  .avisos-vacio { @apply m-0 px-4 py-2.5 text-sm text-suave; }
   .ajustes-menu a, .ajustes-menu button { @apply flex w-full items-center gap-3 rounded-none border-0 bg-transparent px-4 py-2.5 text-left text-sm font-medium text-texto hover:bg-fondo hover:text-texto hover:no-underline active:scale-100; }
   .ajustes-menu button { @apply border-t border-borde; }
   .pestanas { @apply mb-5 flex flex-wrap gap-x-5 gap-y-1 border-b border-borde; }
