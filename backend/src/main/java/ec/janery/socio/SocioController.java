@@ -64,7 +64,9 @@ public class SocioController {
             @NotNull @Pattern(regexp = "EFECTIVO|TRANSFERENCIA") String metodoPago, @Size(max = 100) String referencia) {
     }
 
-    public record RetiroGananciaRequest(@NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe) {
+    /** Sin destino, a la cuenta principal. */
+    public record RetiroGananciaRequest(@NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe,
+            @Pattern(regexp = "CUENTA|APORTE_PERSONAL") String destino) {
     }
 
     public record CompraventaRequest(@NotNull Long vendedorId, @NotNull Long compradorId,
@@ -163,8 +165,8 @@ public class SocioController {
 
     @PostMapping("/socios/me/retiro-ganancias")
     public OperacionResponse retirarGanancias(@AuthenticationPrincipal Jwt jwt,
-            @RequestHeader("Idempotency-Key") @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 100) String clave, @Valid @RequestBody RetiroGananciaRequest r) {
-        return new OperacionResponse(service.retirarGanancias(id(jwt), r.importe(), clave));
+            @RequestHeader("Idempotency-Key") @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 90) String clave, @Valid @RequestBody RetiroGananciaRequest r) {
+        return new OperacionResponse(service.retirarGanancias(id(jwt), r.importe(), "APORTE_PERSONAL".equals(r.destino()), clave));
     }
 
     @GetMapping("/admin/socios/{socioId}/obligaciones")

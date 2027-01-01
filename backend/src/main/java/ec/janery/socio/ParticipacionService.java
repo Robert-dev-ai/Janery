@@ -125,9 +125,17 @@ public class ParticipacionService {
         @Query("select v.socioId, coalesce(sum(v.importe), 0) from VariacionParticipacion v group by v.socioId")
         List<Object[]> valores();
 
+        /** Suma de los fondos de los socios activos que tienen valor: lo mismo que valoresPositivos(), en una consulta. */
+        @Query(value = """
+                SELECT COALESCE(SUM(valor), 0) FROM (
+                    SELECT SUM(v.importe) AS valor FROM variaciones_participacion v JOIN socios s ON s.id = v.socio_id
+                    WHERE s.estado = 'ACTIVO' GROUP BY v.socio_id HAVING SUM(v.importe) > 0) fondos
+                """, nativeQuery = true)
+        BigDecimal valorTotalPositivo();
+
         /**
-         * Para cada socio, en este orden: valor, compraventas, resultados, ganancias liberadas, resultados del mes y base
-         * de reparto. Son las mismas sumas que valor(), compraventas(), resultados(), gananciasLiberadas(),
+         * Para cada socio, en este orden: valor, compraventas, resultados, ganancias liberadas, resultados del mes, base
+         * de reparto, y resultados y base del año. Las seis primeras son las mismas sumas que valor(), compraventas(), resultados(), gananciasLiberadas(),
          * resultadosDelMes() y baseDeReparto(), de todos los socios en una consulta.
          */
         @Query(value = """
@@ -138,7 +146,9 @@ public class ParticipacionService {
                        COALESCE(SUM(importe) FILTER (WHERE tipo NOT LIKE 'APORTE%'
                            AND (tipo IN ('RETIRO_GANANCIA', 'DESCUENTO_OBLIGACION') OR fecha < :inicioDeAnio)), 0),
                        COALESCE(SUM(importe) FILTER (WHERE tipo IN ('GANANCIA', 'PERDIDA') AND fecha >= :inicioDeMes), 0),
-                       COALESCE(SUM(importe) FILTER (WHERE tipo NOT IN ('GANANCIA', 'PERDIDA') OR fecha < :inicioDeMes), 0)
+                       COALESCE(SUM(importe) FILTER (WHERE tipo NOT IN ('GANANCIA', 'PERDIDA') OR fecha < :inicioDeMes), 0),
+                       COALESCE(SUM(importe) FILTER (WHERE tipo IN ('GANANCIA', 'PERDIDA') AND fecha >= :inicioDeAnio), 0),
+                       COALESCE(SUM(importe) FILTER (WHERE tipo NOT IN ('GANANCIA', 'PERDIDA') OR fecha < :inicioDeAnio), 0)
                 FROM variaciones_participacion WHERE socio_id IN (:socioIds) GROUP BY socio_id
                 """, nativeQuery = true)
         List<Object[]> cifras(@Param("socioIds") java.util.Collection<Long> socioIds,
@@ -209,7 +219,9 @@ public class ParticipacionService {
 
     /**
      * valorActual es el fondo personal: la suma de los tres aportes y las ganancias netas. Caja chica va aparte.
-     * aportesAtrasados cuenta los meses ya terminados sin aporte mensual, también los de años anteriores.
+     * aportesAtrasados cuenta los meses ya terminados sin aporte mensual, también los de años anteriores. gananciasAnio y
+     * rendimientoAnio son los del año en curso, con la misma fórmula que los del mes. obligatorioAnio y cajaChicaAnio suman
+     * solo los meses de este año, según el mes que se paga y no la fecha del pago.
      */
     public record ResumenSocio(Long socioId, String nombre, Instant desde, BigDecimal totalInicial,
             BigDecimal totalObligatorio, BigDecimal totalPersonal, BigDecimal compraventas, BigDecimal ganancias,
@@ -218,7 +230,8 @@ public class ParticipacionService {
             BigDecimal valorActual, BigDecimal porcentaje,
             BigDecimal aporteObligatorio, BigDecimal aporteCajaChica, String periodoActual,
             boolean obligatorioDelMesPagado, boolean cajaChicaDelMesPagado, BigDecimal rendimientoMes, BigDecimal variacionMes,
-            int aportesAtrasados) {
+            int aportesAtrasados, BigDecimal gananciasAnio, BigDecimal rendimientoAnio,
+            BigDecimal obligatorioAnio, BigDecimal cajaChicaAnio) {
     }
 
     public record VariacionVista(String tipo, BigDecimal importe, LocalDate fecha) {
@@ -843,6 +856,19 @@ public class ParticipacionService {
      * Las ganancias de un año se liberan el 1 de enero siguiente. Solo puede retirar el socio que el presidente haya
      * autorizado ese año y que esté al día. Los aportes nunca se retiran.
      */
+    /**
+     * Pedido del propietario (01/01/2027): lo retirado puede quedarse en la cuenta principal o volver al fondo como aporte
+     * personal. Pasa por la cuenta principal en los dos casos, y todo ocurre en la misma transacción.
+     */
+    @Transactional
+    public Long retirarGanancias(Long usuarioId, BigDecimal importe, boolean aAportePersonal, String clave) {
+        Long operacion = retirarGanancias(usuarioId, importe, clave);
+        if (aAportePersonal) {
+            aportar(usuarioId, PERSONAL, importe, null, clave + ":aporte");
+        }
+        return operacion;
+    }
+
     @Transactional
     public Long retirarGanancias(Long usuarioId, BigDecimal importe, String clave) {
         SocioService.Socio socio = socios.deUsuario(usuarioId);
@@ -1179,9 +1205,9 @@ public class ParticipacionService {
 
     /** Sumas de las variaciones de un socio; ver VariacionRepository.cifras. */
     private record Cifras(BigDecimal valor, BigDecimal compraventas, BigDecimal resultados, BigDecimal liberadas,
-            BigDecimal delMes, BigDecimal baseDelMes) {
+            BigDecimal delMes, BigDecimal baseDelMes, BigDecimal delAnio, BigDecimal baseDelAnio) {
         static final Cifras CERO = new Cifras(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                BigDecimal.ZERO, BigDecimal.ZERO);
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
     }
 
     /**
@@ -1195,10 +1221,11 @@ public class ParticipacionService {
         List<Long> ids = lista.stream().map(SocioService.Socio::getId).toList();
         YearMonth mes = YearMonth.now(reloj);
         String periodo = mes.toString();
+        String anio = mes.getYear() + "-";
         Map<Long, Cifras> cifras = new java.util.HashMap<>();
         variaciones.cifras(ids, hoy().withDayOfYear(1), mes.atDay(1)).forEach(f -> cifras.put(((Number) f[0]).longValue(),
                 new Cifras((BigDecimal) f[1], (BigDecimal) f[2], (BigDecimal) f[3], (BigDecimal) f[4], (BigDecimal) f[5],
-                        (BigDecimal) f[6])));
+                        (BigDecimal) f[6], (BigDecimal) f[7], (BigDecimal) f[8])));
         Map<Long, List<AporteSocio>> aportesDe = aportes.findBySocioIdIn(ids).stream()
                 .collect(Collectors.groupingBy(AporteSocio::getSocioId));
         Map<Long, List<AporteCajaChica>> cajaChicaDe = aportesCajaChica.findBySocioIdIn(ids).stream()
@@ -1229,7 +1256,11 @@ public class ParticipacionService {
                     c.liberadas().min(c.resultados()).max(BigDecimal.ZERO), pendientes, autorizados.contains(s.getId()),
                     caja.stream().map(AporteCajaChica::getImporte).reduce(BigDecimal.ZERO, BigDecimal::add), c.valor(), porcentaje,
                     mensual, cajaChica, periodo, obligatoriosPagados.contains(periodo), cajaChicaPagados.contains(periodo),
-                    rendimiento(c.delMes(), c.baseDelMes()), c.delMes(), mesesVencidos(s, obligatoriosPagados).size());
+                    rendimiento(c.delMes(), c.baseDelMes()), c.delMes(), mesesVencidos(s, obligatoriosPagados).size(),
+                    c.delAnio(), rendimiento(c.delAnio(), c.baseDelAnio()),
+                    suma(propios.stream().filter(a -> a.getPeriodo().startsWith(anio)).toList(), OBLIGATORIO),
+                    caja.stream().filter(a -> a.getPeriodo().startsWith(anio)).map(AporteCajaChica::getImporte)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add));
         }).toList();
     }
 
@@ -1238,7 +1269,7 @@ public class ParticipacionService {
     }
 
     private BigDecimal valorTotal() {
-        return valoresPositivos().values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        return variaciones.valorTotalPositivo();
     }
 
     /**

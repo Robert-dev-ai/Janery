@@ -186,7 +186,8 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 - **Cierre:** es anual.
 - **Pérdidas:** se restan de las ganancias. La reserva no se devuelve.
 - **Aportes:** al aportar, el dinero pasa a ser parte de Janery y no se retira. Solo puede venderse a otro socio, en una compraventa interna.
-- **Retiro de ganancias:** se pueden retirar desde el 1 de enero siguiente, si el socio está al día con sus obligaciones.
+- **Aportes mensuales por año (pedido del propietario, 01/01/2027):** el socio ve como mensuales solo los de los meses del año en curso; al terminar el año se unen a sus aportes personales. Es la forma de mostrarlos en «Mi fondo personal»: cada aporte conserva su tipo en los registros y en los informes, y el valor del fondo no cambia. La caja chica también se muestra por año, pero no pasa a los aportes.
+- **Retiro de ganancias:** se pueden retirar desde el 1 de enero siguiente, si el socio está al día con sus obligaciones. El socio elige si van a su cuenta principal o a sus aportes personales (pedido del propietario, 01/01/2027).
 - **Decisión del 1 de enero:** el presidente decide si cada socio puede retirar o si se le descuenta, y a qué se destina, eligiendo en un menú que muestra lo que debe. Nada se descuenta automáticamente.
 
 **Criterios del desarrollo, pendientes de confirmación:**

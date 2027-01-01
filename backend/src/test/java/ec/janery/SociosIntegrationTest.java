@@ -303,6 +303,8 @@ class SociosIntegrationTest {
         autorizar(a).andExpect(status().isNoContent());
         resultado("GANANCIA", "10.00", null).andExpect(status().isNoContent());
         assertThat(resumen(a).get("gananciasDisponibles").decimalValue()).isEqualByComparingTo("0");
+        assertThat(resumen(a).get("gananciasAnio").decimalValue()).isEqualByComparingTo("9");
+        assertThat(resumen(a).get("rendimientoAnio").decimalValue()).isEqualByComparingTo("9");
         retirarGanancia(a, "1.00").andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("GANANCIA_NO_DISPONIBLE"));
 
         resultado("GANANCIA", "100.00", ANIO_ANTERIOR + "-06-30").andExpect(status().isNoContent());
@@ -313,6 +315,23 @@ class SociosIntegrationTest {
         assertThat(saldo(a)).isEqualByComparingTo("40");
         assertThat(resumen(a).get("gananciasDisponibles").decimalValue()).isEqualByComparingTo("50");
         assertThat(resumen(a).get("totalPersonal").decimalValue()).isEqualByComparingTo("100");
+
+        // Lo ganado antes de este año no cuenta en las ganancias del año.
+        assertThat(resumen(a).get("gananciasAnio").decimalValue()).isEqualByComparingTo("9");
+        // A aporte personal: no cambia el saldo de la cuenta ni el valor del fondo, y reintentar no lo repite.
+        BigDecimal valor = resumen(a).get("valorActual").decimalValue();
+        String clave = UUID.randomUUID().toString();
+        for (int intento = 0; intento < 2; intento++) {
+            mvc.perform(post("/api/v1/socios/me/retiro-ganancias").header(HttpHeaders.AUTHORIZATION, bearer(a.token()))
+                            .header("Idempotency-Key", clave).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"importe\":10.00,\"destino\":\"APORTE_PERSONAL\"}"))
+                    .andExpect(status().isOk());
+        }
+        JsonNode r = resumen(a);
+        assertThat(saldo(a)).isEqualByComparingTo("40");
+        assertThat(r.get("totalPersonal").decimalValue()).isEqualByComparingTo("110");
+        assertThat(r.get("gananciasDisponibles").decimalValue()).isEqualByComparingTo("40");
+        assertThat(r.get("valorActual").decimalValue()).isEqualByComparingTo(valor);
     }
 
     @Test
@@ -377,6 +396,10 @@ class SociosIntegrationTest {
         assertThat(r.get("aportesAtrasados").asInt()).isEqualTo(1);
         assertThat(r.get("totalObligatorio").decimalValue()).isEqualByComparingTo("2.50");
         assertThat(r.get("totalCajaChica").decimalValue()).isEqualByComparingTo("2.50");
+        // El mes pagado cuenta en su propio año, aunque se pague después.
+        String delAnio = periodo.startsWith(resumen(a).get("periodoActual").asText().substring(0, 4)) ? "2.50" : "0";
+        assertThat(r.get("obligatorioAnio").decimalValue()).isEqualByComparingTo(delAnio);
+        assertThat(r.get("cajaChicaAnio").decimalValue()).isEqualByComparingTo(delAnio);
         assertThat(r.get("gananciasDisponibles").decimalValue()).isEqualByComparingTo("85");
         assertThat(saldoDe("/api/v1/caja-chica")).isEqualByComparingTo(chica.add(new BigDecimal("2.50")));
         // El aporte mensual sigue en el fondo; lo de caja chica sale de él.
