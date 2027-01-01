@@ -48,7 +48,7 @@ Cuando a un tipo de crédito o ahorro le sigue su explicación, el tipo va en `<
 
 ### Atraso
 
-`.alerta-atraso` avisa de las letras atrasadas en Resumen y Créditos. El conteo lo da el backend (`letrasAtrasadas`, `moraPendiente`), nunca la fecha del navegador: en la simulación no coinciden.
+`.alerta-atraso` avisa de las letras atrasadas en Créditos. En el Resumen van en rojo dentro de la tarjeta de créditos, y los aportes mensuales atrasados, en la de Fondo personal (`alerta` de `app-indicador`); al día no se muestra nada. El conteo lo da el backend (`letrasAtrasadas`, `moraPendiente`, `aportesAtrasados`), nunca la fecha del navegador: en la simulación no coinciden.
 
 ### Campos numéricos
 

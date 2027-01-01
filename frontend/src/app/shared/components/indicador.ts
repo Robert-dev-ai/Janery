@@ -11,9 +11,11 @@ import { LucideAngularModule, LucideIconData } from 'lucide-angular';
       <p class="indicador-titulo">
         <span class="indicador-icono" [class]="'tono-' + tono()"><lucide-icon [img]="icono()" [size]="16" aria-hidden="true" /></span>
         {{ titulo() }}
+        @if (dato()) { <span class="indicador-dato">{{ dato() }}</span> }
       </p>
-      <p class="indicador-valor">{{ valor() }}</p>
+      <p class="indicador-valor">{{ valor() }}@if (enlace()) { <span class="indicador-enlace">{{ enlace() }}</span> }</p>
       @if (nota()) { <p class="indicador-nota">{{ nota() }}</p> }
+      @if (alerta()) { <p class="indicador-alerta">{{ alerta() }}</p> }
     </a>
   `,
 })
@@ -24,4 +26,10 @@ export class Indicador {
   readonly icono = input.required<LucideIconData>();
   readonly tono = input<'primario' | 'informacion' | 'advertencia'>('primario');
   readonly nota = input<string | null>(null);
+  /** Cifra corta a la altura del título, como un porcentaje. */
+  readonly dato = input<string | null>(null);
+  /** Texto pequeño frente al valor. Toda la tarjeta ya es un enlace. */
+  readonly enlace = input<string | null>(null);
+  /** Lo atrasado, en rojo debajo del valor. */
+  readonly alerta = input<string | null>(null);
 }

@@ -441,6 +441,8 @@ export interface ResumenSocio {
   cajaChicaDelMesPagado: boolean;
   rendimientoMes: number | null;
   variacionMes: number;
+  /** Meses ya terminados sin aporte mensual. */
+  aportesAtrasados: number;
 }
 
 export interface Obligacion {

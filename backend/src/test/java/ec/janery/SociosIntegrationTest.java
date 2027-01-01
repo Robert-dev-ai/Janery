@@ -374,6 +374,7 @@ class SociosIntegrationTest {
 
         JsonNode r = resumen(a);
         assertThat(r.get("obligacionesPendientes").decimalValue()).isEqualByComparingTo("5");
+        assertThat(r.get("aportesAtrasados").asInt()).isEqualTo(1);
         assertThat(r.get("totalObligatorio").decimalValue()).isEqualByComparingTo("2.50");
         assertThat(r.get("totalCajaChica").decimalValue()).isEqualByComparingTo("2.50");
         assertThat(r.get("gananciasDisponibles").decimalValue()).isEqualByComparingTo("85");
@@ -405,6 +406,7 @@ class SociosIntegrationTest {
     @Test
     void elMesEnCursoNoCuentaComoVencido() throws Exception {
         Persona a = socio("0");
+        assertThat(resumen(a).get("aportesAtrasados").asInt()).isZero();
         assertThat(resumen(a).get("obligacionesPendientes").decimalValue()).isEqualByComparingTo("0");
     }
 

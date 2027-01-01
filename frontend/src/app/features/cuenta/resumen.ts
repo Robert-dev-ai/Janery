@@ -6,23 +6,23 @@ import { Banknote, BanknoteArrowDown, HandCoins, LucideAngularModule, PiggyBank,
 import { AuthService } from '../../core/auth/auth';
 import { Ahorro, ApiService, Credito, Cuenta, InteresPrincipal, MovimientoCuenta, ResumenSocio } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
-import { Estado } from '../../shared/components/estado';
-import { GraficoBarras } from '../../shared/components/grafico-barras';
 import { Indicador } from '../../shared/components/indicador';
-import { nombreConcepto, nombreFamilia } from '../../shared/utils/etiquetas';
+import { nombreConcepto } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
-import { ModalidadPipe } from '../../shared/utils/modalidad.pipe';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 @Component({
   selector: 'app-resumen',
-  imports: [ModalidadPipe, CurrencyPipe, DatePipe, Estado, GraficoBarras, Indicador, LucideAngularModule, RouterLink],
+  imports: [CurrencyPipe, DatePipe, Indicador, LucideAngularModule, RouterLink],
   template: `
     <div class="encabezado-pagina">
-      <h1>Resumen</h1>
+      <div class="titulo-cuenta">
+        <h1>Resumen</h1>
+        @if (cuenta(); as c) { <span>{{ c.numero }}</span> }
+      </div>
       @if (cuenta(); as c) {
-        <p class="saldo-titulo">Cuenta principal {{ c.numero }}<strong>{{ c.saldoDisponible | currency: 'USD' }}</strong></p>
+        <p class="saldo-titulo"><strong>{{ c.saldoDisponible | currency: 'USD' }}</strong></p>
       }
     </div>
     <div class="acciones-principales">
@@ -48,88 +48,39 @@ const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' 
 
     @if (cuenta(); as c) {
       <div class="rejilla-indicadores">
-        <app-indicador titulo="Saldo disponible" ruta="/app/movimientos" [icono]="iconos.Wallet" [valor]="c.saldoDisponible | currency: 'USD'" [nota]="'Cuenta ' + c.numero" />
-        <app-indicador titulo="Total en créditos" ruta="/app/creditos" tono="advertencia" [icono]="iconos.HandCoins" [valor]="totalDeuda() | currency: 'USD'" nota="Lo que debe en total" />
-        <app-indicador titulo="Total en ahorros" ruta="/app/ahorros" [icono]="iconos.PiggyBank" [valor]="totalAhorros() | currency: 'USD'" nota="Sin contar ahorro letras" />
+        <app-indicador titulo="Saldo disponible" ruta="/app/movimientos" [icono]="iconos.Wallet" [valor]="c.saldoDisponible | currency: 'USD'" enlace="Ver detallado" />
+        <app-indicador titulo="Total en créditos" ruta="/app/creditos" tono="advertencia" [icono]="iconos.HandCoins" [valor]="totalDeuda() | currency: 'USD'" enlace="Ver detallado" [alerta]="alertaCreditos()" />
+        <app-indicador titulo="Total en ahorros" ruta="/app/ahorros" [icono]="iconos.PiggyBank" [valor]="totalAhorros() | currency: 'USD'" enlace="Ver detallado" />
         @if (socio(); as s) {
           <app-indicador titulo="Fondo personal" ruta="/app/inversiones" tono="informacion" [icono]="iconos.TrendingUp" [valor]="s.valorActual | currency: 'USD'"
-            [nota]="variacion(s) + ' · Aporte de ' + s.periodoActual + (s.obligatorioDelMesPagado ? ' pagado' : ' pendiente')" />
+            enlace="Ver detallado" [dato]="porcentajeMes(s)" [alerta]="alertaAportes(s)" />
         }
       </div>
     } @else if (!error()) {
       <p class="cargando" role="status">Cargando…</p>
     }
 
-    @if (atrasadas() > 0) {
-      <p class="alerta-atraso" role="alert">Tiene {{ atrasadas() }} {{ atrasadas() === 1 ? 'letra atrasada' : 'letras atrasadas' }}.
-        @if (mora() > 0) { La mora acumulada es de {{ mora() | currency: 'USD' }} y sigue subiendo cada día. }
-        <a routerLink="/app/creditos">Ver créditos</a></p>
-    }
-
-    <div class="rejilla-dos">
-      <section class="tarjeta">
-        <div class="encabezado-tarjeta"><h2>Créditos y cuotas</h2><a routerLink="/app/creditos">Ver créditos</a></div>
-        @for (c of creditos(); track c.id) {
-          <div class="fila-dato">
-            <div>
-              <strong>{{ familia(c.familia) }} {{ c.modalidad | modalidad }}</strong>
-              <p class="suave">
-                Pendiente: {{ c.totalPendiente | currency: 'USD' }}
-                @if (c.letrasAtrasadas > 0) { · <span class="negativo">{{ c.letrasAtrasadas }} atrasada{{ c.letrasAtrasadas === 1 ? '' : 's' }}</span> }
-                @if (proximaLetra(c); as l) {
-                  · Próxima letra: {{ l.total | currency: 'USD' }}, vence {{ l.vencimiento | date: 'dd/MM/yyyy' : 'UTC' }}
-                }
-              </p>
-            </div>
-            <app-estado [valor]="c.estado" />
+    <section class="tarjeta">
+      <div class="encabezado-tarjeta"><h2>Últimos movimientos</h2><a routerLink="/app/movimientos">Ver historial</a></div>
+      @for (m of movimientos(); track m.id) {
+        <div class="fila-dato">
+          <div>
+            <span>{{ concepto(m.concepto) }}</span>
+            @if (m.detalle) { <p class="suave">{{ m.detalle }}</p> }
+            <p class="suave">{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</p>
           </div>
-        } @empty {
-          <p class="suave">No tiene créditos vigentes.</p>
-        }
-      </section>
-
-      <section class="tarjeta">
-        <div class="encabezado-tarjeta"><h2>Ahorros</h2><a routerLink="/app/ahorros">Ver ahorros</a></div>
-        @for (a of ahorros(); track a.id) {
-          <div class="fila-dato">
-            <span>{{ a.nombre }}</span>
-            <strong class="num">{{ a.saldo | currency: 'USD' }}</strong>
-          </div>
-        } @empty {
-          <p class="suave">Aún no tiene ahorros.</p>
-        }
-      </section>
-
-      @if (composicion().length) {
-        <section class="tarjeta">
-          <div class="encabezado-tarjeta"><h2>Composición de su fondo</h2><a routerLink="/app/inversiones">Ver aportes</a></div>
-          <app-grafico-barras [datos]="composicion()" />
-        </section>
+          <strong class="num" [class.positivo]="m.sentido !== 'SALIDA'">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</strong>
+        </div>
+      } @empty {
+        <p class="suave">Aún no tiene movimientos.</p>
       }
-
-      <section class="tarjeta">
-        <div class="encabezado-tarjeta"><h2>Últimos movimientos</h2><a routerLink="/app/movimientos">Ver historial</a></div>
-        @for (m of movimientos(); track m.id) {
-          <div class="fila-dato">
-            <div>
-              <span>{{ concepto(m.concepto) }}</span>
-              @if (m.detalle) { <p class="suave">{{ m.detalle }}</p> }
-              <p class="suave">{{ m.fecha | date: 'dd/MM/yyyy HH:mm' : 'America/Guayaquil' }}</p>
-            </div>
-            <strong class="num" [class.positivo]="m.sentido !== 'SALIDA'">{{ m.sentido === 'SALIDA' ? '−' : '+' }}{{ m.importe | currency: 'USD' }}</strong>
-          </div>
-        } @empty {
-          <p class="suave">Aún no tiene movimientos.</p>
-        }
-      </section>
-    </div>
+    </section>
   `,
 })
 export class Resumen implements OnInit {
   private readonly api = inject(ApiService);
   private readonly auth = inject(AuthService);
 
-  protected readonly familia = nombreFamilia;
   protected readonly concepto = nombreConcepto;
   protected readonly iconos = { Banknote, BanknoteArrowDown, HandCoins, PiggyBank, TrendingUp, Wallet };
   protected readonly cuenta = signal<Cuenta | null>(null);
@@ -145,22 +96,13 @@ export class Resumen implements OnInit {
   private clave: string = crypto.randomUUID();
 
   protected readonly totalDeuda = computed(() => this.creditos().filter((c) => c.estado === 'ACTIVO').reduce((t, c) => t + c.totalPendiente, 0));
-  protected readonly atrasadas = computed(() => this.creditos().reduce((t, c) => t + c.letrasAtrasadas, 0));
-  protected readonly mora = computed(() => this.creditos().reduce((t, c) => t + c.moraPendiente, 0));
-  protected readonly totalAhorros = computed(() => this.ahorros().filter((a) => a.estado === 'ACTIVA').reduce((t, a) => t + a.saldo, 0));
-
-  protected readonly composicion = computed(() => {
-    const s = this.socio();
-    if (!s) {
-      return [];
-    }
-    return [
-      { etiqueta: 'Aportes iniciales', valor: s.totalInicial },
-      { etiqueta: 'Aportes mensuales', valor: s.totalObligatorio },
-      { etiqueta: 'Aportes personales', valor: s.totalPersonal },
-      { etiqueta: 'Ganancias', valor: s.ganancias },
-    ].map((b) => ({ ...b, texto: USD.format(b.valor) }));
+  /** Letras atrasadas y su mora, según el backend; null si está al día. */
+  protected readonly alertaCreditos = computed(() => {
+    const letras = this.creditos().reduce((t, c) => t + c.letrasAtrasadas, 0);
+    const mora = this.creditos().reduce((t, c) => t + c.moraPendiente, 0);
+    return letras === 0 ? null : `${letras} ${letras === 1 ? 'letra atrasada' : 'letras atrasadas'}${mora > 0 ? ` · Mora ${USD.format(mora)}` : ''}`;
   });
+  protected readonly totalAhorros = computed(() => this.ahorros().filter((a) => a.estado === 'ACTIVA').reduce((t, a) => t + a.saldo, 0));
 
   constructor() {
     alCambiar(() => this.ngOnInit());
@@ -181,12 +123,16 @@ export class Resumen implements OnInit {
     }
   }
 
-  /** Cuánto subió o bajó el fondo este mes, con flecha: el sentido no depende del color. */
-  protected variacion(s: ResumenSocio): string {
-    const v = s.variacionMes ?? 0;
-    const signo = v > 0 ? '▲ +' : v < 0 ? '▼ −' : '';
-    const porcentaje = s.rendimientoMes === null || s.rendimientoMes === undefined ? '' : ` (${s.rendimientoMes > 0 ? '+' : ''}${s.rendimientoMes} %)`;
-    return v === 0 ? 'Sin cambios este mes' : `${signo}${USD.format(Math.abs(v))}${porcentaje} este mes`;
+  /** Cuánto rindió el fondo este mes; el signo dice si subió o bajó. */
+  protected porcentajeMes(s: ResumenSocio): string | null {
+    const r = s.rendimientoMes;
+    return r === null || r === undefined ? null : `${r > 0 ? '+' : ''}${r} %`;
+  }
+
+  /** Solo los meses ya terminados: el mes en curso no está atrasado. */
+  protected alertaAportes(s: ResumenSocio): string | null {
+    const n = s.aportesAtrasados;
+    return n > 0 ? `${n} ${n === 1 ? 'aporte atrasado' : 'aportes atrasados'}` : null;
   }
 
   protected retirarInteres(): void {
@@ -205,9 +151,5 @@ export class Resumen implements OnInit {
         this.error.set(mensajeDeError(e));
       },
     });
-  }
-
-  protected proximaLetra(c: Credito) {
-    return c.cuotas?.find((l) => !c.cuotasPagadas?.includes(l.numero));
   }
 }

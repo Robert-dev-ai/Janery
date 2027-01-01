@@ -207,14 +207,18 @@ public class ParticipacionService {
     public record AporteVista(Long id, String tipo, BigDecimal importe, String periodo, Instant fecha) {
     }
 
-    /** valorActual es el fondo personal: la suma de los tres aportes y las ganancias netas. Caja chica va aparte. */
+    /**
+     * valorActual es el fondo personal: la suma de los tres aportes y las ganancias netas. Caja chica va aparte.
+     * aportesAtrasados cuenta los meses ya terminados sin aporte mensual, también los de años anteriores.
+     */
     public record ResumenSocio(Long socioId, String nombre, Instant desde, BigDecimal totalInicial,
             BigDecimal totalObligatorio, BigDecimal totalPersonal, BigDecimal compraventas, BigDecimal ganancias,
             BigDecimal gananciasDisponibles, BigDecimal obligacionesPendientes, boolean retiroAutorizado,
             BigDecimal totalCajaChica,
             BigDecimal valorActual, BigDecimal porcentaje,
             BigDecimal aporteObligatorio, BigDecimal aporteCajaChica, String periodoActual,
-            boolean obligatorioDelMesPagado, boolean cajaChicaDelMesPagado, BigDecimal rendimientoMes, BigDecimal variacionMes) {
+            boolean obligatorioDelMesPagado, boolean cajaChicaDelMesPagado, BigDecimal rendimientoMes, BigDecimal variacionMes,
+            int aportesAtrasados) {
     }
 
     public record VariacionVista(String tipo, BigDecimal importe, LocalDate fecha) {
@@ -1225,7 +1229,7 @@ public class ParticipacionService {
                     c.liberadas().min(c.resultados()).max(BigDecimal.ZERO), pendientes, autorizados.contains(s.getId()),
                     caja.stream().map(AporteCajaChica::getImporte).reduce(BigDecimal.ZERO, BigDecimal::add), c.valor(), porcentaje,
                     mensual, cajaChica, periodo, obligatoriosPagados.contains(periodo), cajaChicaPagados.contains(periodo),
-                    rendimiento(c.delMes(), c.baseDelMes()), c.delMes());
+                    rendimiento(c.delMes(), c.baseDelMes()), c.delMes(), mesesVencidos(s, obligatoriosPagados).size());
         }).toList();
     }
 

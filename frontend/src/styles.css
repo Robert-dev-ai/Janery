@@ -215,6 +215,11 @@
   .indicador-icono { @apply flex size-7 items-center justify-center rounded-lg; }
   .indicador-valor { @apply m-0 text-2xl font-bold tracking-tight tabular-nums; }
   .indicador-nota { @apply mt-1 mb-0 text-xs text-suave; }
+  .indicador-dato { @apply ml-auto font-semibold text-texto tabular-nums; }
+  .indicador-valor:has(.indicador-enlace) { @apply flex flex-wrap items-baseline justify-between gap-x-2; }
+  .indicador-enlace { @apply text-xs font-medium tracking-normal text-primario; }
+  .indicador:hover .indicador-enlace { @apply underline; }
+  .indicador-alerta { @apply mt-1 mb-0 text-xs font-semibold text-peligro; }
   .rejilla-indicadores { @apply mb-6 grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4; }
   .rejilla-dos { @apply grid items-start gap-4 lg:grid-cols-2; }
   .tono-primario { @apply bg-primario-tenue text-primario; }
@@ -392,6 +397,8 @@
   /* Encabezado de pantalla con su acción principal a la derecha */
   .encabezado-pagina { @apply mb-5 flex flex-wrap items-center justify-between gap-3; }
   .encabezado-pagina h1 { @apply mb-0; }
+  .titulo-cuenta { @apply flex flex-wrap items-baseline gap-x-3; }
+  .titulo-cuenta span { @apply text-sm font-medium text-suave tabular-nums; }
   .encabezado-pagina .saldo-titulo { @apply m-0 text-right text-sm text-suave; }
   .encabezado-pagina .saldo-titulo strong { @apply block text-2xl font-bold tracking-tight text-texto tabular-nums; }
   /* Dos acciones grandes, una al lado de la otra */

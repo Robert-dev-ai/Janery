@@ -26,7 +26,7 @@ Usa `LayoutPublico`: barra superior, sin menú lateral.
 
 ### Panel personal (Panel del socio o Panel del cliente)
 Usa `LayoutPanel` con lateral claro. El menú está en `layout/navegacion.ts`.
-- `/app/inicio` resumen de cuenta, créditos y cuotas, ahorros, fondo y movimientos.
+- `/app/inicio` saldo, totales de créditos, ahorros y fondo personal, y últimos movimientos.
 - `/app/cuenta`
 - `/app/movimientos`
 - `/app/creditos`
