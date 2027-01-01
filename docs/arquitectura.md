@@ -158,7 +158,7 @@ La base está en Neon (`us-east-2`): cada consulta es un viaje de unos 90 ms. Lo
 
 El plan gratuito tiene muy poco procesador:
 
-- Los JS y CSS llevan la huella en el nombre: el navegador los guarda un año (`FrontendConfig`). `index.html` se revalida siempre. `frontend/comprimir.mjs` deja sus copias `.br` y `.gz`, para no comprimir en cada petición.
+- Los JS y CSS llevan la huella en el nombre: el navegador los guarda un año (`FrontendConfig`). `index.html` no se guarda nunca (`no-store`): con `no-cache`, Chrome mostraba la versión vieja al restaurar una pestaña. Además, `VersionNuevaService` abre sola la versión nueva al entrar, al volver a la pestaña o al cambiar de pantalla. `frontend/comprimir.mjs` deja sus copias `.br` y `.gz`, para no comprimir en cada petición.
 - Java usa solo el compilador rápido (`-XX:TieredStopAtLevel=1` en el `Dockerfile`).
 - `/auth/login` y `/auth/refresh` devuelven también los datos de `/auth/me`.
 - `GET /eventos` envía la versión de los cambios (`X-Eventos-Version`): si es la misma al reconectarse, las pantallas no vuelven a pedir sus datos.

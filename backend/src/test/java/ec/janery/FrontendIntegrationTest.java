@@ -55,8 +55,11 @@ class FrontendIntegrationTest {
     }
 
     @Test
-    void laPaginaSeRevalidaSiempreYUnArchivoQueFaltaNoSeGuarda() throws Exception {
-        mvc.perform(get("/creditos")).andExpect(header().string("Cache-Control", "no-cache"));
+    void laPaginaYUnArchivoQueFaltaNoSeGuardanYLasImagenesSeRevalidan() throws Exception {
+        mvc.perform(get("/creditos")).andExpect(header().string("Cache-Control", "no-store"));
+        mvc.perform(get("/index.html")).andExpect(header().string("Cache-Control", "no-store"));
+        mvc.perform(get("/imagen-prueba.png")).andExpect(status().isOk())
+                .andExpect(header().string("Cache-Control", "no-cache"));
         mvc.perform(get("/chunk-NOEXISTE.js")).andExpect(status().isNotFound())
                 .andExpect(header().string("Cache-Control", containsString("no-store")));
     }

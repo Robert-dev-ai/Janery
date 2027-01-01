@@ -33,10 +33,15 @@ public class FrontendConfig implements WebMvcConfigurer {
                 .resourceChain(true)
                 .addResolver(new EncodedResourceResolver())
                 .addResolver(new PathResourceResolver());
+        // Las imágenes sin huella en el nombre se guardan, pero se pregunta si cambiaron.
+        registry.addResourceHandler("/*.png")
+                .addResourceLocations(UBICACION)
+                .setCacheControl(CacheControl.noCache());
         registry.addResourceHandler("/**")
                 .addResourceLocations(UBICACION)
-                // El navegador revalida index.html, que nombra a los demás: tras publicar una versión nueva nadie se queda con la vieja.
-                .setCacheControl(CacheControl.noCache())
+                // index.html nombra a los demás archivos y no se guarda nunca: con no-cache, Chrome mostraba la versión vieja al
+                // restaurar una pestaña, porque en ese caso usa su copia sin preguntar (01/01/2027).
+                .setCacheControl(CacheControl.noStore())
                 .resourceChain(true)
                 .addResolver(new PathResourceResolver() {
                     @Override
