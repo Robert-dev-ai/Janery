@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, Injectable, OnInit, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Megaphone, Pencil } from 'lucide-angular';
 
@@ -15,6 +15,15 @@ const LETRAS: { valor: LetraAnuncio; nombre: string }[] = [
   { valor: 'MAQUINA', nombre: 'Máquina' },
   { valor: 'IMPACTO', nombre: 'Impacto' },
 ];
+
+/**
+ * El último aviso recibido; null si todavía no se sabe. Vive fuera de la franja porque cada panel crea la suya: sin esto, al
+ * pasar de un panel al otro el aviso desaparecía y se veía el botón de publicar hasta que respondía el servidor.
+ */
+@Injectable({ providedIn: 'root' })
+export class UltimoAnuncio {
+  readonly valor = signal<Anuncio | null>(null);
+}
 
 /**
  * Aviso de la presidencia que corre de derecha a izquierda en una franja arriba de todo, a lo ancho de la pantalla (pedido
@@ -68,13 +77,16 @@ const LETRAS: { valor: LetraAnuncio; nombre: string }[] = [
 })
 export class AnuncioCabecera implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly ultimo = inject(UltimoAnuncio).valor;
   private readonly dialogo = viewChild<ElementRef<HTMLDialogElement>>('dialogo');
 
   protected readonly iconos = { Megaphone, Pencil };
   protected readonly letras = LETRAS;
   readonly puedePublicar = inject(AuthService).tienePermiso('PUBLICAR_ANUNCIOS');
-  readonly texto = signal<string | null>(null);
-  protected readonly letra = signal<LetraAnuncio>('NORMAL');
+  readonly texto = computed(() => this.ultimo()?.texto ?? null);
+  /** Ya se sabe que no hay aviso: mientras se espera la respuesta no se ofrece publicar uno. */
+  readonly sinAviso = computed(() => this.ultimo() !== null && !this.texto());
+  protected readonly letra = computed<LetraAnuncio>(() => this.ultimo()?.letra ?? 'NORMAL');
   protected readonly guardando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected textoNuevo = '';
@@ -85,7 +97,11 @@ export class AnuncioCabecera implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.anuncio().subscribe({ next: (a) => this.mostrar(a), error: () => this.texto.set(null) });
+    this.api.anuncio().subscribe({
+      next: (a) => this.ultimo.set(a),
+      // Si falla, queda el que ya se veía.
+      error: () => this.ultimo.update((a) => a ?? { texto: null, fecha: null, letra: null }),
+    });
   }
 
   /** Velocidad pareja: un aviso largo tarda más en cruzar, no corre más rápido. */
@@ -112,7 +128,7 @@ export class AnuncioCabecera implements OnInit {
     this.api.publicarAnuncio(texto.trim(), this.letraNueva).subscribe({
       next: (a) => {
         this.guardando.set(false);
-        this.mostrar(a);
+        this.ultimo.set(a);
         this.dialogo()?.nativeElement.close();
       },
       error: (e) => {
@@ -120,10 +136,5 @@ export class AnuncioCabecera implements OnInit {
         this.error.set(mensajeDeError(e));
       },
     });
-  }
-
-  private mostrar(a: Anuncio): void {
-    this.texto.set(a.texto);
-    this.letra.set(a.letra ?? 'NORMAL');
   }
 }

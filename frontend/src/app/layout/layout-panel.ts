@@ -74,7 +74,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
                 <lucide-icon [img]="iconos.ArrowLeftRight" [size]="16" aria-hidden="true" /> <span class="hidden sm:inline">{{ d.titulo }}</span>
               </a>
             }
-            @if (anuncio.puedePublicar && !anuncio.texto()) {
+            @if (anuncio.puedePublicar && anuncio.sinAviso()) {
               <button type="button" class="icono-boton" title="Publicar un aviso" aria-label="Publicar un aviso" (click)="anuncio.editar()">
                 <lucide-icon [img]="iconos.Megaphone" [size]="20" aria-hidden="true" />
               </button>
