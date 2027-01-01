@@ -14,14 +14,14 @@ import { AnuncioCabecera } from './anuncio-cabecera';
 import { AvisosPendientes } from './avisos-pendientes';
 import { BarraSimulacion } from './barra-simulacion';
 import { MenuConfiguracion } from './menu-configuracion';
-import { AdornoMarca } from './adornos-navidad';
-import { CopoNavidad, Nieve } from './nieve';
+import { AdornoMarca } from './adornos-ano-nuevo';
+import { BotonFuegos, Fiesta } from './ano-nuevo';
 import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
 
 /** Marco del portal del socio y del panel administrativo; la experiencia la indica la ruta. */
 @Component({
   selector: 'app-layout-panel',
-  imports: [AdornoMarca, AnuncioCabecera, AvisosPendientes, BarraSimulacion, CopoNavidad, Nieve, PieContacto, Visor, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AdornoMarca, AnuncioCabecera, AvisosPendientes, BarraSimulacion, BotonFuegos, Fiesta, PieContacto, Visor, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <div class="marco">
       @if (menuAbierto()) {
@@ -74,7 +74,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
                 <lucide-icon [img]="iconos.ArrowLeftRight" [size]="16" aria-hidden="true" /> <span class="hidden sm:inline">{{ d.titulo }}</span>
               </a>
             }
-            <app-copo-navidad />
+            <app-boton-fuegos />
             <app-avisos-pendientes [gestion]="esAdmin" />
             <app-menu-configuracion />
           </div>
@@ -83,7 +83,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
         <app-pie-contacto class="pie-panel" />
         <app-whatsapp-flotante />
         <app-visor />
-        <app-nieve />
+        <app-fiesta />
       </div>
     </div>
   `,
