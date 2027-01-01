@@ -360,7 +360,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 **Definido por el propietario (02/11/2026):**
 
 - **Caja principal:** muestra cuánto subió o bajó cada mes, en dinero y en porcentaje. El mes en curso cambia con cada movimiento; queda «cerrado» al terminar el mes.
-- **Aviso de la cabecera:** la presidencia publica un texto que corre por la cabecera de todos los paneles.
+- **Aviso:** la presidencia publica un texto que corre por todos los paneles. Desde el 01/01/2027 (decisión del propietario) va en una franja arriba de todo, a lo ancho de la pantalla; antes iba dentro de la cabecera.
 - **Uso de la aplicación:** el administrador ve qué pantallas se usan más, para decidir qué mejorar.
 - **Simulador:** el administrador prueba en un ambiente aparte que no toca la base real (ver testing.md, sección 6).
 - **Contacto:** +593 996619908, San Agustín de Cajas, González Suárez. Botón de WhatsApp y versión del programa en el pie.

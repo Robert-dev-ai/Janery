@@ -111,8 +111,10 @@
   .estado-servidor { @apply mb-0 text-sm text-suave; }
 
   /* Marco de portal y panel */
-  .marco { @apply flex min-h-screen; }
-  .lateral { @apply fixed inset-y-0 left-0 z-40 flex w-68 -translate-x-full flex-col overflow-y-auto bg-intenso text-lateral-texto transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0; }
+  /* Lo que ocupa la franja del aviso, que queda fija arriba: la cabecera y el menú se fijan debajo. */
+  :root:has(.anuncio) { --alto-anuncio: 2.25rem; }
+  .marco { @apply flex min-h-[calc(100vh-var(--alto-anuncio,0px))]; }
+  .lateral { @apply fixed inset-y-0 left-0 z-40 flex w-68 -translate-x-full flex-col overflow-y-auto bg-intenso text-lateral-texto transition-transform duration-200 lg:sticky lg:top-[var(--alto-anuncio,0px)] lg:h-[calc(100vh-var(--alto-anuncio,0px))] lg:translate-x-0; }
   .lateral.abierto { @apply translate-x-0; }
   .lateral-marca { @apply relative flex items-center gap-3 px-5 py-4 text-white hover:text-white hover:no-underline; }
   .lateral-marca img { @apply size-11 object-contain; }
@@ -139,7 +141,7 @@
   button.velo { @apply fixed inset-0 z-30 rounded-none border-0 bg-black/40 p-0 hover:bg-black/40 active:scale-100 lg:hidden; }
   /* clip: nada de la cabecera o de una pantalla debe dejar mover la página de lado en el celular (11/12/2026). */
   .principal { @apply flex min-w-0 flex-1 flex-col overflow-x-clip; }
-  .cabecera { @apply sticky top-0 z-20 flex items-center gap-2 border-b border-borde bg-superficie px-4 py-2.5 sm:gap-3 sm:px-6; }
+  .cabecera { @apply sticky top-[var(--alto-anuncio,0px)] z-20 flex items-center gap-2 border-b border-borde bg-superficie px-4 py-2.5 sm:gap-3 sm:px-6; }
   .cabecera-acciones { @apply ml-auto flex items-center gap-1 sm:gap-3; }
   /* Cambio entre portal y panel: siempre a la vista; en celular solo con su icono, y también arriba del menú. */
   .cambio-experiencia { @apply inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-primario/50 bg-primario-tenue px-2 py-1.5 text-sm font-medium text-primario-hondo hover:bg-primario hover:text-white hover:no-underline sm:px-3; }
@@ -356,11 +358,12 @@
   .ficha-modal { @apply m-auto w-[calc(100%-2rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-xl border border-borde bg-superficie p-6 text-texto shadow-xl backdrop:bg-black/40; }
   .ficha-modal .ficha-detalle { @apply mt-0; }
 
-  /* Aviso de la presidencia: corre de derecha a izquierda por la cabecera */
-  .anuncio-contenedor { @apply flex min-w-0 flex-1 items-center gap-1; }
-  .anuncio { @apply flex h-9 min-w-0 flex-1 items-center overflow-hidden rounded-full bg-linear-to-r from-intenso to-primario-hondo text-sm font-medium text-white shadow-sm ring-1 ring-primario/30; }
-  .anuncio-etiqueta { @apply z-10 flex h-full shrink-0 items-center gap-1.5 rounded-full bg-[#8cc63f] px-3 text-xs font-bold tracking-wide text-intenso uppercase shadow-md; }
+  /* Aviso de la presidencia: una franja arriba de todo que corre de derecha a izquierda */
+  .anuncio-contenedor { @apply sticky top-0 z-30 block; }
+  .anuncio { @apply flex h-9 w-full items-center overflow-hidden bg-linear-to-r from-intenso to-primario-hondo text-sm font-medium text-white; }
+  .anuncio-etiqueta { @apply z-10 flex h-full shrink-0 items-center gap-1.5 bg-[#8cc63f] px-3 text-xs font-bold tracking-wide text-intenso uppercase shadow-md; }
   .anuncio-etiqueta span { @apply hidden sm:inline; }
+  button.anuncio-editar { @apply grid h-full w-11 shrink-0 cursor-pointer place-items-center rounded-none border-0 bg-transparent p-0 text-white shadow-none hover:bg-white/15; }
   /* Los bordes se desvanecen: el texto entra y sale sin cortes bruscos. */
   .anuncio-pista { @apply relative h-full min-w-0 flex-1 overflow-hidden; mask-image: linear-gradient(to right, transparent, black 1.5rem, black calc(100% - 1.5rem), transparent); }
   .anuncio-texto { @apply absolute top-1/2 whitespace-nowrap; animation: anuncio-correr var(--duracion, 20s) linear infinite; }

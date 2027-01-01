@@ -1,7 +1,7 @@
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { ArrowLeftRight, LucideAngularModule, Menu } from 'lucide-angular';
+import { ArrowLeftRight, LucideAngularModule, Megaphone, Menu } from 'lucide-angular';
 import { filter, map } from 'rxjs';
 
 import { environment } from '../../environments/environment';
@@ -23,6 +23,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
   selector: 'app-layout-panel',
   imports: [AdornoMarca, AnuncioCabecera, AvisosPendientes, BarraSimulacion, BotonFuegos, Fiesta, PieContacto, Visor, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
+    <app-anuncio-cabecera #anuncio />
     <div class="marco">
       @if (menuAbierto()) {
         <button type="button" class="velo" aria-label="Cerrar menú" (click)="menuAbierto.set(false)"></button>
@@ -62,7 +63,6 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
             (click)="menuAbierto.set(true)">
             <lucide-icon [img]="iconos.Menu" [size]="22" aria-hidden="true" />
           </button>
-          <app-anuncio-cabecera />
           <div class="cabecera-acciones">
             @if (vivo.conectado()) {
               <span class="en-vivo" title="Los datos se actualizan solos"><i></i>En vivo</span>
@@ -73,6 +73,11 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
               <a class="cambio-experiencia" [routerLink]="d.ruta" [attr.aria-label]="'Ir al ' + d.titulo.toLowerCase()" [title]="'Ir al ' + d.titulo.toLowerCase()">
                 <lucide-icon [img]="iconos.ArrowLeftRight" [size]="16" aria-hidden="true" /> <span class="hidden sm:inline">{{ d.titulo }}</span>
               </a>
+            }
+            @if (anuncio.puedePublicar && !anuncio.texto()) {
+              <button type="button" class="icono-boton" title="Publicar un aviso" aria-label="Publicar un aviso" (click)="anuncio.editar()">
+                <lucide-icon [img]="iconos.Megaphone" [size]="20" aria-hidden="true" />
+              </button>
             }
             <app-boton-fuegos />
             <app-avisos-pendientes [gestion]="esAdmin" />
@@ -94,7 +99,7 @@ export class LayoutPanel {
   protected readonly vivo = inject(TiempoRealService);
 
   protected readonly simulacion = environment.simulacion;
-  protected readonly iconos = { ArrowLeftRight, Menu };
+  protected readonly iconos = { ArrowLeftRight, Megaphone, Menu };
   protected readonly esAdmin = inject(ActivatedRoute).snapshot.data['experiencia'] === 'admin';
   private readonly tituloPortal = computed(() => (this.auth.yo()?.esSocio ? 'Panel del socio' : 'Panel del cliente'));
   protected readonly titulo = computed(() => (this.esAdmin ? 'Panel administrativo' : this.tituloPortal()));
