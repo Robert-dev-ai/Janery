@@ -6,6 +6,13 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.19.1] - 2027-01-01
+
+### Cambiado
+
+- Diseño de Año Nuevo en lugar del de Navidad: confeti, fuegos artificiales al pulsar el botón de la cabecera, gorro de
+  fiesta y el año junto a la marca. Se muestra del 26 de diciembre al 15 de enero.
+
 ## [0.19.0] - 2026-12-26
 
 ### Nuevo
