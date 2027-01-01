@@ -6,6 +6,17 @@ Lo que cambia en cada versión de Janery. Sigue [Keep a Changelog](https://keepa
 
 ## [Sin publicar]
 
+## [0.20.0] - 2027-01-01
+
+### Nuevo
+
+- Aviso de la presidencia: al publicarlo o cambiarlo se elige entre 5 tipos de letra, y el texto actual ya aparece
+  escrito para corregirlo.
+
+### Cambiado
+
+- Aviso de la presidencia: la franja es más delgada.
+
 ## [0.19.2] - 2027-01-01
 
 ### Corregido
