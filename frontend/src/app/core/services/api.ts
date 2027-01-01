@@ -443,6 +443,12 @@ export interface ResumenSocio {
   variacionMes: number;
   /** Meses ya terminados sin aporte mensual. */
   aportesAtrasados: number;
+  /** Ganancias menos pérdidas del año en curso, y su porcentaje. */
+  gananciasAnio: number;
+  rendimientoAnio: number | null;
+  /** Solo los meses del año en curso. */
+  obligatorioAnio: number;
+  cajaChicaAnio: number;
 }
 
 export interface Obligacion {
@@ -1177,8 +1183,8 @@ export class ApiService {
     return this.http.delete<void>(`${this.base}/admin/socios/${socioId}/autorizacion-retiro`);
   }
 
-  retirarGanancias(importe: number, clave: string): Observable<unknown> {
-    return this.http.post(`${this.base}/socios/me/retiro-ganancias`, { importe }, conClave(clave));
+  retirarGanancias(importe: number, destino: 'CUENTA' | 'APORTE_PERSONAL', clave: string): Observable<unknown> {
+    return this.http.post(`${this.base}/socios/me/retiro-ganancias`, { importe, destino }, conClave(clave));
   }
 
   registrarCompraventa(vendedorId: number, compradorId: number, capital: number, precio: number, clave: string): Observable<unknown> {

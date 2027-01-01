@@ -70,6 +70,12 @@ Además, `reglas-negocio.md` marca como «pendientes de confirmación» los crit
 
 ## 5. Socios, participación y resultados
 - Confirmar los criterios del desarrollo de las secciones 11 y 14 de las reglas.
+- **Por hacer, pedido del propietario (01/01/2027) — ganancias no retiradas:** el socio que está al día las retira del 1 al 31 de
+  enero; si no, pasan solas a sus aportes personales. La pantalla ya lo explica al pulsar Retirar, pero el sistema aún no
+  cierra el plazo ni hace el paso. Definir: si el que no está al día también las pasa o primero se descuenta lo que debe, y qué
+  ocurre si el presidente no autorizó a tiempo.
+- **Por hacer, el propietario definirá cambios (01/01/2027) — deudas atrasadas:** al pagar aportes y caja chica solo se ofrecen los
+  meses del año en curso, así que un mes atrasado del año anterior se avisa pero no se puede elegir.
 - Reglas futuras de admisión y salida de socios. Ya existe el aporte inicial mínimo para hacerse socio.
 - Fondo de reserva: ver la sección 9.
 

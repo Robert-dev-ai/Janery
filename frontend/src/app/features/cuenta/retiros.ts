@@ -1,6 +1,7 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { Ahorro, ApiService, SolicitudRetiro } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
@@ -116,6 +117,12 @@ export class Retiros implements OnInit {
   private clave: string = crypto.randomUUID();
 
   constructor() {
+    // Desde Ahorros se llega con el ahorro y el importe ya elegidos.
+    const pedido = inject(Router).getCurrentNavigation()?.extras.state;
+    if (pedido?.['ahorro']) {
+      this.origen = `AHORRO:${pedido['ahorro']}`;
+      this.importe = pedido['importe'];
+    }
     alCambiar(() => this.ngOnInit());
   }
 

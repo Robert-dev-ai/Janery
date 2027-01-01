@@ -1,16 +1,20 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { ApiService, MesAporte } from '../../core/services/api';
+import { ElegirOrigen } from '../../shared/components/elegir-origen';
 import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils/errores';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
-/** Elegir y pagar uno o varios meses del año, del aporte mensual o de caja chica. Sale de la cuenta principal. */
+/**
+ * Elegir y pagar uno o varios meses del año, del aporte mensual o de caja chica. Sale de la cuenta principal. Con
+ * `soloElegir` no cobra: entrega los meses elegidos para pagarlos en «Pagar».
+ */
 @Component({
   selector: 'app-pago-meses',
-  imports: [CurrencyPipe],
+  imports: [CurrencyPipe, ElegirOrigen],
   template: `
     @if (meses().length) {
       <div class="meses" role="group" [attr.aria-label]="'Meses de ' + nombre()">
@@ -26,8 +30,9 @@ const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'O
           <button type="button" class="enlace-boton" (click)="elegirHastaHoy()">Elegir los atrasados y este mes</button>
           <button type="button" class="enlace-boton" (click)="elegirTodos()">Elegir todo el año</button>
         </div>
-        <button type="button" [disabled]="!elegidos().size || enviando()" (click)="pagar()">
-          Pagar {{ elegidos().size }} {{ elegidos().size === 1 ? 'mes' : 'meses' }}: {{ elegidos().size * importe() | currency: 'USD' }}
+        @if (soloElegir()) { <app-elegir-origen #origen [(valor)]="medio" [importe]="elegidos().size * importe()" /> }
+        <button type="button" [disabled]="!elegidos().size || enviando() || (soloElegir() && !origenListo())" (click)="pagar()">
+          {{ soloElegir() ? 'Ir a pagar' : 'Pagar' }} {{ elegidos().size }} {{ elegidos().size === 1 ? 'mes' : 'meses' }}: {{ elegidos().size * importe() | currency: 'USD' }}
         </button>
       } @else {
         <p class="suave">Todo el año está pagado.</p>
@@ -39,7 +44,14 @@ const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'O
 export class PagoMeses implements OnInit {
   readonly tipo = input.required<'OBLIGATORIO' | 'CAJA_CHICA'>();
   readonly importe = input.required<number>();
+  readonly soloElegir = input(false);
   readonly pagadoAhora = output<string>();
+  readonly elegido = output<{ periodos: string[]; medio: string | null }>();
+  protected readonly medio = signal<string | null>(null);
+  private readonly origen = viewChild<ElegirOrigen>('origen');
+  protected readonly origenListo = computed(() => this.origen()?.listo() ?? false);
+  /** Hay algo elegido que se perdería al salir. */
+  readonly conDatos = computed(() => this.elegidos().size > 0 || this.medio() !== null);
 
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
@@ -89,6 +101,10 @@ export class PagoMeses implements OnInit {
 
   protected pagar(): void {
     const periodos = [...this.elegidos()].sort();
+    if (this.soloElegir()) {
+      this.elegido.emit({ periodos, medio: this.medio() });
+      return;
+    }
     this.enviando.set(true);
     this.error.set(null);
     this.api.pagarPeriodos(this.tipo(), periodos, this.clave).subscribe({

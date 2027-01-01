@@ -2,6 +2,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, Subject, switchMap } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth';
@@ -125,7 +126,7 @@ interface Linea {
     </section>
 
     @if (lineas().length) {
-      <form class="tarjeta estrecho" (ngSubmit)="enviar()">
+      <form #formaPago class="tarjeta estrecho" (ngSubmit)="enviar()">
         <h2>3. ¿Cómo paga?</h2>
         <label>Forma de pago
           <select name="medio" [ngModel]="medio()" (ngModelChange)="medio.set($event)">
@@ -187,6 +188,7 @@ export class Pagar implements OnInit {
   private readonly api = inject(ApiService);
   private readonly dialogo = inject(DialogoService);
   private readonly archivo = viewChild<ElementRef<HTMLInputElement>>('archivo');
+  private readonly formaPago = viewChild<ElementRef<HTMLElement>>('formaPago');
   private readonly busquedas = new Subject<string>();
   /** Lo que se le puede pagar a cada persona ya consultada: no cambia hasta que el personal confirme un pago. */
   private readonly cache = new Map<number | 'yo', OpcionesPago>();
@@ -228,6 +230,8 @@ export class Pagar implements OnInit {
   protected readonly saldoOrigen = computed(() => this.medio() === 'CUENTA' ? this.saldoCuenta()
     : this.ahorrosNormales().find((a) => `AHORRO:${a.id}` === this.medio())?.saldo ?? 0);
   private archivos: File[] = [];
+  /** Desde otra pantalla se llega con lo que se paga ya elegido (concepto como en la lista, e importe o meses): entra a la lista al cargar lo que se puede pagar. */
+  private pedido = inject(Router).getCurrentNavigation()?.extras.state as { concepto?: string; importe?: number; periodos?: string[]; medio?: string | null } | undefined;
   // Una clave por intento: se renueva solo tras un éxito, para que reintentar no duplique.
   private clave: string = crypto.randomUUID();
 
@@ -305,12 +309,33 @@ export class Pagar implements OnInit {
         this.cache.set(usuarioId ?? 'yo', o);
         this.opciones.set(o);
         this.cargandoOpciones.set(false);
+        if (usuarioId === null) {
+          this.agregarPedido(o);
+        }
       },
       error: (e) => {
         this.cargandoOpciones.set(false);
         this.error.set(mensajeDeError(e));
       },
     });
+  }
+
+  private agregarPedido(o: OpcionesPago): void {
+    const { concepto, importe, periodos, medio } = this.pedido ?? {};
+    this.pedido = undefined;
+    const id = Number(concepto?.slice(2));
+    const existe = concepto?.startsWith('A:') ? o.ahorros.some((a) => a.id === id)
+      : concepto?.startsWith('C:') ? o.creditos.some((c) => c.id === id)
+      : o.socio && ['APORTE_OBLIGATORIO', 'CAJA_CHICA', 'APORTE_PERSONAL'].includes(concepto ?? '');
+    if (concepto && existe) {
+      this.concepto.set(concepto);
+      this.importe = importe ?? null;
+      this.meses.set(new Set(o.meses.filter((m) => periodos?.includes(m.periodo) && !this.mesNoDisponible(m)).map((m) => m.periodo)));
+      this.agregar();
+      this.medio.set(medio ?? 'TRANSFERENCIA');
+      // Todo lo demás ya está puesto: se muestra lo único que falta, el comprobante o el botón de pagar.
+      setTimeout(() => this.formaPago()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    }
   }
 
   protected elegirConcepto(valor: string): void {

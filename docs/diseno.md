@@ -98,6 +98,8 @@ No se crearon `page-header`, `breadcrumb`, `data-table`, `filter-bar` ni `toast`
 
 En el portal, `/app/depositos` y `/app/retiros` permiten mover dinero. En el menú aparecen pequeños debajo de Mi cuenta (`sub: true` en `navegacion.ts`), para ocupar menos espacio. `/app/socios/general` es el área general, visible solo para socios.
 
+Ahorros lleva arriba Depositar, Retirar y Crear ahorro, fijos al bajar (`.acciones-fijas`). Cada uno abre una `app-ventana`, que avisa antes de cerrarse si hay datos escritos. Depositar y Retirar solo recogen el ahorro y el importe, y los pasan a «Pagar» o a «Retirar dinero». Créditos hace lo mismo con Pagar emergente, Pagar letras (los dos pasan a «Pagar») y Solicitar crédito, que se completa en su ventana. Mi fondo personal, con Pagar aportes, Invertir (aporte personal) y Pagar caja chica. Las secciones de estas tres pantallas se separan con `.seccion-dividida`: una línea arriba unida a la del costado, del mismo verde oscuro de los laterales de la página (`intenso`).
+
 Ahorros y Créditos abren con su total: lo que tiene y lo que debe. El Resumen muestra los dos como indicadores; su total de ahorros no incluye el ahorro letras, que sí se suma y se desglosa en Ahorros. Créditos termina con el historial de todos los créditos de la persona, en cualquier estado.
 
 ## 4. Contabilidad

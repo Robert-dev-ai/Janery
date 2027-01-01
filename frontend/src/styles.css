@@ -194,6 +194,15 @@
   .seccion > :last-child, .seccion > .rejilla-dos > :last-child { @apply mb-0; }
   .seccion .rejilla-dos > .tarjeta { @apply mb-0; }
   .seccion-titulo { @apply mb-3 border-l-4 border-primario pl-3 text-lg font-bold; }
+  /* División del mismo verde oscuro de los laterales de la página: la línea de arriba se une con la del costado (pedido del propietario, 01/01/2027). */
+  .seccion-dividida { @apply border-t-4 border-l-4 border-t-intenso border-l-intenso; }
+  .seccion-dividida .seccion-titulo { @apply border-l-0 pl-0; }
+  .titulo-dato { @apply ml-1 text-sm font-semibold text-primario; }
+  .seccion-cabeza { @apply flex flex-wrap items-baseline justify-between gap-x-4; }
+  .plazos { @apply mb-4 grid list-none grid-cols-2 gap-2 p-0 sm:grid-cols-4; }
+  .plazos[hidden] { @apply hidden; }
+  .plazos li { @apply rounded-lg border border-borde bg-superficie px-3 py-2 text-sm text-suave; }
+  .plazos strong { @apply block text-base text-texto tabular-nums; }
   .seccion-accion { @apply border-primario/40 bg-primario-tenue; }
 
   /* Total destacado de una pantalla */
@@ -403,7 +412,13 @@
   .encabezado-pagina .saldo-titulo strong { @apply block text-2xl font-bold tracking-tight text-texto tabular-nums; }
   /* Dos acciones grandes, una al lado de la otra */
   .acciones-principales { @apply mb-6 grid grid-cols-2 gap-3; }
-  .acciones-principales a { @apply flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold; }
+  .acciones-principales a, .acciones-principales button { @apply flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold; }
+  /* Quedan a la vista al bajar, justo debajo de la cabecera (unos 4rem) y del aviso si lo hay. */
+  .acciones-fijas { @apply sticky top-[calc(var(--alto-anuncio,0px)+4rem)] z-10 -mx-2 grid-cols-3 gap-2 rounded-b-xl bg-fondo p-2 sm:gap-3; }
+  button.bloqueado { @apply opacity-50; }
+  .subtitulo-dato { @apply -mt-3 mb-4 text-sm text-suave; }
+  .subtitulo-dato strong { @apply text-texto tabular-nums; }
+  .acciones-fijas button { @apply px-2 py-2.5 text-sm sm:text-base; }
   /* Una línea con el interés de la cuenta principal, pegada debajo de las dos acciones */
   .linea-interes { @apply -mt-4 mb-6 flex flex-wrap items-center gap-x-1.5 rounded-lg bg-primario-tenue px-3 py-1 text-[11px] text-suave; }
   .linea-interes strong { @apply font-semibold text-texto tabular-nums; }
@@ -461,6 +476,10 @@
 
   /* Diálogo de confirmación */
   .dialogo { @apply m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-borde bg-superficie p-6 text-texto shadow-xl backdrop:bg-black/40; }
+  .dialogo-ancho { @apply max-w-3xl; }
+  /* La X sigue a la vista en un formulario largo. */
+  .ventana-cabeza { @apply sticky -top-6 z-10 -mx-6 -mt-6 mb-2 bg-superficie px-6 pt-5 pb-3 flex items-center justify-between gap-3; }
+  .ventana-cabeza h2 { @apply m-0; }
   .dialogo-mensaje { @apply mb-4 font-medium; }
   .dialogo input { @apply mb-4; }
   .dialogo-acciones { @apply flex justify-end gap-2; }
