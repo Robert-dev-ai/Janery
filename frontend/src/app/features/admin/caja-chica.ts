@@ -1,24 +1,40 @@
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { HandCoins, LucideAngularModule, Receipt } from 'lucide-angular';
 
-import { AuthService } from '../../core/auth/auth';
 import { ApiService, CajaChica, SocioCajaChica } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
 import { Paginador } from '../../shared/components/paginador';
+import { Ventana } from '../../shared/components/ventana';
 import { nombreConcepto } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { PagoMeses } from '../socios/pago-meses';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
-/** Quien administra caja chica registra gastos y aportes recibidos en persona; los socios la consultan y pagan lo suyo. */
+/**
+ * Dos vistas (pedido del propietario, 01/01/2027). En el área de socios es un resumen: cuánto hay, los movimientos y el
+ * botón para pagar lo propio, también para quien tiene cargos. Registrar gastos y recibir aportes en persona solo está en
+ * las áreas de trabajo, para el cargo de caja chica; el backend exige el permiso.
+ */
 @Component({
   selector: 'app-area-caja-chica',
-  imports: [CurrencyPipe, DatePipe, FormsModule, PagoMeses, Paginador],
+  imports: [CurrencyPipe, DatePipe, FormsModule, LucideAngularModule, PagoMeses, Paginador, Ventana],
   template: `
-    <h1>Caja chica</h1>
-    <p class="suave">Fondo independiente de la caja principal, con el aporte mensual de cada socio.</p>
+    <h1 [class.mb-1]="portal">Caja chica</h1>
+    @if (portal) {
+      <p class="mb-5 font-semibold text-informacion">Área exclusiva para socios</p>
+      <div class="acciones-principales acciones-fijas grid-cols-1">
+        <button type="button" [disabled]="!aporte()" (click)="abrir('PAGAR')"><lucide-icon [img]="iconos.Receipt" [size]="18" aria-hidden="true" /> Pagar caja chica</button>
+      </div>
+    } @else {
+      <div class="acciones-principales acciones-fijas grid-cols-2">
+        <button type="button" (click)="abrir('RECIBIR')"><lucide-icon [img]="iconos.HandCoins" [size]="18" aria-hidden="true" /> Recibir aporte</button>
+        <button type="button" class="secundario" (click)="abrir('GASTO')"><lucide-icon [img]="iconos.Receipt" [size]="18" aria-hidden="true" /> Registrar gasto</button>
+      </div>
+    }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
     @if (datos(); as d) {
@@ -29,50 +45,8 @@ const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'O
         </div>
       </section>
 
-      @if (esSocio) {
-        <section class="seccion">
-          <h2 class="seccion-titulo">Pagar mi caja chica</h2>
-          <p class="suave">Elija uno o varios meses: puede pagar por adelantado todo el año. Sale de su cuenta principal.</p>
-          <app-pago-meses tipo="CAJA_CHICA" [importe]="aporte()" (pagadoAhora)="pagado($event)" />
-        </section>
-      }
-
-      @if (administra) {
-        <div class="rejilla-dos mb-6">
-          <form class="tarjeta seccion-accion" (ngSubmit)="recibir()">
-            <h2>Recibir un aporte en persona</h2>
-            <p class="suave">Si un socio le paga a usted en efectivo, regístrelo aquí: el dinero entra directo a caja chica.</p>
-            <label>¿Quién pagó?
-              <select name="socio" [(ngModel)]="socioId" (ngModelChange)="elegidos.set([])">
-                <option [ngValue]="null">Elija un socio</option>
-                @for (s of socios(); track s.socioId) { <option [ngValue]="s.socioId">{{ s.nombre }}</option> }
-              </select>
-            </label>
-            @if (socioElegido(); as s) {
-              <div class="meses" role="group" aria-label="Meses que pagó">
-                @for (m of s.meses; track m.periodo) {
-                  <label [class.pagado]="m.cajaChicaPagado">
-                    <input type="checkbox" [disabled]="m.cajaChicaPagado" [checked]="m.cajaChicaPagado || elegidos().includes(m.periodo)" (change)="alternar(m.periodo)" />
-                    {{ mes(m.periodo) }}@if (m.cajaChicaPagado) { ✓ }
-                  </label>
-                }
-              </div>
-            }
-            <button type="submit" [disabled]="!socioId || !elegidos().length || enviando()">
-              Registrar {{ elegidos().length || '' }} {{ elegidos().length === 1 ? 'mes' : 'meses' }}@if (elegidos().length) { : {{ elegidos().length * aporte() | currency: 'USD' }} }
-            </button>
-          </form>
-
-          <form class="tarjeta" (ngSubmit)="registrar()">
-            <h2>Registrar gasto</h2>
-            <label>Importe (USD) <input type="number" min="0" step="any" name="importe" [(ngModel)]="importe" /></label>
-            <label>Detalle <input name="detalle" maxlength="200" [(ngModel)]="detalle" /></label>
-            <button type="submit" [disabled]="!importe || importe <= 0 || !detalle.trim()">Registrar</button>
-          </form>
-        </div>
-      }
-
-      <h2>Movimientos</h2>
+      <section class="seccion seccion-dividida">
+      <h2 class="seccion-titulo">Movimientos</h2>
       @if (d.movimientos.total === 0) {
         <p class="vacio">Aún no hay movimientos.</p>
       } @else {
@@ -94,17 +68,65 @@ const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'O
         </div>
         <app-paginador [pagina]="d.movimientos.pagina" [tamano]="d.movimientos.tamano" [total]="d.movimientos.total" (cambiar)="cargar($event)" />
       }
+      </section>
     } @else if (!error()) {
       <p class="cargando" role="status">Cargando…</p>
+    }
+
+    @switch (ventana()) {
+      @case ('PAGAR') {
+        <app-ventana titulo="Pagar caja chica" [conDatos]="meses.conDatos()" (cerrada)="ventana.set(null)">
+          <app-pago-meses #meses tipo="CAJA_CHICA" [importe]="aporte()" (elegido)="irAPagar($event)" />
+        </app-ventana>
+      }
+      @case ('RECIBIR') {
+        <app-ventana titulo="Recibir un aporte en persona" [conDatos]="!!elegidos().length" [ocupada]="enviando()" (cerrada)="ventana.set(null)">
+          <form (ngSubmit)="recibir()">
+            <label>¿Quién pagó?
+              <select name="socio" [(ngModel)]="socioId" (ngModelChange)="elegidos.set([])">
+                <option [ngValue]="null">Elija un socio</option>
+                @for (s of socios(); track s.socioId) { <option [ngValue]="s.socioId">{{ s.nombre }}</option> }
+              </select>
+            </label>
+            @if (socioElegido(); as s) {
+              <div class="meses" role="group" aria-label="Meses que pagó">
+                @for (m of s.meses; track m.periodo) {
+                  <label [class.pagado]="m.cajaChicaPagado">
+                    <input type="checkbox" [disabled]="m.cajaChicaPagado" [checked]="m.cajaChicaPagado || elegidos().includes(m.periodo)" (change)="alternar(m.periodo)" />
+                    {{ mes(m.periodo) }}@if (m.cajaChicaPagado) { ✓ }
+                  </label>
+                }
+              </div>
+            }
+            @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+            <div class="dialogo-acciones">
+              <button type="submit" [disabled]="!socioId || !elegidos().length || enviando()">
+                Registrar {{ elegidos().length || '' }} {{ elegidos().length === 1 ? 'mes' : 'meses' }}@if (elegidos().length) { : {{ elegidos().length * aporte() | currency: 'USD' }} }
+              </button>
+            </div>
+          </form>
+        </app-ventana>
+      }
+      @case ('GASTO') {
+        <app-ventana titulo="Registrar gasto" [conDatos]="!!importe || !!detalle.trim()" [ocupada]="enviando()" (cerrada)="ventana.set(null)">
+          <form (ngSubmit)="registrar()">
+            <label>Importe (USD) <input type="number" min="0" step="1" name="importe" [(ngModel)]="importe" /></label>
+            <label>Detalle <input name="detalle" maxlength="200" [(ngModel)]="detalle" /></label>
+            @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+            <div class="dialogo-acciones"><button type="submit" [disabled]="enviando() || !importe || importe <= 0 || !detalle.trim()">Registrar</button></div>
+          </form>
+        </app-ventana>
+      }
     }
   `,
 })
 export class AreaCajaChica implements OnInit {
   private readonly api = inject(ApiService);
-  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  protected readonly administra = this.auth.tienePermiso('GESTIONAR_CAJA_CHICA');
-  protected readonly esSocio = !!this.auth.yo()?.esSocio;
+  protected readonly portal = this.router.url.startsWith('/app/');
+  protected readonly iconos = { HandCoins, Receipt };
+  protected readonly ventana = signal<'PAGAR' | 'RECIBIR' | 'GASTO' | null>(null);
   protected readonly datos = signal<CajaChica | null>(null);
   protected readonly socios = signal<SocioCajaChica[]>([]);
   protected readonly aporte = signal(0);
@@ -139,7 +161,7 @@ export class AreaCajaChica implements OnInit {
       next: (d) => this.datos.set(d),
       error: (e) => this.error.set(mensajeDeError(e)),
     });
-    if (this.administra) {
+    if (!this.portal) {
       this.api.sociosCajaChica().subscribe({ next: (s) => this.socios.set(s), error: (e) => this.error.set(mensajeDeError(e)) });
     }
   }
@@ -156,9 +178,19 @@ export class AreaCajaChica implements OnInit {
     this.elegidos.update((l) => (l.includes(periodo) ? l.filter((p) => p !== periodo) : [...l, periodo]));
   }
 
-  protected pagado(texto: string): void {
-    this.aviso.set(texto);
-    this.cargar(0);
+  protected abrir(ventana: 'PAGAR' | 'RECIBIR' | 'GASTO'): void {
+    this.error.set(null);
+    this.aviso.set(null);
+    this.socioId = null;
+    this.elegidos.set([]);
+    this.importe = null;
+    this.detalle = '';
+    this.ventana.set(ventana);
+  }
+
+  /** La ventana solo recoge los datos: se paga en «Pagar». */
+  protected irAPagar(elegido: { periodos: string[]; medio: string | null }): void {
+    this.router.navigateByUrl('/app/pagar', { state: { concepto: 'CAJA_CHICA', ...elegido } });
   }
 
   protected recibir(): void {
@@ -170,8 +202,8 @@ export class AreaCajaChica implements OnInit {
       next: () => {
         this.claveAporte = crypto.randomUUID();
         this.aviso.set(`Aporte de ${socio?.nombre} registrado en caja chica.`);
-        this.elegidos.set([]);
         this.enviando.set(false);
+        this.ventana.set(null);
         this.cargar(0);
       },
       error: (e) => {
@@ -184,15 +216,19 @@ export class AreaCajaChica implements OnInit {
   protected registrar(): void {
     this.error.set(null);
     this.aviso.set(null);
+    this.enviando.set(true);
     this.api.gastoCajaChica(this.importe!, this.detalle.trim(), this.clave).subscribe({
       next: () => {
         this.clave = crypto.randomUUID();
-        this.importe = null;
-        this.detalle = '';
+        this.enviando.set(false);
+        this.ventana.set(null);
         this.aviso.set('Gasto registrado.');
         this.cargar(0);
       },
-      error: (e) => this.error.set(mensajeDeError(e)),
+      error: (e) => {
+        this.error.set(mensajeDeError(e));
+        this.enviando.set(false);
+      },
     });
   }
 }

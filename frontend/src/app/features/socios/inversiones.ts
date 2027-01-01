@@ -125,12 +125,12 @@ const POR_PAGINA = 20;
       @switch (ventana()) {
         @case ('OBLIGATORIO') {
           <app-ventana titulo="Pagar aportes mensuales" [conDatos]="meses.conDatos()" (cerrada)="ventana.set(null)">
-            <app-pago-meses #meses tipo="OBLIGATORIO" [importe]="r.aporteObligatorio" [soloElegir]="true" (elegido)="irAPagar({ concepto: 'APORTE_OBLIGATORIO', periodos: $event.periodos, medio: $event.medio })" />
+            <app-pago-meses #meses tipo="OBLIGATORIO" [importe]="r.aporteObligatorio" (elegido)="irAPagar({ concepto: 'APORTE_OBLIGATORIO', periodos: $event.periodos, medio: $event.medio })" />
           </app-ventana>
         }
         @case ('CAJA_CHICA') {
           <app-ventana titulo="Pagar caja chica" [conDatos]="meses.conDatos()" (cerrada)="ventana.set(null)">
-            <app-pago-meses #meses tipo="CAJA_CHICA" [importe]="r.aporteCajaChica" [soloElegir]="true" (elegido)="irAPagar({ concepto: 'CAJA_CHICA', periodos: $event.periodos, medio: $event.medio })" />
+            <app-pago-meses #meses tipo="CAJA_CHICA" [importe]="r.aporteCajaChica" (elegido)="irAPagar({ concepto: 'CAJA_CHICA', periodos: $event.periodos, medio: $event.medio })" />
           </app-ventana>
         }
         @case ('PERSONAL') {
