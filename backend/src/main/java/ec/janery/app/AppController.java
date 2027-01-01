@@ -38,10 +38,12 @@ public class AppController {
             boolean esSimulador) {
     }
 
-    public record AnuncioResponse(String texto, Instant fecha) {
+    public record AnuncioResponse(String texto, Instant fecha, String letra) {
     }
 
-    public record AnuncioRequest(@Size(max = 300) String texto) {
+    /** Sin letra, la normal. Las mismas cinco están en la migración V33 y en anuncio-cabecera.ts. */
+    public record AnuncioRequest(@Size(max = 300) String texto,
+            @Pattern(regexp = "NORMAL|CLASICA|MANUSCRITA|MAQUINA|IMPACTO") String letra) {
     }
 
     /** Solo la ruta de la pantalla: sin parámetros ni datos de la persona. */
@@ -168,10 +170,10 @@ public class AppController {
     @GetMapping("/anuncio")
     // Una sola sentencia: sin transacción se ahorra el viaje del COMMIT.
     public AnuncioResponse anuncio() {
-        return jdbc.sql("SELECT texto, creado_en FROM anuncios ORDER BY id DESC LIMIT 1")
-                .query((rs, n) -> new AnuncioResponse(rs.getString(1), rs.getTimestamp(2).toInstant())).optional()
+        return jdbc.sql("SELECT texto, creado_en, letra FROM anuncios ORDER BY id DESC LIMIT 1")
+                .query((rs, n) -> new AnuncioResponse(rs.getString(1), rs.getTimestamp(2).toInstant(), rs.getString(3))).optional()
                 .filter(a -> a.texto() != null && !a.texto().isBlank())
-                .orElse(new AnuncioResponse(null, null));
+                .orElse(new AnuncioResponse(null, null, null));
     }
 
     /** Un texto vacío quita el aviso. Se guarda el historial: cada publicación es una fila nueva. */
@@ -181,8 +183,9 @@ public class AppController {
     public AnuncioResponse publicar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody AnuncioRequest r) {
         String texto = r.texto() == null || r.texto().isBlank() ? null : r.texto().trim();
         Long actor = Long.valueOf(jwt.getSubject());
-        jdbc.sql("INSERT INTO anuncios (texto, publicado_por, creado_en) VALUES (:texto, :actor, :ahora)")
-                .param("texto", texto).param("actor", actor).param("ahora", java.sql.Timestamp.from(Instant.now(reloj))).update();
+        jdbc.sql("INSERT INTO anuncios (texto, letra, publicado_por, creado_en) VALUES (:texto, :letra, :actor, :ahora)")
+                .param("texto", texto).param("letra", r.letra() == null ? "NORMAL" : r.letra())
+                .param("actor", actor).param("ahora", java.sql.Timestamp.from(Instant.now(reloj))).update();
         auditoria.registrar(actor, texto == null ? "ANUNCIO_QUITADO" : "ANUNCIO_PUBLICADO", "ANUNCIO", "anuncio", null, null, texto, null);
         return anuncio();
     }

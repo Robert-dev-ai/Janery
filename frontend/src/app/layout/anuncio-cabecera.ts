@@ -1,51 +1,91 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { LucideAngularModule, Megaphone, Pencil } from 'lucide-angular';
 
 import { AuthService } from '../core/auth/auth';
-import { ApiService } from '../core/services/api';
+import { Anuncio, ApiService, LetraAnuncio } from '../core/services/api';
 import { alCambiar } from '../core/services/tiempo-real';
-import { DialogoService } from '../shared/components/dialogo';
+import { mensajeDeError } from '../shared/utils/errores';
+
+/** Las mismas que acepta el backend (AppController). Su aspecto está en styles.css. */
+const LETRAS: { valor: LetraAnuncio; nombre: string }[] = [
+  { valor: 'NORMAL', nombre: 'Normal' },
+  { valor: 'CLASICA', nombre: 'Clásica' },
+  { valor: 'MANUSCRITA', nombre: 'Manuscrita' },
+  { valor: 'MAQUINA', nombre: 'Máquina' },
+  { valor: 'IMPACTO', nombre: 'Impacto' },
+];
 
 /**
  * Aviso de la presidencia que corre de derecha a izquierda en una franja arriba de todo, a lo ancho de la pantalla (pedido
  * del propietario, 01/01/2027: dentro de la cabecera quedaba muy corto en el celular). Se actualiza en vivo al publicarse.
- * Quien puede publicar lo cambia o lo quita desde aquí mismo. Sin aviso, la franja no se muestra y el botón para publicarlo
- * está en la cabecera (LayoutPanel).
+ * Quien puede publicar lo cambia o lo quita desde aquí mismo y elige su letra. Sin aviso, la franja no se muestra y el botón
+ * para publicarlo está en la cabecera (LayoutPanel).
  */
 @Component({
   selector: 'app-anuncio-cabecera',
-  imports: [LucideAngularModule],
+  imports: [FormsModule, LucideAngularModule],
   host: { class: 'anuncio-contenedor' },
   template: `
     @if (texto(); as t) {
       <div class="anuncio" role="marquee" [attr.aria-label]="'Aviso: ' + t">
-        <span class="anuncio-etiqueta"><lucide-icon [img]="iconos.Megaphone" [size]="15" aria-hidden="true" /><span>Aviso</span></span>
+        <span class="anuncio-etiqueta"><lucide-icon [img]="iconos.Megaphone" [size]="14" aria-hidden="true" /><span>Aviso</span></span>
         <div class="anuncio-pista">
-          <span class="anuncio-texto" [style.--duracion]="duracion(t)">{{ t }}</span>
+          <span [class]="'anuncio-texto ' + clase(letra())" [style.--duracion]="duracion(t)">{{ t }}</span>
         </div>
         @if (puedePublicar) {
           <button type="button" class="anuncio-editar" title="Cambiar el aviso" aria-label="Cambiar el aviso" (click)="editar()">
-            <lucide-icon [img]="iconos.Pencil" [size]="16" aria-hidden="true" />
+            <lucide-icon [img]="iconos.Pencil" [size]="14" aria-hidden="true" />
           </button>
         }
       </div>
+    }
+    @if (puedePublicar) {
+      <dialog #dialogo class="dialogo" aria-label="Aviso para todos">
+        <form (ngSubmit)="publicar(textoNuevo)">
+          <label for="anuncio-nuevo">Aviso para todos (hasta 300 letras)</label>
+          <textarea id="anuncio-nuevo" name="texto" rows="3" maxlength="300" [class]="'mb-4 ' + clase(letraNueva)" [(ngModel)]="textoNuevo"></textarea>
+          <fieldset class="letras">
+            <legend>Tipo de letra</legend>
+            @for (l of letras; track l.valor) {
+              <label [class]="clase(l.valor)">
+                <input type="radio" name="letra" [value]="l.valor" [(ngModel)]="letraNueva" /> {{ l.nombre }}
+              </label>
+            }
+          </fieldset>
+          @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+          <div class="dialogo-acciones flex-wrap">
+            @if (texto()) {
+              <button type="button" class="peligro mr-auto" [disabled]="guardando()" (click)="publicar('')">Quitar aviso</button>
+            }
+            <button type="button" class="secundario" (click)="dialogo.close()">Cancelar</button>
+            <button type="submit" [disabled]="guardando() || !textoNuevo.trim()">Publicar</button>
+          </div>
+        </form>
+      </dialog>
     }
   `,
 })
 export class AnuncioCabecera implements OnInit {
   private readonly api = inject(ApiService);
-  private readonly dialogo = inject(DialogoService);
+  private readonly dialogo = viewChild<ElementRef<HTMLDialogElement>>('dialogo');
 
   protected readonly iconos = { Megaphone, Pencil };
+  protected readonly letras = LETRAS;
   readonly puedePublicar = inject(AuthService).tienePermiso('PUBLICAR_ANUNCIOS');
   readonly texto = signal<string | null>(null);
+  protected readonly letra = signal<LetraAnuncio>('NORMAL');
+  protected readonly guardando = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected textoNuevo = '';
+  protected letraNueva: LetraAnuncio = 'NORMAL';
 
   constructor() {
     alCambiar(() => this.ngOnInit(), ['ANUNCIO']);
   }
 
   ngOnInit(): void {
-    this.api.anuncio().subscribe({ next: (a) => this.texto.set(a.texto), error: () => this.texto.set(null) });
+    this.api.anuncio().subscribe({ next: (a) => this.mostrar(a), error: () => this.texto.set(null) });
   }
 
   /** Velocidad pareja: un aviso largo tarda más en cruzar, no corre más rápido. */
@@ -53,14 +93,37 @@ export class AnuncioCabecera implements OnInit {
     return `${Math.max(12, Math.round(texto.length * 0.22))}s`;
   }
 
-  async editar(): Promise<void> {
-    if (this.texto() && (await this.dialogo.confirmar('Hay un aviso publicado. ¿Quitarlo? Si prefiere cambiarlo por otro, cancele y escriba el nuevo.', 'Quitar aviso', true))) {
-      this.api.publicarAnuncio('').subscribe(() => this.texto.set(null));
-      return;
-    }
-    const nuevo = await this.dialogo.pedirTexto('Aviso para todos (hasta 300 letras). Correrá por la parte de arriba de cada panel:', 'Publicar aviso');
-    if (nuevo?.trim()) {
-      this.api.publicarAnuncio(nuevo.trim().slice(0, 300)).subscribe((a) => this.texto.set(a.texto));
-    }
+  protected clase(letra: LetraAnuncio): string {
+    return `letra-${letra.toLowerCase()}`;
+  }
+
+  /** Abre el formulario con el aviso y la letra actuales. */
+  editar(): void {
+    this.textoNuevo = this.texto() ?? '';
+    this.letraNueva = this.letra();
+    this.error.set(null);
+    this.dialogo()?.nativeElement.showModal();
+  }
+
+  /** Un texto vacío quita el aviso. */
+  protected publicar(texto: string): void {
+    this.guardando.set(true);
+    this.error.set(null);
+    this.api.publicarAnuncio(texto.trim(), this.letraNueva).subscribe({
+      next: (a) => {
+        this.guardando.set(false);
+        this.mostrar(a);
+        this.dialogo()?.nativeElement.close();
+      },
+      error: (e) => {
+        this.guardando.set(false);
+        this.error.set(mensajeDeError(e));
+      },
+    });
+  }
+
+  private mostrar(a: Anuncio): void {
+    this.texto.set(a.texto);
+    this.letra.set(a.letra ?? 'NORMAL');
   }
 }

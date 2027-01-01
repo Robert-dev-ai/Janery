@@ -206,7 +206,13 @@ class ConfiguracionIntegrationTest {
         mvc.perform(put("/api/v1/admin/anuncio").header(HttpHeaders.AUTHORIZATION, presidente)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"texto\":\"" + texto + "\"}")).andExpect(status().isOk());
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/anuncio").header(HttpHeaders.AUTHORIZATION, persona))
-                .andExpect(jsonPath("$.texto").value(texto));
+                .andExpect(jsonPath("$.texto").value(texto)).andExpect(jsonPath("$.letra").value("NORMAL"));
+        mvc.perform(put("/api/v1/admin/anuncio").header(HttpHeaders.AUTHORIZATION, presidente)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"texto\":\"" + texto + "\",\"letra\":\"MANUSCRITA\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.letra").value("MANUSCRITA"));
+        mvc.perform(put("/api/v1/admin/anuncio").header(HttpHeaders.AUTHORIZATION, presidente)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"texto\":\"x\",\"letra\":\"OTRA\"}"))
+                .andExpect(status().isBadRequest());
 
         String ruta = "/app/prueba-" + UUID.randomUUID().toString().substring(0, 6);
         mvc.perform(post("/api/v1/uso/visitas").header(HttpHeaders.AUTHORIZATION, persona)

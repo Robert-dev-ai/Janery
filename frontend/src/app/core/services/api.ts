@@ -55,9 +55,12 @@ export interface InfoApp {
   esSimulador: boolean;
 }
 
+export type LetraAnuncio = 'NORMAL' | 'CLASICA' | 'MANUSCRITA' | 'MAQUINA' | 'IMPACTO';
+
 export interface Anuncio {
   texto: string | null;
   fecha: string | null;
+  letra: LetraAnuncio | null;
 }
 
 export interface UsoApp {
@@ -1641,8 +1644,8 @@ export class ApiService {
     return this.http.get<PendientesPersonales>(`${this.base}/pendientes/me`);
   }
 
-  publicarAnuncio(texto: string): Observable<Anuncio> {
-    return this.http.put<Anuncio>(`${this.base}/admin/anuncio`, { texto });
+  publicarAnuncio(texto: string, letra: LetraAnuncio): Observable<Anuncio> {
+    return this.http.put<Anuncio>(`${this.base}/admin/anuncio`, { texto, letra });
   }
 
   registrarVisita(ruta: string): Observable<void> {

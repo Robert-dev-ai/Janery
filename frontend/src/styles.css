@@ -112,7 +112,7 @@
 
   /* Marco de portal y panel */
   /* Lo que ocupa la franja del aviso, que queda fija arriba: la cabecera y el menú se fijan debajo. */
-  :root:has(.anuncio) { --alto-anuncio: 2.25rem; }
+  :root:has(.anuncio) { --alto-anuncio: 1.625rem; }
   .marco { @apply flex min-h-[calc(100vh-var(--alto-anuncio,0px))]; }
   .lateral { @apply fixed inset-y-0 left-0 z-40 flex w-68 -translate-x-full flex-col overflow-y-auto bg-intenso text-lateral-texto transition-transform duration-200 lg:sticky lg:top-[var(--alto-anuncio,0px)] lg:h-[calc(100vh-var(--alto-anuncio,0px))] lg:translate-x-0; }
   .lateral.abierto { @apply translate-x-0; }
@@ -360,13 +360,23 @@
 
   /* Aviso de la presidencia: una franja arriba de todo que corre de derecha a izquierda */
   .anuncio-contenedor { @apply sticky top-0 z-30 block; }
-  .anuncio { @apply flex h-9 w-full items-center overflow-hidden bg-linear-to-r from-intenso to-primario-hondo text-sm font-medium text-white; }
-  .anuncio-etiqueta { @apply z-10 flex h-full shrink-0 items-center gap-1.5 bg-[#8cc63f] px-3 text-xs font-bold tracking-wide text-intenso uppercase shadow-md; }
+  .anuncio { @apply flex h-[var(--alto-anuncio)] w-full items-center overflow-hidden bg-linear-to-r from-intenso to-primario-hondo text-[0.8125rem] font-medium text-white; }
+  .anuncio-etiqueta { @apply z-10 flex h-full shrink-0 items-center gap-1.5 bg-[#8cc63f] px-2.5 text-[0.6875rem] font-bold tracking-wide text-intenso uppercase shadow-md; }
   .anuncio-etiqueta span { @apply hidden sm:inline; }
   button.anuncio-editar { @apply grid h-full w-11 shrink-0 cursor-pointer place-items-center rounded-none border-0 bg-transparent p-0 text-white shadow-none hover:bg-white/15; }
   /* Los bordes se desvanecen: el texto entra y sale sin cortes bruscos. */
   .anuncio-pista { @apply relative h-full min-w-0 flex-1 overflow-hidden; mask-image: linear-gradient(to right, transparent, black 1.5rem, black calc(100% - 1.5rem), transparent); }
   .anuncio-texto { @apply absolute top-1/2 whitespace-nowrap; animation: anuncio-correr var(--duracion, 20s) linear infinite; }
+  /* Las cinco letras del aviso: todas vienen con el equipo, no se descarga ninguna. */
+  .letra-clasica { font-family: Georgia, "Times New Roman", serif; }
+  .letra-manuscrita { font-family: "Segoe Script", "Snell Roundhand", "Dancing Script", cursive; }
+  .letra-maquina { font-family: Consolas, Menlo, "Courier New", monospace; }
+  .letra-impacto { font-family: Impact, "Avenir Next Condensed", sans-serif-condensed, sans-serif; letter-spacing: 0.03em; }
+  .letras { @apply mb-5 grid grid-cols-2 gap-2 border-0 p-0; }
+  .letras legend { @apply mb-2 text-sm font-medium; }
+  .letras label { @apply m-0 flex cursor-pointer items-center gap-2 rounded-lg border border-borde px-3 py-2 text-base font-normal has-checked:border-primario has-checked:bg-primario-tenue; }
+  .letras input[type="radio"] { @apply m-0 w-auto shrink-0; }
+  .dialogo textarea { @apply w-full rounded-lg border border-borde bg-superficie px-3 py-2 text-texto; }
   .anuncio:hover .anuncio-texto { animation-play-state: paused; }
 
   /* Pie del panel y botón de WhatsApp */
