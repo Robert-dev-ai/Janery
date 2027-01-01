@@ -124,6 +124,41 @@ class PagosIntegrationTest {
     }
 
     @Test
+    void seCompletaConSaldoAhoraYTransferenciaPorConfirmarOTodoONada() throws Exception {
+        Persona uno = persona();
+        long credito = creditoAprobado(uno);
+        BigDecimal antes = saldo(uno);
+        BigDecimal caja = saldoCaja();
+        Map<String, Object> conSaldo = Map.of("origen", "CUENTA", "destinos",
+                List.of(Map.of("usuarioId", uno.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", 10)));
+        List<Map<String, Object>> resto = List.of(
+                Map.of("usuarioId", uno.usuario(), "tipo", "CUOTA_CREDITO", "referenciaId", credito, "importe", 20));
+
+        // Sin comprobante falla la transferencia, y la parte con saldo tampoco se paga.
+        pagarEnDosPartes(uno, resto, conSaldo, UUID.randomUUID().toString(), false)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.codigo").value("COMPROBANTE_REQUERIDO"));
+        assertThat(saldo(uno)).isEqualByComparingTo(antes);
+        assertThat(pagadoPrimeraLetra(uno, credito)).isEqualByComparingTo("0");
+
+        // El reintento con la misma clave no vuelve a cobrar del saldo.
+        String clave = UUID.randomUUID().toString();
+        for (int intento = 0; intento < 2; intento++) {
+            pagarEnDosPartes(uno, resto, conSaldo, clave, true).andExpect(status().isCreated()).andExpect(jsonPath("$.importe").value(20));
+        }
+        assertThat(saldo(uno)).isEqualByComparingTo(antes.subtract(BigDecimal.TEN));
+        assertThat(pagadoPrimeraLetra(uno, credito)).isEqualByComparingTo("10");
+        assertThat(saldoCaja()).isEqualByComparingTo(caja);
+
+        long id = json.readTree(mvc.perform(get("/api/v1/cuentas-principales/me/depositos").header(HttpHeaders.AUTHORIZATION, bearer(uno.token())))
+                .andReturn().getResponse().getContentAsString()).get(0).get("id").asLong();
+        mvc.perform(post("/api/v1/admin/solicitudes-deposito/" + id + "/confirmar").header(HttpHeaders.AUTHORIZATION, bearer(presidente())))
+                .andExpect(status().is2xxSuccessful());
+        assertThat(pagadoPrimeraLetra(uno, credito)).isEqualByComparingTo("30");
+        assertThat(saldo(uno)).isEqualByComparingTo(antes.subtract(BigDecimal.TEN));
+        assertThat(saldoCaja()).isEqualByComparingTo(caja.add(new BigDecimal("20")));
+    }
+
+    @Test
     void unDestinoInvalidoRechazaTodoElPago() throws Exception {
         Persona quienPaga = persona();
         hacerSocio(quienPaga);
@@ -198,7 +233,16 @@ class PagosIntegrationTest {
     // --- Apoyo
 
     private ResultActions pagar(Persona p, List<Map<String, Object>> destinos, String clave, boolean conComprobante) throws Exception {
-        byte[] datos = json.writeValueAsBytes(Map.of("destinos", destinos, "medio", "TRANSFERENCIA"));
+        return enviarPago(p, Map.of("destinos", destinos, "medio", "TRANSFERENCIA"), clave, conComprobante);
+    }
+
+    private ResultActions pagarEnDosPartes(Persona p, List<Map<String, Object>> destinos, Map<String, Object> saldo, String clave,
+            boolean conComprobante) throws Exception {
+        return enviarPago(p, Map.of("destinos", destinos, "medio", "TRANSFERENCIA", "saldo", saldo), clave, conComprobante);
+    }
+
+    private ResultActions enviarPago(Persona p, Map<String, Object> cuerpo, String clave, boolean conComprobante) throws Exception {
+        byte[] datos = json.writeValueAsBytes(cuerpo);
         MockMultipartHttpServletRequestBuilder req = multipart("/api/v1/pagos")
                 .file(new MockMultipartFile("datos", "", MediaType.APPLICATION_JSON_VALUE, datos));
         if (conComprobante) {

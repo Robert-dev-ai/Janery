@@ -1,5 +1,5 @@
 import { CurrencyPipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -12,6 +12,7 @@ import { DialogoService } from '../../shared/components/dialogo';
 import { nombreFamilia } from '../../shared/utils/etiquetas';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { TramiteCredito } from './tramite-credito';
+import { AdjuntarComprobante } from '../../shared/components/adjuntar-comprobante';
 import { ElegirConcepto } from '../../shared/components/elegir-concepto';
 import { EnviarComprobante } from '../../shared/components/enviar-comprobante';
 import { comprobanteRetiro } from '../../shared/utils/comprobantes';
@@ -45,7 +46,7 @@ interface Linea {
  */
 @Component({
   selector: 'app-ventanilla',
-  imports: [ElegirConcepto, EnviarComprobante, CurrencyPipe, DecimalPipe, FormsModule, NgTemplateOutlet, RegistroManual, TramiteCredito],
+  imports: [AdjuntarComprobante, ElegirConcepto, EnviarComprobante, CurrencyPipe, DecimalPipe, FormsModule, NgTemplateOutlet, RegistroManual, TramiteCredito],
   template: `
     <ng-template #desglose let-partes>
       @for (p of partes; track $index) { <small class="suave block">{{ textoParte(p) }}</small> }
@@ -206,10 +207,8 @@ interface Linea {
                 <p class="error" role="alert">El saldo ({{ saldoOrigen() | currency: 'USD' }}) no alcanza para el total.</p>
               }
             } @else {
-              <label>Comprobante (opcional)
-                <input #archivo type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="elegirArchivos($event)" />
-              </label>
-              <p class="suave">Una foto o un PDF, hasta 10 MB. No es obligatorio: usted recibe el pago en persona.</p>
+              <app-adjuntar-comprobante etiqueta="Comprobante (opcional)" [(archivo)]="comprobante" [ocupado]="enviando()" />
+              <p class="suave">No es obligatorio: usted recibe el pago en persona.</p>
             }
             <button type="submit" [disabled]="!listoParaCobrar() || enviando()">Cobrar {{ total() | currency: 'USD' }}</button>
           </form>
@@ -316,7 +315,6 @@ interface Linea {
 export class Ventanilla {
   private readonly api = inject(ApiService);
   private readonly dialogo = inject(DialogoService);
-  private readonly archivo = viewChild<ElementRef<HTMLInputElement>>('archivo');
   private readonly busquedas = new Subject<string>();
   private readonly consultas = new Subject<{ usuarioId: number; creditoId: number; importe: number } | null>();
   /** Fichas de las personas de este cobro: de ahí salen el nombre y los saldos de quien paga. */
@@ -401,7 +399,7 @@ export class Ventanilla {
     return pedido && this.tramites.some((t) => t.modo === pedido) ? pedido : 'cobrar';
   }
   protected importe: number | null = null;
-  private archivos: File[] = [];
+  protected readonly comprobante = signal<File | null>(null);
   protected origenRetiro = 'CUENTA';
   protected importeRetiro: number | null = null;
   protected medioRetiro: 'EFECTIVO' | 'TRANSFERENCIA' = 'EFECTIVO';
@@ -703,10 +701,6 @@ export class Ventanilla {
     }
   }
 
-  protected elegirArchivos(evento: Event): void {
-    this.archivos = Array.from((evento.target as HTMLInputElement).files ?? []).slice(0, 1);
-  }
-
   protected listoParaCobrar(): boolean {
     if (!this.lineas().length || this.pagadorId() === null) {
       return false;
@@ -727,7 +721,7 @@ export class Ventanilla {
       return;
     }
     const [origen, ahorro] = this.origen().split(':') as [OrigenCobro, string | undefined];
-    const archivos = this.conSaldo() ? [] : this.archivos;
+    const archivos = this.conSaldo() || !this.comprobante() ? [] : [this.comprobante()!];
     const nombreOrigen = origen === 'CUENTA' ? 'la cuenta principal'
       : `el ahorro «${this.fichaPagador()?.ahorros.find((a) => a.id === Number(ahorro))?.nombre ?? ''}»`;
     this.error.set(null);
@@ -744,11 +738,7 @@ export class Ventanilla {
         this.lineas.set([]);
         this.pagadorId.set(null);
         this.origen.set('EFECTIVO');
-        this.archivos = [];
-        const entrada = this.archivo()?.nativeElement;
-        if (entrada) {
-          entrada.value = '';
-        }
+        this.comprobante.set(null);
         // Cobrado: la ventanilla queda lista para la siguiente persona (06/12/2026). Solo queda el recibo a la vista.
         this.cambiarPersona();
         this.fichas.set(new Map());

@@ -24,7 +24,7 @@ import { GrupoMenu, menuAdmin, menuPortal } from './navegacion';
   imports: [AdornoMarca, AnuncioCabecera, AvisosPendientes, BarraSimulacion, BotonFuegos, Fiesta, PieContacto, Visor, WhatsappFlotante, LucideAngularModule, MenuConfiguracion, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <app-anuncio-cabecera #anuncio />
-    <div class="marco">
+    <div class="marco" [class.marco-portal]="!esAdmin">
       @if (menuAbierto()) {
         <button type="button" class="velo" aria-label="Cerrar menú" (click)="menuAbierto.set(false)"></button>
       }

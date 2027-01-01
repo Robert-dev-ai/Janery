@@ -6,15 +6,14 @@ import { of, switchMap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth';
 import { ApiService, Comprobante, Cuenta } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
+import { AdjuntarComprobante } from '../../shared/components/adjuntar-comprobante';
 import { CampoTelefono } from '../../shared/components/campo-telefono';
 import { mensajeDeError } from '../../shared/utils/errores';
 import { cedulaValida, erroresDeFormulario, telefonoValido } from '../../shared/utils/validadores';
 
-const TIPOS_COMPROBANTE = 'application/pdf,image/jpeg,image/png,image/webp';
-
 @Component({
   selector: 'app-activar-cuenta',
-  imports: [CampoTelefono, ReactiveFormsModule],
+  imports: [AdjuntarComprobante, CampoTelefono, ReactiveFormsModule],
   template: `
     <div class="estrecho">
       <h1>Activar cuenta</h1>
@@ -46,9 +45,7 @@ const TIPOS_COMPROBANTE = 'application/pdf,image/jpeg,image/png,image/webp';
               {{ cuenta()?.metodoPago === 'TRANSFERENCIA' ? 'Falta el comprobante de su transferencia: sin él no se puede confirmar el pago.' : 'Si le dieron un recibo, puede adjuntarlo.' }}
             </p>
           }
-          <label>Adjuntar comprobante (foto o PDF, hasta 10 MB)
-            <input type="file" [accept]="tipos" [disabled]="enviando()" (change)="adjuntar($event)" />
-          </label>
+          <app-adjuntar-comprobante etiqueta="Adjuntar comprobante" [ocupado]="enviando()" [(archivo)]="archivo" (archivoChange)="adjuntar($event)" />
           <p>Su cuenta se activará cuando se confirme el pago. Vuelva a esta página más tarde.</p>
           <button type="button" class="secundario" (click)="actualizar()">Comprobar de nuevo</button>
         </section>
@@ -66,10 +63,8 @@ const TIPOS_COMPROBANTE = 'application/pdf,image/jpeg,image/png,image/webp';
               <option value="TRANSFERENCIA">Transferencia</option>
             </select>
           </label>
-          <label>Comprobante de pago {{ esTransferencia() ? '(obligatorio)' : '(si tiene uno)' }}
-            <input type="file" [accept]="tipos" (change)="elegir($event)" />
-          </label>
-          <p class="suave">Todo dinero que entra a Janery desde fuera se respalda con su comprobante: una foto o un PDF, hasta 10 MB.</p>
+          <app-adjuntar-comprobante [etiqueta]="'Comprobante de pago ' + (esTransferencia() ? '(obligatorio)' : '(si tiene uno)')" [(archivo)]="archivo" [ocupado]="enviando()" />
+          <p class="suave">Todo dinero que entra a Janery desde fuera se respalda con su comprobante.</p>
           <button type="submit" [disabled]="(esTransferencia() && !archivo()) || enviando()">
             Solicitar apertura
           </button>
@@ -85,7 +80,6 @@ export class ActivarCuenta implements OnInit {
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  protected readonly tipos = TIPOS_COMPROBANTE;
   private static readonly ETIQUETAS: Record<string, string> = {
     nombres: 'Los nombres', apellidos: 'Los apellidos', identificacion: 'La cédula', telefono: 'El teléfono',
   };
@@ -145,13 +139,7 @@ export class ActivarCuenta implements OnInit {
     });
   }
 
-  protected elegir(evento: Event): void {
-    this.archivo.set((evento.target as HTMLInputElement).files?.[0] ?? null);
-  }
-
-  protected adjuntar(evento: Event): void {
-    const campo = evento.target as HTMLInputElement;
-    const archivo = campo.files?.[0];
+  protected adjuntar(archivo: File | null): void {
     const cuenta = this.cuenta();
     if (!archivo || !cuenta) {
       return;
@@ -162,12 +150,12 @@ export class ActivarCuenta implements OnInit {
       next: (l) => {
         this.comprobantes.set(l);
         this.enviando.set(false);
-        campo.value = '';
+        this.archivo.set(null);
       },
       error: (e) => {
         this.error.set(mensajeDeError(e));
         this.enviando.set(false);
-        campo.value = '';
+        this.archivo.set(null);
       },
     });
   }

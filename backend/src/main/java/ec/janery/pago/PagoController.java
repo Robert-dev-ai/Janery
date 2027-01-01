@@ -37,11 +37,14 @@ public class PagoController {
             @Positive @Digits(integer = 12, fraction = 2) BigDecimal importe) {
     }
 
+    /** saldo: la parte de lo propio que se paga al momento con el saldo; destinos, lo que se paga por transferencia. */
     public record PagoRequest(@NotNull @Size(min = 1, max = 20) List<@Valid @NotNull DestinoRequest> destinos,
-            @NotNull @Pattern(regexp = "EFECTIVO|TRANSFERENCIA") String medio, @Size(max = 100) String referencia) {
+            @NotNull @Pattern(regexp = "EFECTIVO|TRANSFERENCIA") String medio, @Size(max = 100) String referencia,
+            @Valid SaldoController.PagoConSaldoRequest saldo) {
     }
 
     private final PagoService service;
+    private final VentanillaService conSaldo;
 
     @GetMapping("/personas")
     public List<PagoService.Persona> buscar(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String buscar) {
@@ -66,9 +69,18 @@ public class PagoController {
         ec.janery.cuenta.DepositoService.exigirTransferencia(r.medio());
         // Decisión del propietario (24/11/2026): ya no se pide el número de la transferencia; basta el comprobante.
         boolean sinReferencia = r.referencia() == null || r.referencia().isBlank();
-        List<PagoService.Destino> destinos = r.destinos().stream()
+        List<PagoService.Destino> destinos = destinos(r.destinos());
+        String referencia = sinReferencia ? null : r.referencia().trim();
+        if (r.saldo() == null) {
+            return service.crear(id(jwt), destinos, r.medio(), referencia, clave, archivos);
+        }
+        return conSaldo.pagarEnDosPartes(id(jwt), destinos(r.saldo().destinos()), r.saldo().origen(), r.saldo().ahorroId(), destinos,
+                r.medio(), referencia, clave, archivos);
+    }
+
+    private static List<PagoService.Destino> destinos(List<DestinoRequest> pedidos) {
+        return pedidos.stream()
                 .map(d -> new PagoService.Destino(d.usuarioId(), d.tipo(), d.referenciaId(), d.periodos(), d.importe())).toList();
-        return service.crear(id(jwt), destinos, r.medio(), sinReferencia ? null : r.referencia().trim(), clave, archivos);
     }
 
     private static Long id(Jwt jwt) {

@@ -194,9 +194,10 @@
   .seccion > :last-child, .seccion > .rejilla-dos > :last-child { @apply mb-0; }
   .seccion .rejilla-dos > .tarjeta { @apply mb-0; }
   .seccion-titulo { @apply mb-3 border-l-4 border-primario pl-3 text-lg font-bold; }
-  /* División del mismo verde oscuro de los laterales de la página: la línea de arriba se une con la del costado (pedido del propietario, 01/01/2027). */
-  .seccion-dividida { @apply border-t-4 border-l-4 border-t-intenso border-l-intenso; }
-  .seccion-dividida .seccion-titulo { @apply border-l-0 pl-0; }
+  /* Cuadro cerrado del mismo verde oscuro de los laterales de la página (pedido del propietario, 01/01/2027).
+     Solo en el panel del socio: en administración, las pantallas compartidas quedan con la sección sencilla hasta que se revise. */
+  .marco-portal .seccion-dividida { @apply border-2 border-intenso; }
+  .marco-portal .seccion-dividida .seccion-titulo { @apply border-l-0 pl-0; }
   /* Título con flechita: al tocarla sale su explicación por unos segundos (app-ayuda). */
   app-ayuda { @apply block; }
   .ayuda-cabeza { @apply mb-3 flex items-center gap-1; }
@@ -426,6 +427,36 @@
   .subtitulo-dato { @apply -mt-3 mb-4 text-sm text-suave; }
   .subtitulo-dato strong { @apply text-texto tabular-nums; }
   .acciones-fijas button { @apply px-2 py-2.5 text-sm sm:text-base; }
+  /* Comprobante: foto o PDF; «Tomar foto» solo donde se toca la pantalla */
+  .comprobante { @apply mb-3; }
+  .comprobante-botones { @apply flex flex-wrap gap-2; }
+  .comprobante-botones label { @apply m-0 flex cursor-pointer items-center gap-2 rounded-lg border border-primario bg-superficie px-3.5 py-2.5 text-sm font-medium text-primario hover:bg-primario-tenue has-focus-visible:ring-2 has-focus-visible:ring-primario has-disabled:cursor-not-allowed has-disabled:opacity-50; }
+  .comprobante-botones .tomar-foto { @apply hidden pointer-coarse:flex; }
+  .comprobante-elegido { @apply mt-2 mb-0 text-sm font-medium break-all text-exito; }
+  /* Pagar: cada cosa en una fila con su botón, y abajo, siempre a la vista, lo que suma (el hueco de la derecha es el botón de WhatsApp) */
+  .opcion-pago { @apply mb-2 flex items-center gap-3 rounded-xl border border-borde bg-superficie px-3 py-2.5; }
+  .opcion-pago.apagada { @apply cursor-not-allowed bg-neutro-tenue opacity-60; }
+  .opcion-pago.apagada strong { @apply text-suave; }
+  .opcion-pago.elegida { @apply border-primario bg-primario-tenue; }
+  .opcion-pago lucide-icon { @apply shrink-0 text-primario; }
+  .opcion-pago input[type="radio"] { @apply m-0 w-auto shrink-0; }
+  .opcion-texto { @apply min-w-0 flex-1 font-normal; }
+  .opcion-texto strong { @apply block text-texto; }
+  .opcion-texto small { @apply block text-sm text-suave; }
+  .opcion-pago > button { @apply shrink-0 py-2; }
+  .opcion-pago > button small { @apply block text-xs font-normal tabular-nums; }
+  .barra-pago { @apply sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-2xl bg-intenso py-3 pr-16 pl-5 text-white shadow-lg; }
+  .barra-pago p { @apply m-0 text-sm text-lateral-texto; }
+  .barra-pago strong { @apply block text-2xl font-bold text-white tabular-nums; }
+  .barra-pago button { @apply border-white bg-white px-5 py-3 text-base font-semibold text-[#14532d] hover:border-white hover:bg-white/90; }
+  .fila-pago { @apply mb-0 border-b border-borde py-2; }
+  .fila-pago small { @apply block; }
+  .fila-pago .num { @apply shrink-0 text-right; }
+  .fila-pago .enlace-boton { @apply ml-2; }
+  .boton-pagar { @apply mt-2 w-full py-3 text-base font-semibold; }
+  .pago-hecho { @apply mb-4 text-center; }
+  .pago-hecho lucide-icon { @apply inline-block text-exito; }
+  .pago-hecho p { @apply mb-1; }
   /* Una línea con el interés de la cuenta principal, pegada debajo de las dos acciones */
   .linea-interes { @apply -mt-4 mb-6 flex flex-wrap items-center gap-x-1.5 rounded-lg bg-primario-tenue px-3 py-1 text-[11px] text-suave; }
   .linea-interes strong { @apply font-semibold text-texto tabular-nums; }

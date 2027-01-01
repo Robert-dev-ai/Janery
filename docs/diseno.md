@@ -29,7 +29,7 @@ Componentes en `shared/components`: `Estado`, `Indicador`, `GraficoBarras`, `Gra
 Cuando se pide «el diseño» o «actualiza el diseño», es esto, sin que haya que explicarlo otra vez. Se aplica a toda pantalla nueva o que se modifique:
 
 1. **Título:** el `h1` y nada de texto largo debajo. En el área de socios, debajo va solo «Área exclusiva para socios» en azul (`mb-5 font-semibold text-informacion`, con `mb-1` en el `h1`).
-2. **Secciones:** cada tema va en `<section class="seccion seccion-dividida">` con su `<h2 class="seccion-titulo">`. Es una línea arriba unida a la del costado, del verde oscuro de los laterales (`intenso`).
+2. **Secciones:** cada tema va en `<section class="seccion seccion-dividida">` con su `<h2 class="seccion-titulo">`. Es un cuadro cerrado, con una línea delgada (2 px) del verde oscuro de los laterales (`intenso`). Solo sale en el panel del socio (`.marco-portal`): administración sigue con la sección sencilla hasta que el propietario la revise, también en las pantallas compartidas (Balance general, Libro diario, Caja chica y Mis cargos).
 3. **Poco texto:** la explicación no queda fija en la pantalla. Va en `<app-ayuda titulo="…" [segundos]="…">`: una flechita junto al título que la muestra por unos segundos (20 si es larga, 7 si es una frase) y la oculta al tocarla otra vez.
 4. **Aclaración corta de un título:** en pequeño debajo, con `.subtitulo-dato`.
 5. **Acciones principales:** botones fijos arriba (`.acciones-fijas`), y cada uno abre una ventana.
@@ -38,9 +38,10 @@ Cuando se pide «el diseño» o «actualiza el diseño», es esto, sin que haya 
 8. **Pagos:** la ventana pide los datos y los lleva ya puestos a «Pagar».
 9. **Atrasos:** en rojo; al día no se muestra nada.
 10. **Listas largas:** de 20 en 20, con `Paginador`.
-11. **Cuentas contables:** los títulos Ganancias, Gastos, Activos, Pasivos y Capital van en negrita (`.titulo-cuenta`).
+11. **Comprobantes:** siempre `app-adjuntar-comprobante`: un PDF o una foto, que en el celular se puede tomar en el momento.
+12. **Cuentas contables:** los títulos Ganancias, Gastos, Activos, Pasivos y Capital van en negrita (`.titulo-cuenta`).
 
-Ya lo tienen: Resumen, Ahorros, Créditos, Mi fondo personal, Resumen caja, Cartera de créditos, Ahorros y aportes, Balance general, Libro diario, Caja chica y Mis cargos.
+Ya lo tienen: Resumen, Ahorros, Créditos, Mi fondo personal, Resumen caja, Cartera de créditos, Ahorros y aportes, Balance general, Libro diario, Caja chica, Mis cargos y Pagar.
 
 ### Áreas visibles
 
@@ -117,6 +118,8 @@ No se crearon `page-header`, `breadcrumb`, `data-table`, `filter-bar` ni `toast`
 En el portal, `/app/depositos` y `/app/retiros` permiten mover dinero. En el menú aparecen pequeños debajo de Mi cuenta (`sub: true` en `navegacion.ts`), para ocupar menos espacio. `/app/socios/general` es el área general, visible solo para socios.
 
 Ahorros lleva arriba Depositar, Retirar y Crear ahorro, fijos al bajar (`.acciones-fijas`). Cada uno abre una `app-ventana`, que avisa antes de cerrarse si hay datos escritos. Depositar y Retirar solo recogen el ahorro y el importe, y los pasan a «Pagar» o a «Retirar dinero». Créditos hace lo mismo con Pagar emergente, Pagar letras (los dos pasan a «Pagar») y Solicitar crédito, que se completa en su ventana. Mi fondo personal, con Pagar aportes, Invertir (aporte personal) y Pagar caja chica.
+
+Pagar son dos pasos. Primero, una fila por cada cosa (`.opcion-pago`) con su botón Agregar: si hay una letra o un mes que sigue, entra con un toque; volver a tocarla la cambia, nunca la repite. Después, «Continuar» en la barra de abajo (`.barra-pago`) abre la ventana donde se elige con qué dinero se paga. Como esa ventana ya muestra qué, cuánto y con qué, no se pide otra confirmación. Quien llega desde otra pantalla con todo elegido entra directo a esa ventana.
 
 Ahorros y Créditos abren con su total: lo que tiene y lo que debe. El Resumen muestra los dos como indicadores; su total de ahorros no incluye el ahorro letras, que sí se suma y se desglosa en Ahorros. Créditos termina con el historial de todos los créditos de la persona, en cualquier estado.
 

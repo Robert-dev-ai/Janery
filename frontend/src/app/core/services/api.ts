@@ -583,6 +583,12 @@ export interface PersonaPago {
   nombre: string;
 }
 
+export interface ParteConSaldo {
+  destinos: DestinoPago[];
+  origen: 'CUENTA' | 'AHORRO';
+  ahorroId: number | null;
+}
+
 export interface OpcionesPago {
   usuarioId: number;
   nombre: string;
@@ -1469,9 +1475,10 @@ export class ApiService {
   }
 
   /** El pago y su comprobante van juntos: sin comprobante no se registra. */
-  pagar(destinos: DestinoPago[], medio: string, archivos: File[], clave: string): Observable<{ id: number; codigo: string; importe: number }> {
+  /** Con `saldo`, esa parte de lo propio se paga al momento y `destinos` es lo que va por transferencia. */
+  pagar(destinos: DestinoPago[], medio: string, archivos: File[], clave: string, saldo?: ParteConSaldo): Observable<{ id: number; codigo: string; importe: number }> {
     const datos = new FormData();
-    datos.append('datos', new Blob([JSON.stringify({ destinos, medio })], { type: 'application/json' }));
+    datos.append('datos', new Blob([JSON.stringify({ destinos, medio, saldo })], { type: 'application/json' }));
     archivos.forEach((a) => datos.append('archivos', a, a.name));
     return this.http.post<{ id: number; codigo: string; importe: number }>(`${this.base}/pagos`, datos, conClave(clave));
   }

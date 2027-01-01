@@ -6,13 +6,14 @@ import { of, switchMap } from 'rxjs';
 
 import { ApiService, SolicitudDeposito } from '../../core/services/api';
 import { alCambiar } from '../../core/services/tiempo-real';
+import { AdjuntarComprobante } from '../../shared/components/adjuntar-comprobante';
 import { DialogoService } from '../../shared/components/dialogo';
 import { Estado } from '../../shared/components/estado';
 import { mensajeDeError } from '../../shared/utils/errores';
 
 @Component({
   selector: 'app-depositos',
-  imports: [CurrencyPipe, DatePipe, Estado, FormsModule],
+  imports: [AdjuntarComprobante, CurrencyPipe, DatePipe, Estado, FormsModule],
   template: `
     <h1>Depositar dinero</h1>
     @if (motivo) { <p class="alerta-atraso" role="alert">{{ motivo }}</p> }
@@ -24,10 +25,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
 
     <form class="tarjeta estrecho" (ngSubmit)="solicitar()">
       <label>Importe transferido (USD) <input type="number" min="0" step="any" name="importe" [(ngModel)]="importe" /></label>
-      <label>Comprobante de la transferencia (obligatorio)
-        <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="elegir($event)" />
-      </label>
-      <p class="suave">Una foto o un PDF del comprobante, hasta 10 MB.</p>
+      <app-adjuntar-comprobante etiqueta="Comprobante de la transferencia (obligatorio)" [(archivo)]="comprobante" [ocupado]="enviando()" />
       <button type="submit" [disabled]="!valido() || enviando()">Avisar depósito</button>
     </form>
 
@@ -48,9 +46,7 @@ import { mensajeDeError } from '../../shared/utils/errores';
                     @if (s.comprobantes) {
                       Adjunto
                     } @else if (s.estado === 'PENDIENTE') {
-                      <label class="m-0 text-sm font-normal">Adjuntar
-                        <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="adjuntar(s, $event)" />
-                      </label>
+                      <app-adjuntar-comprobante etiqueta="" (archivoChange)="adjuntar(s, $event)" />
                     } @else {
                       —
                     }
@@ -84,7 +80,7 @@ export class Depositos implements OnInit {
 
   protected importe: number | null = null;
   private readonly medio = 'TRANSFERENCIA';
-  protected comprobante: File | null = null;
+  protected readonly comprobante = signal<File | null>(null);
 
   // Una clave por intento: se renueva solo tras un éxito, para que reintentar no duplique.
   private clave: string = crypto.randomUUID();
@@ -97,26 +93,22 @@ export class Depositos implements OnInit {
     this.api.misDepositos().subscribe({ next: (s) => this.solicitudes.set(s.filter((x) => !x.pago)), error: (e) => this.error.set(mensajeDeError(e)) });
   }
 
-  protected elegir(evento: Event): void {
-    this.comprobante = (evento.target as HTMLInputElement).files?.[0] ?? null;
-  }
-
   protected valido(): boolean {
-    return !!this.importe && this.importe > 0 && !!this.comprobante;
+    return !!this.importe && this.importe > 0 && !!this.comprobante();
   }
 
   protected solicitar(): void {
     this.error.set(null);
     this.aviso.set(null);
     this.enviando.set(true);
-    const archivo = this.comprobante;
+    const archivo = this.comprobante();
     this.api.solicitarDeposito({ importe: this.importe!, medio: this.medio }, this.clave).pipe(
       switchMap((s) => (archivo ? this.api.subirComprobantes('DEPOSITO', s.id, [archivo]) : of(null))),
     ).subscribe({
       next: () => {
         this.clave = crypto.randomUUID();
         this.importe = null;
-        this.comprobante = null;
+        this.comprobante.set(null);
         this.enviando.set(false);
         this.aviso.set('Depósito registrado. Se sumará a su saldo cuando el personal lo confirme.');
         this.ngOnInit();
@@ -131,8 +123,7 @@ export class Depositos implements OnInit {
     });
   }
 
-  protected adjuntar(s: SolicitudDeposito, evento: Event): void {
-    const archivo = (evento.target as HTMLInputElement).files?.[0];
+  protected adjuntar(s: SolicitudDeposito, archivo: File | null): void {
     if (!archivo) {
       return;
     }

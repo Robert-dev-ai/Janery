@@ -459,6 +459,7 @@ El propietario autorizó el 30/10/2026 usar valores provisionales de tasas, enca
 **Definido por el propietario (24/11/2026):** cada persona puede pagar y retirar dinero directo desde su ahorro, sin pasarlo antes a su cuenta principal. Es lo mismo que el tesorero hace en la ventanilla (sección 21), pero solo con lo propio.
 
 - **Pagar con saldo:** en «Pagar», lo propio (letras, depósitos a otro ahorro, aportes, caja chica) se paga con el saldo de la cuenta principal o de un ahorro normal. Se aplica al momento y sin comprobante, porque no entra dinero nuevo a la caja. Lo de otras personas sigue pagándose en efectivo o por transferencia, con comprobante.
+- **Saldo y transferencia en un mismo pago (pedido del propietario, 01/01/2027):** se paga una parte con el saldo de la cuenta principal o de un ahorro y el resto por transferencia. La parte con saldo se aplica al momento y solo a lo propio; la otra, cuando tesorería la confirma. Una letra o un depósito se pueden partir; los aportes y la caja chica, por meses completos. Si se rechaza la transferencia, lo pagado con saldo sigue pagado.
 - **Retirar desde un ahorro:** en «Retirar dinero» se elige de dónde sale: la cuenta principal o un ahorro normal. Queda pendiente hasta que el personal entrega el dinero, como cualquier retiro. El costo de la transferencia a otros bancos sale del mismo ahorro.
 
 **Criterios del desarrollo, pendientes de confirmación:**

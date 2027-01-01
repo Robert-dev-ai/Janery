@@ -22,7 +22,7 @@ import { llevarADepositarSiFaltaSaldo, mensajeDeError } from '../../shared/utils
         <a routerLink="/app/inversiones">Ver mi fondo y mis aportes</a>
       </section>
     } @else if (condiciones(); as c) {
-      <section class="seccion">
+      <section class="seccion seccion-dividida">
         <h2 class="seccion-titulo">¿Cómo me hago socio?</h2>
         <p>Pagando el <strong>aporte inicial de {{ c.aporteInicial | currency: 'USD' }}</strong>. Sale de su cuenta principal y pasa a ser su capital en Janery.</p>
         <p class="suave"><strong>Importante:</strong> el aporte inicial no se retira. Si un día quiere dejar de ser socio, lo vende a otro socio, al precio que acuerden entre los dos.</p>

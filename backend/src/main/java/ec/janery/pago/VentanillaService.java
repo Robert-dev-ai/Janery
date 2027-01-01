@@ -62,6 +62,7 @@ public class VentanillaService {
 
     private final JdbcClient jdbc;
     private final PagoService pagos;
+    private final DepositoService depositos;
     private final EjecucionPagos ejecucion;
     private final PagoCreditoService pagosCredito;
     private final AhorroService ahorros;
@@ -180,6 +181,21 @@ public class VentanillaService {
                 pagadorId, null, total.toPlainString(), origen);
         return new Cobro(null, null, total, detalle(filas), IntStream.range(0, filas.size()).mapToObj(i -> new Reparto(
                 filas.get(i).descripcion(), filas.get(i).importe(), aplicado(clave + ":" + (i + 1)))).toList());
+    }
+
+    /**
+     * Pedido del propietario (01/01/2027): completar un pago con saldo y transferencia. La parte con saldo se aplica al
+     * momento, con las mismas reglas de siempre (solo lo propio); la otra queda pendiente con su comprobante. Si una de las
+     * dos no es válida, no se hace ninguna. Si luego se rechaza la transferencia, lo pagado con saldo sigue pagado.
+     */
+    @Transactional
+    public PagoService.Creado pagarEnDosPartes(Long usuarioId, List<PagoService.Destino> conSaldo, String origen, Long ahorroId,
+            List<PagoService.Destino> porTransferencia, String medio, String referencia, String clave, List<MultipartFile> archivos) {
+        // En un reintento la parte con saldo ya se aplicó; crear() comprueba que la clave sea de esta persona.
+        if (depositos.porClave(clave).isEmpty()) {
+            pagarConSaldo(usuarioId, usuarioId, conSaldo, origen, ahorroId, clave + ":saldo");
+        }
+        return pagos.crear(usuarioId, porTransferencia, medio, referencia, clave, archivos);
     }
 
     /**
